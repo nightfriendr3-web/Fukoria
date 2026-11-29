@@ -2,11 +2,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/png" href="../aset/favicon.png">
 <link rel="apple-touch-icon" href="../aset/app-icon-192.png">
-<link rel="stylesheet" href="../aset/flowguard.css">
-<script defer src="../aset/flowguard.js"></script>
+<link rel="stylesheet" href="../aset/fukoria.css">
+<script defer src="../aset/fukoria.js"></script>
 
   <meta charset="UTF-8">
-  <title>Workspace Utama — FlowGuard</title>
+  <title>Workspace Utama — Fukoria</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config" data-stitch-original-src="0e026e4ec56befb6===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
@@ -132,7 +132,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       background-size: 40px 40px;
     }
   </style>
-<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#0D1321"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FlowGuard"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="../aset/app-icon-192.png"></head>
+<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#0D1321"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fukoria"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="../aset/app-icon-192.png"></head>
 <body class="bg-flow-mesh text-text-primary font-body antialiased selection:bg-focus-container selection:text-on-focus-container">
   <div class="min-h-[1024px] flex flex-col lg:flex-row relative" data-stitch-vh="min-h-[1024px]===min-h-screen">
     <!-- Topographic Contour Lines Background -->
@@ -148,7 +148,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <!-- Consistent 68px Glassmorphic Left Sidebar -->
     <aside class="hidden lg:flex flex-col items-center justify-between min-h-[1024px] w-[72px] bg-bg-surface/60 backdrop-blur-xl border-r border-text-primary/10 py-gutter-lg px-gutter-xs sticky top-0 z-30 shrink-0" data-stitch-vh="min-h-[1024px]===min-h-screen">
       <div class="flex flex-col items-center gap-gutter-xl w-full">
-        <a href="#" aria-label="FlowGuard Home" class="w-11 h-11 rounded-md bg-focus-container/70 border border-accent-focus/30 flex items-center justify-center text-accent-focus shadow-lg shadow-accent-focus/15">
+        <a href="#" aria-label="Fukoria Home" class="w-11 h-11 rounded-md bg-focus-container/70 border border-accent-focus/30 flex items-center justify-center text-accent-focus shadow-lg shadow-accent-focus/15">
           <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;">shield</span>
         </a>
 
@@ -193,12 +193,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <div class="hidden md:flex items-center gap-gutter-lg text-text-secondary">
           <div class="flex items-center gap-gutter-xs">
             <span class="material-symbols-outlined text-accent-teal text-label-lg">schedule</span>
-            <span data-design-text-token="label-lg" class="text-label-lg text-text-primary tabular-nums">2j 15m layar</span>
+            <span data-design-text-token="label-lg" class="text-label-lg text-text-primary tabular-nums" data-fk="screen">0m layar</span>
           </div>
           <span class="text-border-subtle">·</span>
           <div class="flex items-center gap-gutter-xs">
             <span class="material-symbols-outlined text-accent-warning text-label-lg">wb_sunny</span>
-            <span data-design-text-token="label-lg" class="text-label-lg text-text-primary tabular-nums">Sesi Hari Ini: 3</span>
+            <span data-design-text-token="label-lg" class="text-label-lg text-text-primary tabular-nums" data-fk="sessions">Sesi Hari Ini: 0</span>
           </div>
         </div>
 
@@ -225,15 +225,23 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <div class="relative flex items-center justify-center w-64 h-64 sm:w-72 sm:h-72 rounded-full shadow-2xl shadow-accent-focus/20 bg-bg-surface/30 backdrop-blur-md">
             <svg class="w-full h-full -rotate-90" viewBox="0 0 240 240" aria-hidden="true">
               <circle cx="120" cy="120" r="104" fill="none" stroke="rgba(108, 142, 239, 0.12)" stroke-width="10"></circle>
-              <circle cx="120" cy="120" r="104" fill="none" stroke="#6C8EEF" stroke-width="10" stroke-linecap="round" stroke-dasharray="653.45" stroke-dashoffset="163.36" style="transform-box: fill-box; transform-origin: center;"></circle>
+              <circle cx="120" cy="120" r="104" fill="none" stroke="#6C8EEF" stroke-width="10" stroke-linecap="round" data-fk="ring" stroke-dasharray="653.45" stroke-dashoffset="0" style="transform-box: fill-box; transform-origin: center;"></circle>
             </svg>
             <div class="absolute inset-0 flex flex-col items-center justify-center gap-gutter-xs">
-              <span data-design-text-token="display-timer" class="font-display text-display-timer-mobile md:text-display-timer text-text-primary tabular-nums">25:00</span>
-              <span data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Idle — sesi fokus #1</span>
+              <span data-design-text-token="display-timer" class="font-display text-display-timer-mobile md:text-display-timer text-text-primary tabular-nums" data-fk="timer">25:00</span>
+              <span data-design-text-token="label-lg" class="text-label-lg text-text-secondary" data-fk="timerlabel">Siap — sesi fokus #1</span>
             </div>
           </div>
 
           <!-- Single Primary Gradient CTA -->
+          <div class="flex flex-col items-center gap-gutter-xs" aria-label="Atur durasi sesi fokus">
+            <span class="text-label-sm text-text-secondary">Durasi sesi fokus</span>
+            <div class="flex flex-wrap items-center justify-center" style="gap:8px">
+              <button type="button" data-fk-step="-5" aria-label="Kurangi 5 menit" class="min-h-[40px] min-w-[40px] rounded-md border border-text-primary/15 bg-bg-elevated/50 text-text-primary"><span class="material-symbols-outlined">remove</span></button>
+              <button type="button" data-fk-dur="15" class="min-h-[40px] min-w-[52px] px-gutter-sm rounded-md border border-text-primary/15 bg-bg-elevated/50 text-label-lg text-text-primary tabular-nums">15m</button><button type="button" data-fk-dur="25" class="min-h-[40px] min-w-[52px] px-gutter-sm rounded-md border border-text-primary/15 bg-bg-elevated/50 text-label-lg text-text-primary tabular-nums">25m</button><button type="button" data-fk-dur="40" class="min-h-[40px] min-w-[52px] px-gutter-sm rounded-md border border-text-primary/15 bg-bg-elevated/50 text-label-lg text-text-primary tabular-nums">40m</button><button type="button" data-fk-dur="60" class="min-h-[40px] min-w-[52px] px-gutter-sm rounded-md border border-text-primary/15 bg-bg-elevated/50 text-label-lg text-text-primary tabular-nums">60m</button>
+              <button type="button" data-fk-step="5" aria-label="Tambah 5 menit" class="min-h-[40px] min-w-[40px] rounded-md border border-text-primary/15 bg-bg-elevated/50 text-text-primary"><span class="material-symbols-outlined">add</span></button>
+            </div>
+          </div>
           <!-- COMPONENT: button-with-icon -->
           <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-xl py-gutter-md rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus font-body shadow-lg shadow-accent-focus/25 transition-opacity duration-state-change ease-state-change hover:opacity-90">
             <span class="material-symbols-outlined" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">play_arrow</span>

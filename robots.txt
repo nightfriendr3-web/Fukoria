@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://nightfriendr3-web.github.io/Fukoria/sitemap.xml

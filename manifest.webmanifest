@@ -1,9 +1,9 @@
 {
- "name": "FlowGuard",
- "short_name": "FlowGuard",
- "description": "Ruang kerja anti-burnout: fokus lebih cerdas, istirahat lebih baik.",
+ "name": "Fukoria",
+ "short_name": "Fukoria",
+ "description": "F.U.K.O.R.I.A: Focus, Utility, & Recovery Optimization for Ideal Activities. Fokus, utilitas, dan optimalisasi pemulihan untuk aktivitas yang ideal.",
  "lang": "id",
- "start_url": "./halaman/19-landing-login-flowguard.html",
+ "start_url": "./halaman/19-landing-login-fukoria.html",
  "scope": "./",
  "display": "standalone",
  "background_color": "#0D1321",
@@ -23,7 +23,7 @@
    "purpose": "any"
   },
   {
-   "src": "aset/app-icon-512.png",
+   "src": "aset/app-icon-maskable-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"

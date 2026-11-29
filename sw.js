@@ -1,5 +1,5 @@
-// FlowGuard service worker: selalu coba versi terbaru dari internet, cadangan dari cache saat offline.
-var CACHE = "flowguard-v1";
+// Fukoria service worker: selalu coba versi terbaru dari internet, cadangan dari cache saat offline.
+var CACHE = "fukoria-v2";
 self.addEventListener("install", function () { self.skipWaiting(); });
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
