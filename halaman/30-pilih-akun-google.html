@@ -3,7 +3,7 @@
 <link rel="icon" type="image/png" href="../aset/favicon.png">
 <link rel="apple-touch-icon" href="../aset/app-icon-192.png">
 <link rel="stylesheet" href="../aset/fukoria.css">
-<script defer src="../aset/fukoria.js"></script>
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=3"></script><script defer src="../aset/fukoria.js?v=3"></script>
 
   <meta charset="UTF-8">
   <title>Pilih Akun Google — Fukoria</title>
@@ -139,22 +139,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary">Fukoria</h1>
     </header>
     <main class="w-full max-w-[420px] bg-bg-surface/65 backdrop-blur-2xl border border-text-primary/15 rounded-xl p-gutter-xl flex flex-col gap-gutter-md shadow-2xl shadow-accent-focus/10">
-      <div><h2 class="font-headline text-headline-md text-text-primary">Pilih akun Google</h2>
-        <p class="text-body-md text-text-secondary">untuk melanjutkan ke Fukoria</p></div>
-      <div class="flex flex-col gap-gutter-sm">
-        <button type="button" data-fk-act="gpick" class="w-full min-h-[64px] flex items-center gap-gutter-md rounded-md bg-bg-elevated/50 border border-text-primary/15 hover:border-accent-focus px-gutter-md text-left">
-          <span class="flex items-center justify-center rounded-full bg-accent-focus text-on-accent-focus font-headline" style="width:40px;height:40px;flex:none" data-fk="ginitial">A</span>
-          <span class="flex flex-col"><span class="text-label-lg text-text-primary" data-fk="gname">Akun Anda</span><span class="text-label-sm text-text-secondary" data-fk="gmail">akun.anda@gmail.com</span></span>
-        </button>
-        <form data-fk="gother" class="flex flex-col gap-gutter-sm" novalidate>
-          <input name="email" type="email" placeholder="Gunakan akun lain (email Gmail)" class="w-full min-h-[44px] rounded-md bg-bg-primary/70 border border-border-subtle px-gutter-md text-body-md text-text-primary placeholder:text-text-secondary focus:border-accent-focus focus:ring-0">
-          <p data-fk="err" role="alert" class="text-label-sm" style="color:#E07A6E;min-height:1.2em;margin:0"></p>
-          <button type="submit" data-fk-act="gother" class="w-full min-h-[44px] inline-flex items-center justify-center gap-gutter-sm rounded-md bg-bg-elevated/50 border border-text-primary/20 text-text-primary hover:bg-bg-elevated transition-colors duration-state-change"><span class="material-symbols-outlined text-body-md">person_add</span><span class="text-label-lg">Gunakan akun lain</span></button>
-        </form>
-      </div>
-      <p class="rounded-md border border-dashed border-text-primary/20 p-gutter-sm text-center text-label-sm text-text-secondary">Simulasi. Di versi akhir, tombol ini membuka jendela Google asli yang menampilkan akun di Chrome kamu (Google OAuth lewat backend).</p>
-      <p class="text-label-lg text-text-secondary text-center"><a href="#" data-go="19" class="text-accent-focus hover:underline">Kembali ke Masuk</a></p>
-    </main>
+    <div><h2 class="font-headline text-headline-md text-text-primary">Masuk dengan Google</h2>
+    <p class="text-body-md text-text-secondary">Pilih akun Google asli kamu di jendela yang terbuka.</p></div>
+    <p data-fk="err" role="alert" class="text-label-sm" style="color:#E07A6E;min-height:1.2em;margin:0"></p>
+    <button type="button" data-fk-act="google" class="w-full min-h-[48px] rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus shadow-lg shadow-accent-focus/25 hover:opacity-90 transition-opacity duration-state-change"><span class="text-label-lg">Lanjutkan dengan Google</span></button>
+    <p class="text-label-lg text-text-secondary text-center"><a href="#" data-go="19" class="text-accent-focus hover:underline">Kembali ke Masuk</a></p>
+  </main>
     <footer class="text-center"><p data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">© 2026 Fukoria · Lindungi matamu, jaga fokusmu.</p></footer>
   </div>
 </body></html>

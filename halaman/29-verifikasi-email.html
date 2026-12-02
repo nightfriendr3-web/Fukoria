@@ -3,7 +3,7 @@
 <link rel="icon" type="image/png" href="../aset/favicon.png">
 <link rel="apple-touch-icon" href="../aset/app-icon-192.png">
 <link rel="stylesheet" href="../aset/fukoria.css">
-<script defer src="../aset/fukoria.js"></script>
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=3"></script><script defer src="../aset/fukoria.js?v=3"></script>
 
   <meta charset="UTF-8">
   <title>Verifikasi Email — Fukoria</title>
@@ -139,23 +139,21 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary">Fukoria</h1>
     </header>
     <main class="w-full max-w-[420px] bg-bg-surface/65 backdrop-blur-2xl border border-text-primary/15 rounded-xl p-gutter-xl flex flex-col gap-gutter-md shadow-2xl shadow-accent-focus/10">
-      <div class="text-center flex flex-col items-center gap-gutter-xs">
-        <span class="material-symbols-outlined text-accent-teal" style="font-size:44px">mark_email_read</span>
-        <h2 class="font-headline text-headline-md text-text-primary">Verifikasi email</h2>
-        <p class="text-body-md text-text-secondary">Masukkan 6 digit kode yang dikirim ke <b data-fk="email" class="text-text-primary">email kamu</b></p>
-      </div>
-      <form data-fk="verify" class="flex flex-col gap-gutter-md" novalidate>
-        <div class="flex justify-center" style="gap:8px"><input inputmode="numeric" maxlength="1" aria-label="Digit 1" data-fk="otp" class="text-center font-display text-headline-md text-text-primary rounded-md bg-bg-primary/70 border border-border-subtle focus:border-accent-focus focus:ring-0" style="width:48px;height:56px;padding:0"><input inputmode="numeric" maxlength="1" aria-label="Digit 2" data-fk="otp" class="text-center font-display text-headline-md text-text-primary rounded-md bg-bg-primary/70 border border-border-subtle focus:border-accent-focus focus:ring-0" style="width:48px;height:56px;padding:0"><input inputmode="numeric" maxlength="1" aria-label="Digit 3" data-fk="otp" class="text-center font-display text-headline-md text-text-primary rounded-md bg-bg-primary/70 border border-border-subtle focus:border-accent-focus focus:ring-0" style="width:48px;height:56px;padding:0"><input inputmode="numeric" maxlength="1" aria-label="Digit 4" data-fk="otp" class="text-center font-display text-headline-md text-text-primary rounded-md bg-bg-primary/70 border border-border-subtle focus:border-accent-focus focus:ring-0" style="width:48px;height:56px;padding:0"><input inputmode="numeric" maxlength="1" aria-label="Digit 5" data-fk="otp" class="text-center font-display text-headline-md text-text-primary rounded-md bg-bg-primary/70 border border-border-subtle focus:border-accent-focus focus:ring-0" style="width:48px;height:56px;padding:0"><input inputmode="numeric" maxlength="1" aria-label="Digit 6" data-fk="otp" class="text-center font-display text-headline-md text-text-primary rounded-md bg-bg-primary/70 border border-border-subtle focus:border-accent-focus focus:ring-0" style="width:48px;height:56px;padding:0"></div>
-        <p class="text-center text-label-sm text-text-secondary">Kode berlaku <b data-fk="otpleft" class="text-accent-teal tabular-nums">05:00</b> · kode baru dibuat otomatis setiap 5 menit</p>
-        <p data-fk="err" role="alert" class="text-label-sm" style="color:#E07A6E;min-height:1.2em;margin:0"></p>
-        <button type="submit" data-fk-act="verify" class="w-full min-h-[48px] rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus shadow-lg shadow-accent-focus/25 hover:opacity-90 transition-opacity duration-state-change"><span class="text-label-lg">Verifikasi</span></button>
-      </form>
-      <button type="button" data-fk-act="resend" class="w-full min-h-[44px] inline-flex items-center justify-center gap-gutter-sm rounded-md bg-bg-elevated/50 border border-text-primary/20 text-text-primary hover:bg-bg-elevated transition-colors duration-state-change"><span class="material-symbols-outlined text-body-md">refresh</span><span class="text-label-lg" data-fk="resend">Kirim ulang kode</span></button>
-      <div class="rounded-md border border-dashed border-text-primary/20 p-gutter-sm text-center text-label-sm text-text-secondary">
-        Mode prototipe: email belum benar-benar dikirim.<br>Kode demo saat ini: <b data-fk="democode" class="text-text-primary tabular-nums" style="letter-spacing:.2em">------</b>
-      </div>
-      <p class="text-label-lg text-text-secondary text-center">Salah email? <a href="#" data-go="28" class="text-accent-focus hover:underline">Ubah</a></p>
-    </main>
+    <div class="text-center flex flex-col items-center gap-gutter-xs">
+      <span class="material-symbols-outlined text-accent-teal" style="font-size:44px">mark_email_read</span>
+      <h2 class="font-headline text-headline-md text-text-primary">Verifikasi email</h2>
+      <p class="text-body-md text-text-secondary">Kami mengirim tautan verifikasi ke <b data-fk="email" class="text-text-primary">email kamu</b></p>
+    </div>
+    <ol class="text-label-lg text-text-secondary" style="margin:0;padding-left:20px;line-height:1.7">
+      <li>Buka inbox email kamu (cek juga folder Spam).</li>
+      <li>Klik tautan verifikasi dari Firebase.</li>
+      <li>Kembali ke sini, lalu tekan <b class="text-text-primary">Cek Status Verifikasi</b>.</li>
+    </ol>
+    <p data-fk="vstatus" role="status" class="text-label-sm text-center" style="min-height:1.4em;margin:0"></p>
+    <button type="button" data-fk-act="vcheck" class="w-full min-h-[48px] rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus shadow-lg shadow-accent-focus/25 hover:opacity-90 transition-opacity duration-state-change"><span class="text-label-lg">Cek Status Verifikasi</span></button>
+    <button type="button" data-fk-act="resend" class="w-full min-h-[44px] inline-flex items-center justify-center gap-gutter-sm rounded-md bg-bg-elevated/50 border border-text-primary/20 text-text-primary hover:bg-bg-elevated transition-colors duration-state-change"><span class="material-symbols-outlined text-body-md">refresh</span><span class="text-label-lg" data-fk="resend">Kirim ulang email verifikasi</span></button>
+    <button type="button" data-fk-act="vback" class="w-full min-h-[44px] inline-flex items-center justify-center gap-gutter-sm rounded-md bg-bg-elevated/50 border border-text-primary/20 text-text-primary hover:bg-bg-elevated transition-colors duration-state-change"><span class="text-label-lg">Kembali ke Login</span></button>
+  </main>
     <footer class="text-center"><p data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">© 2026 Fukoria · Lindungi matamu, jaga fokusmu.</p></footer>
   </div>
 </body></html>

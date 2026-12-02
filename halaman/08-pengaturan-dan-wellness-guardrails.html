@@ -3,7 +3,7 @@
 <link rel="icon" type="image/png" href="../aset/favicon.png">
 <link rel="apple-touch-icon" href="../aset/app-icon-192.png">
 <link rel="stylesheet" href="../aset/fukoria.css">
-<script defer src="../aset/fukoria.js"></script>
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=3"></script><script defer src="../aset/fukoria.js?v=3"></script>
 
   <meta charset="UTF-8">
   <title>Pengaturan &amp; Wellness Guardrails — Fukoria</title>
@@ -161,7 +161,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </nav>
       </div>
 
-      <button type="button" onclick="switchSettingsTab(&#39;profil&#39;)" aria-label="Profil Andi Pratama" class="w-10 h-10 rounded-full bg-gradient-to-br from-accent-focus to-accent-purple text-on-accent-focus font-semibold flex items-center justify-center border border-text-primary/20">
+      <button type="button" onclick="switchSettingsTab(&#39;profil&#39;)" aria-label="Profil pengguna" class="w-10 h-10 rounded-full bg-gradient-to-br from-accent-focus to-accent-purple text-on-accent-focus font-semibold flex items-center justify-center border border-text-primary/20">
         <span data-design-text-token="label-sm" class="text-label-sm">AP</span>
       </button>
     </aside>
@@ -565,7 +565,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <div class="w-16 h-16 rounded-full bg-gradient-to-br from-accent-focus to-accent-purple text-on-accent-focus font-headline text-headline-md flex items-center justify-center shrink-0">AP</div>
                 <div class="flex-1 min-w-[200px] flex flex-col gap-gutter-xs">
                   <label data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Nama Panggilan (Sapaan di Home)</label>
-                  <input type="text" value="Andi" class="w-full rounded-md bg-bg-primary border border-border-subtle text-text-primary text-body-md px-gutter-sm py-2">
+                  <input type="text" data-fk="nick" value="" class="w-full rounded-md bg-bg-primary border border-border-subtle text-text-primary text-body-md px-gutter-sm py-2">
                 </div>
               </div>
 

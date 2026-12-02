@@ -1,4 +1,4 @@
-// Fukoria — navigasi prototipe, timer sesi, akun (simulasi), F11 layar penuh, kunci seleksi teks, dan logo.
+// Fukoria — navigasi prototipe, timer sesi, akun (Firebase Auth lewat auth.js), F11 layar penuh, kunci seleksi teks, dan logo.
 // File ini dipakai oleh semua halaman di folder halaman/.
 (function () {
   // Service worker: supaya bisa dipasang sebagai aplikasi & jalan offline (tidak dipakai di file:// atau Electron)
@@ -62,7 +62,6 @@
     [null, /^bar_chart\s*insights$/, 6],
     [null, /^menu_book\s*istirahat$/, 7],
     [null, /^settings\s*pengaturan$/, 8],
-    [null, /profil andi pratama/, 11],
     [null, /ganti tema/, 12],
     [null, /^notifikasi\s*notifications$/, 13],
     [null, /^music_note\s*preset/, 14],
@@ -97,15 +96,19 @@
       var all = $$("button").filter(function (b) { return /mulai panduan/i.test(b.textContent); });
       go(22 + Math.max(0, all.indexOf(el)));
     }],
-    [[11], /ganti avatar/, 21],
+    [[11], /ganti avatar/, function () { loggedIn() ? go(21) : guestNote(); }],
     [[12], /^mulai sesi$/, 2],
     [[19], /^masuk$/, function () { login(); }],
-    [[19], /masuk dengan google/, 30],
+    [[19], /masuk dengan google/, function () { googleLogin(); }],
     [[19], /^daftar$/, 28],
-    [[19], /coba tanpa daftar/, function () { save("user", { name: "Tamu", email: "", guest: true }); go(load("onboarded", false) ? 1 : 20); }],
-    [[20], /lewati/, function () { save("onboarded", true); go(1); }],
-    [[20], /lanjut/, 31],
-    [[21], /tutup|batal|simpan perubahan/, 11],
+    [[19], /coba tanpa daftar/, function () { startGuest(); }],
+    [[20], /lewati/, function () { setOnboarded(true); go(1); }],
+    [[20], /lanjut/, function () {
+      var b = $('button[aria-pressed="true"]'), sp = b ? $$("span", b) : [], t = sp.length ? sp[sp.length - 1].textContent.trim() : "";
+      if (ROLES.indexOf(t) >= 0) { var pr = prof(); pr.role = t; saveProf(pr); }
+      go(31);
+    }],
+    [[21], /tutup|batal/, 11],
     [[22, 23, 24, 25, 26, 27], /kembali ke perpustakaan|selesai/, 7]
   ];
 
@@ -155,23 +158,270 @@
     return ((el.getAttribute("aria-label") || "") + " " + el.textContent).replace(/\s+/g, " ").trim().toLowerCase();
   }
   function err(form, msg) { var e = $('[data-fk="err"]', form || document); if (e) e.textContent = msg || ""; }
-  var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  // ---------- Penyaring kata terlarang (kasar / SARA / ancaman), banyak bahasa ----------
+  // WORD = harus cocok sebagai satu kata utuh (aman untuk nama seperti "Shital", "Hancock").
+  // STRICT = dicari juga di dalam teks yang dirapatkan ("f.u.c.k", "f u c k").
+  // Huruf boleh dipanjangkan ("fuuuck"); angka/simbol pengganti huruf ("f4ck", "b4b1") ikut dikenali.
+  var BAD_WORD = [
+    // Indonesia / Melayu / daerah
+    "anjing","anjir","anjrit","asu","babi","bego","bodoh","bacot","bajingan","bangsat","banci","bencong","bejat","brengsek","keparat","kampret","kampungan","kunyuk","monyet","sialan","setan","iblis","tolol","goblok","idiot","dungu","jancok","jancuk","jancok","cuk","dancok","pantek","pukimak","kimak","lonte","pelacur","jablay","perek","sundal","bispak","kontol","memek","pepek","ngentot","entot","ngewe","coli","colmek","pantat","titit","mampus","gembel","kafir","kapir","laknat","cebong","kadrun","sinting","gila","edan","koplak","kurap",
+    // Inggris
+    "fuck","fucker","fucking","fck","fuk","motherfucker","shit","shitty","bullshit","shithead","bitch","bitches","bastard","asshole","ass","arse","dick","dickhead","cock","cunt","pussy","slut","whore","hoe","wanker","twat","prick","douche","douchebag","retard","retarded","moron","stupid","idiot","dumbass","jackass","crap","damn","piss","bollocks","bugger","fag","faggot","dyke","tranny","nigger","nigga","niggas","negro","chink","gook","kike","spic","wetback","beaner","coolie","towelhead","raghead","paki","cracker","honky","sandnigger","kys","jerkoff","blowjob","handjob","cum","cumshot","porn","rape","rapist","pedo","pedophile","molest",
+    // Spanyol / Portugis / Italia / Prancis / Jerman / Belanda
+    "puta","puto","putas","mierda","cabron","pendejo","pendeja","joder","coño","verga","chinga","chingada","maricon","marica","culero","gilipollas","hijueputa","caralho","porra","merda","foda","viado","buceta","filho da puta","cazzo","vaffanculo","stronzo","puttana","troia","merde","putain","connard","connasse","salope","enculé","encule","pute","nique","scheisse","scheiße","arschloch","fotze","hurensohn","wichser","schlampe","kut","kanker","klootzak","hoer","tering",
+    // Turki / Arab (latin) / Hindi / Urdu / Rusia / Cina / Jepang / Korea (latin)
+    "orospu","siktir","amk","piç","pic","sharmouta","sharmuta","kuss","kos","ibn al kalb","madarchod","behenchod","bhenchod","chutiya","chutiye","bhosdi","bhosdike","gandu","randi","harami","haramzada","lauda","lund","bakchod","blyat","blyad","suka","pizdec","pizda","khuy","huy","ebat","mudak","cao","caonima","shabi","tamade","gou","kuso","chikusho","kisama","shibal","sibal","ssibal","gaesaekki","byungshin","jotna"
+  ];
+  var BAD_STRICT = ["fuck","motherfucker","bitch","nigger","nigga","faggot","kontol","memek","ngentot","bangsat","jancok","jancuk","pukimak","bajingan","goblok","tolol","madarchod","behenchod","chutiya","shabi","sharmouta"];
+  // Aksara non-Latin: dicari sebagai potongan teks
+  var BAD_SCRIPT = ["操你","草泥马","艹","妈的","他妈的","傻逼","傻屄","狗娘","去死","滚蛋","王八蛋","畜生","くそ","クソ","死ね","きしょい","馬鹿野郎","씨발","시발","개새끼","병신","좆","지랄","씹","ㅅㅂ","ㅂㅅ","хуй","хуя","блять","блядь","сука","пизд","ебать","ебан","мудак","говно","гондон","كس","شرموطة","ابن الكلب","ابن الحرام","قحبة","عاهرة","كلب","حمار","मादरचोद","बहनचोद","चूतिया","भोसड़ी","गांडू","रंडी","हरामी","คำหยาบ","ไอ้สัตว์","ไอ้เหี้ย","เหี้ย","ควย","หี","สัส","อีดอก","อีตัว"];
+  var BAD_PHRASE = ["kill yourself","kill you","kill them","bunuh kamu","bunuh lo","bunuh lu","bunuh kau","mati kau","mati aja","mati saja","mampus lu","go die","go to hell","son of a bitch","your mother","ibu kau","ibu lo","cao ni ma","heil hitler","sieg heil","white power","gas the","exterminate","musnahkan","usir mereka","go back to your country","pulang ke negaramu","ni ma","ta ma de","ibn al kalb","yo mama"];
+  var GROUPS = ["islam","muslim","moslem","muslimin","kristen","katolik","protestan","christian","christians","hindu","buddha","budha","buddhist","yahudi","jewish","jews","jew","arab","arabs","papua","batak","jawa","sunda","madura","minang","bugis","dayak","cina","chinese","tionghoa","negro","asian","african","mexican","gay","lesbian","homo","trans"];
+  var INSULT = ["babi","anjing","sesat","teroris","terrorist","terrorists","sampah","kotor","bunuh","usir","musnahkan","kill","die","exterminate","hate","benci","bodoh","stupid","dirty","trash","vermin","scum","inferior","rendahan","hina","laknat","penyakit","jijik","disgusting","kafir","pembunuh","murderer","rapist","pemerkosa","bangsat","jahat","evil","cursed","kutukan","dungu","goblok","tolol","idiot","monyet","monkey","pig","dog"];
 
-  // ---------- Akun (simulasi, tanpa server) ----------
+  function stretch(w) { // "ass" -> a+s{2,} ; "fuck" -> f+u+c+k+
+    return (w.match(/(.)\1*/g) || []).map(function (r) { return r.charAt(0).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + (r.length > 1 ? "{" + r.length + ",}" : "+"); }).join("");
+  }
+  var RX_WORD = BAD_WORD.filter(function (w) { return w.indexOf(" ") < 0; }).map(function (w) { return new RegExp("^" + stretch(w) + "$"); });
+  var RX_STRICT = BAD_STRICT.map(function (w) { return new RegExp(stretch(w)); });
+  var LEET = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b", "@": "a", "$": "s", "!": "i", "|": "i", "+": "t", "€": "e", "£": "l", "¡": "i" };
+  var NONLATIN = "\\u0400-\\u04ff\\u0600-\\u06ff\\u0900-\\u097f\\u0e00-\\u0e7f\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af";
+  function norm(s) {
+    s = String(s || "").toLowerCase();
+    try { s = s.normalize("NFKD").replace(/[\u0300-\u036f]/g, ""); } catch (e) {}
+    return s.replace(/[01345 78@$!|+€£¡]/g, function (c) { return LEET[c] || c; });
+  }
+  function blocked(text) {
+    var raw = String(text || "").toLowerCase();
+    if (!raw.trim()) return false;
+    var s = norm(raw), i, j;
+    for (i = 0; i < BAD_SCRIPT.length; i++) if (raw.indexOf(BAD_SCRIPT[i]) >= 0) return true;
+    var clean = s.replace(new RegExp("[^a-z" + NONLATIN + "]+", "g"), " ").trim();
+    var toks = clean.split(" ").filter(Boolean);
+    for (i = 0; i < toks.length; i++) for (j = 0; j < RX_WORD.length; j++) if (RX_WORD[j].test(toks[i])) return true;
+    var joined = " " + toks.join(" ") + " ";
+    for (i = 0; i < BAD_PHRASE.length; i++) if (joined.indexOf(" " + BAD_PHRASE[i] + " ") >= 0 || joined.indexOf(" " + norm(BAD_PHRASE[i]) + " ") >= 0) return true;
+    var squash = toks.join("");
+    for (i = 0; i < RX_STRICT.length; i++) if (RX_STRICT[i].test(squash)) return true;
+    var hasGroup = toks.some(function (t) { return GROUPS.indexOf(t) >= 0; });
+    if (hasGroup && toks.some(function (t) { return INSULT.indexOf(t) >= 0; })) return true;
+    return false;
+  }
+
+  // ---------- Validasi email ----------
+  var TYPO_DOMAINS = ["gmial.com", "gmai.com", "gamil.com", "gmail.co", "gmail.con", "gmail.cm", "gmal.com", "gnail.com", "gmaill.com", "gmail.comm", "gmeil.com", "gmil.com", "gmail.id", "gmail.co.id", "gmaiil.com", "gemail.com", "yaho.com", "yahooo.com", "outlok.com", "hotmial.com"];
+  function checkEmail(v) {
+    v = String(v || "").trim().toLowerCase();
+    var m = /^([a-z0-9._%+\-]+)@((?:[a-z0-9\-]+\.)+[a-z]{2,})$/.exec(v);
+    if (!m || v.length > 254) return { ok: false };
+    var local = m[1], dom = m[2];
+    if (local.length > 64 || /^\.|\.$|\.\./.test(local) || /(^|\.)-|-(\.|$)/.test(dom)) return { ok: false };
+    if (TYPO_DOMAINS.indexOf(dom) >= 0) return { ok: false };
+    if (dom === "gmail.com" || dom === "googlemail.com") { // aturan nama pengguna Gmail asli
+      var base = local.split("+")[0];
+      if (!/^[a-z0-9]+(\.[a-z0-9]+)*$/.test(base) || base.replace(/\./g, "").length < 6 || base.length > 30) return { ok: false };
+    }
+    return { ok: true, email: v };
+  }
+  var EMAIL_ERR = "Email belum benar.";
+  var FILTER_ERR = "Kata atau kalimat itu tidak diperbolehkan.";
+
+
+  // ---------- Sesi & identitas (berasal dari Firebase; tamu = BUKAN akun) ----------
+  var A = window.FukoriaAuth;
+  var SESSION = { kind: "none", user: null };
+  var ROLES = ["Pelajar", "Mahasiswa", "Pekerja Jarak Jauh", "Freelancer"];
+  var busy = false;
+  function loggedIn() { return SESSION.kind === "user" && !!SESSION.user; }
+  function isGuest() { return SESSION.kind === "guest"; }
+  function profKey() { return "prof_" + (loggedIn() ? SESSION.user.uid : "guest"); }
+  function prof() { return load(profKey(), {}); }
+  function saveProf(p) { save(profKey(), p); }
+  function me() {
+    var p = prof(), u = loggedIn() ? SESSION.user : null;
+    return { name: (u && u.displayName) || "", email: (u && u.email) || "", role: p.role || "", bio: p.bio || "", nick: p.nick || "" };
+  }
+  function initials() {
+    if (!loggedIn()) return "G";
+    var m = me(), n = m.name.trim() || m.email.split("@")[0], p = n.split(/[\s._\-]+/).filter(Boolean);
+    return ((p[0] || "?").charAt(0) + (p[1] ? p[1].charAt(0) : "")).toUpperCase();
+  }
+  function greetName() { var m = me(); return m.nick || m.name.split(" ")[0] || ""; }
+  function guestNote() { toast("Login dulu untuk mengedit profil."); }
+  function onboarded() { return A ? A.isOnboarded() : false; }
+  function setOnboarded(v) { if (A) A.setOnboarded(v); }
+  function goNext() { go(onboarded() ? 1 : 20); }
+  function flashMsg(type, text) { try { sessionStorage.setItem("fk_vmsg", JSON.stringify({ type: type, text: text })); } catch (e) {} }
+  window.Fukoria = { blocked: blocked, checkEmail: checkEmail };
+
+  function snap(b) { return [b].concat($$("*", b)).map(function (n) { return { c: n.getAttribute("class"), s: n.getAttribute("style") }; }); }
+  function applySnap(b, sn) {
+    var nodes = [b].concat($$("*", b)), n = nodes.length === sn.length ? nodes.length : 1;
+    for (var i = 0; i < n; i++) {
+      sn[i].c === null ? nodes[i].removeAttribute("class") : nodes[i].setAttribute("class", sn[i].c);
+      sn[i].s === null ? nodes[i].removeAttribute("style") : nodes[i].setAttribute("style", sn[i].s);
+    }
+  }
+
+  // ---------- Aksi akun (semua lewat Firebase; gagal = ditolak) ----------
   function login() {
-    var em = $('input[type="email"]'), pw = $('input[type="password"], input[name="pw"]');
-    var email = em ? em.value.trim() : "";
-    if (!EMAIL.test(email)) { toast("Masukkan email yang valid."); em && em.focus(); return; }
-    if (!pw || !pw.value) { toast("Masukkan password."); pw && pw.focus(); return; }
-    var u = load("user", null);
-    save("user", { name: (u && u.email === email && u.name) || email.split("@")[0], email: email });
-    go(load("onboarded", false) ? 1 : 20);
+    if (busy) return;
+    var em = $('input[type="email"]'), pw = $('input[type="password"]');
+    var email = em ? em.value.trim() : "", pass = pw ? pw.value : "";
+    var bad = function (m, el) { err(null, m); if (el) el.focus(); };
+    if (!email) return bad("Email wajib diisi.", em);
+    if (!checkEmail(email).ok) return bad(EMAIL_ERR + " Masukkan alamat email yang valid.", em);
+    if (!pass) return bad("Password wajib diisi.", pw);
+    if (!A) return bad("Layanan autentikasi tidak tersedia. Muat ulang halaman.");
+    busy = true; err(null, "Memeriksa akun…");
+    A.signIn(email, pass).then(function (u) {
+      busy = false;
+      if (!u.emailVerified) { flashMsg("info", "Email kamu belum diverifikasi. Buka email dari Firebase dan klik tautan verifikasi."); go(29); return; }
+      goNext();
+    }, function (e) { busy = false; err(null, A.msg(e)); });
   }
-  function newOtp(email) {
-    var code = String(Math.floor(100000 + Math.random() * 900000));
-    var o = { code: code, exp: Date.now() + 5 * 60000, sent: Date.now(), email: email };
-    save("otp", o); return o;
+  function googleLogin() {
+    if (busy) return;
+    if (!A) return err(null, "Layanan autentikasi tidak tersedia. Muat ulang halaman.");
+    busy = true; err(null, "Membuka Google…");
+    A.google().then(function () { busy = false; goNext(); }, function (e) { busy = false; err(null, A.msg(e)); });
   }
+  function startGuest() { if (A) A.startGuest().then(goNext); else err(null, "Layanan tidak tersedia."); }
+  function logout() { if (A) A.signOut(); else go(19); }
+
+  function vmsg(type, text) {
+    var el = $('[data-fk="vstatus"]'); if (!el) return;
+    el.textContent = text || ""; el.style.color = type === "err" ? "#E07A6E" : type === "ok" ? "#5EEAD4" : "#9CA3AF";
+  }
+  function tickResend() {
+    if (!A) return;
+    var left = A.resendLeft(), b = $('[data-fk-act="resend"]');
+    setText('[data-fk="resend"]', left > 0 ? "Kirim ulang email (" + left + " dtk)" : "Kirim ulang email verifikasi");
+    if (b) { b.disabled = left > 0; b.style.opacity = left > 0 ? ".6" : ""; }
+  }
+  function verifyCheck(silent) {
+    if (!A || busy) return;
+    busy = true; if (!silent) vmsg("info", "Memeriksa status verifikasi…");
+    A.refresh().then(function (ok) {
+      busy = false;
+      if (ok) { vmsg("ok", "Email terverifikasi. Mengalihkan…"); setTimeout(goNext, 700); }
+      else if (!silent) vmsg("err", "Email belum terverifikasi. Klik tautan di email dari Firebase (cek juga folder Spam), lalu tekan tombol ini lagi.");
+    }, function (e) { busy = false; if (!silent) vmsg("err", A.msg(e)); });
+  }
+  function verifyResend() {
+    if (!A || busy) return;
+    busy = true; vmsg("info", "Mengirim email verifikasi…");
+    A.resend().then(function () { busy = false; vmsg("ok", "Email verifikasi telah dikirim ulang. Cek inbox dan folder Spam."); tickResend(); },
+      function (e) { busy = false; vmsg("err", e && e.code === "cooldown" ? "Tunggu " + e.left + " detik sebelum mengirim ulang." : "Email verifikasi gagal dikirim: " + A.msg(e)); });
+  }
+  function initVerify() {
+    setText('[data-fk="email"]', (SESSION.user && SESSION.user.email) || "email kamu");
+    try { var m = JSON.parse(sessionStorage.getItem("fk_vmsg")); sessionStorage.removeItem("fk_vmsg"); if (m) vmsg(m.type, m.text); } catch (e) {}
+    tickResend(); setInterval(tickResend, 1000);
+    window.addEventListener("focus", function () { verifyCheck(true); });
+  }
+  function initLoginMsg() { // pesan dari halaman lain (mis. layanan gagal dimuat)
+    try { var m = JSON.parse(sessionStorage.getItem("fk_vmsg")); sessionStorage.removeItem("fk_vmsg"); if (m) err(null, m.text); } catch (e) {}
+  }
+
+  // ---------- Profil ----------
+  function applyIdentity() {
+    var ini = initials(), g = !loggedIn();
+    $$('[aria-label^="Profil "]').forEach(function (a) {
+      if (a.textContent.trim() !== "AP") return;
+      a.setAttribute("data-profile", "1");
+      a.setAttribute("aria-label", g ? "Profil tamu: login untuk mengedit" : "Profil " + (me().name || me().email));
+      var s = $("span", a); if (s) s.textContent = ini;
+      if (g) { a.setAttribute("aria-disabled", "true"); a.title = "Login untuk mengedit profil"; a.style.opacity = ".65"; a.style.cursor = "not-allowed"; }
+    });
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), hits = [], n;
+    while ((n = w.nextNode())) if (n.nodeValue.trim() === "AP") hits.push(n);
+    hits.forEach(function (t) { t.nodeValue = t.nodeValue.replace("AP", ini); });
+  }
+  function accountBox(host) {
+    if (!host) return;
+    var d = document.createElement("div");
+    d.style.cssText = "display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)";
+    var t = document.createElement("span"); t.style.cssText = "font-size:13px;color:#9CA3AF;flex:1;min-width:180px";
+    var b = document.createElement("button"); b.type = "button";
+    b.style.cssText = "min-height:40px;padding:0 16px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#E8E6E3;font-size:14px;font-weight:600";
+    if (loggedIn()) { t.textContent = "Masuk sebagai " + SESSION.user.email; b.textContent = "Keluar"; b.setAttribute("data-fk-act", "logout"); }
+    else { t.textContent = "Mode tamu: tidak ada akun dan data akun. Login untuk mengedit profil."; b.textContent = "Masuk / Daftar"; b.setAttribute("data-go", "19"); }
+    d.appendChild(t); d.appendChild(b); host.appendChild(d);
+  }
+  function initNick(inp) {
+    if (!inp) return;
+    var committed = prof().nick || "", t;
+    inp.value = committed; inp.placeholder = "Nama panggilan"; inp.maxLength = 30;
+    var warn = document.createElement("p"); warn.setAttribute("role", "alert");
+    warn.style.cssText = "color:#E07A6E;font-size:12px;min-height:1.1em;margin:4px 0 0";
+    inp.parentElement.appendChild(warn);
+    var prev = $("#nick-preview");
+    function paint(v) { if (prev) prev.textContent = v || greetName() || "Teman"; }
+    function commit(v) { var p = prof(); p.nick = v; saveProf(p); committed = v; }
+    inp.addEventListener("input", function () {
+      var v = inp.value.trim(); clearTimeout(t);
+      if (blocked(v)) { warn.textContent = FILTER_ERR + " Nama panggilan tetap \"" + (committed || greetName() || "Teman") + "\"."; paint(committed); return; }
+      warn.textContent = ""; paint(v); t = setTimeout(function () { commit(v); }, 600);
+    });
+    inp.addEventListener("blur", function () {
+      clearTimeout(t);
+      if (blocked(inp.value)) { inp.value = committed; warn.textContent = ""; paint(committed); } else commit(inp.value.trim());
+    });
+    paint(committed);
+  }
+  var roleShow = null;
+  function initRoleChips() {
+    var chips = $$("button").filter(function (b) { return /^(Pelajar|Mahasiswa|Pekerja Remote|Freelancer)$/.test(b.textContent.trim()); });
+    if (chips.length < 4) return;
+    var on = chips.filter(function (b) { return b.getAttribute("aria-pressed") === "true"; })[0] || chips[1];
+    var off = chips.filter(function (b) { return b !== on; })[0], snOn = snap(on), snOff = snap(off);
+    roleShow = function (idx) {
+      chips.forEach(function (b, i) { applySnap(b, i === idx ? snOn : snOff); if (i === idx) b.setAttribute("aria-pressed", "true"); else b.removeAttribute("aria-pressed"); });
+    };
+    chips.forEach(function (b, i) { b.setAttribute("data-role", String(i)); });
+    roleShow(ROLES.indexOf(me().role)); // belum memilih = tidak ada yang terpilih
+  }
+  function selectRole(i) { if (!roleShow) return; roleShow(i); var p = prof(); p.role = ROLES[i]; saveProf(p); }
+  function initEdit() {
+    var g = !loggedIn(), m = me();
+    var q = function (k) { return $('[data-fk="' + k + '"]'); };
+    var name = q("p-name"), email = q("p-email"), role = q("p-role"), bio = q("p-bio");
+    if (name) name.value = m.name; if (email) email.value = m.email; if (bio) bio.value = m.bio;
+    if (role) role.value = ROLES.indexOf(m.role) >= 0 ? m.role : "";
+    if (g) {
+      var note = q("guestnote"); if (note) note.hidden = false;
+      $$("input, select").forEach(function (x) { x.disabled = true; });
+      var sb = $('[data-fk-act="saveprofile"]'); if (sb) { sb.disabled = true; sb.style.opacity = ".5"; }
+    }
+  }
+  function saveProfile() {
+    if (!loggedIn()) return guestNote();
+    if (busy) return;
+    var q = function (k) { return $('[data-fk="' + k + '"]'); };
+    var m = me(), name = q("p-name"), role = q("p-role"), bio = q("p-bio"), pw0 = q("p-pw0"), pw1 = q("p-pw1"), pw2 = q("p-pw2");
+    var nv = name.value.trim(), bv = bio.value.trim(), reverted = [];
+    if (nv.length < 2) return err(null, "Isi nama lengkap kamu (minimal 2 huruf).");
+    if (blocked(nv)) { name.value = m.name; nv = m.name; reverted.push("Nama"); }
+    if (blocked(bv)) { bio.value = m.bio; bv = m.bio; reverted.push("Bio"); }
+    var wantPw = !!(pw0.value || pw1.value || pw2.value);
+    if (wantPw) {
+      if (!pw0.value || !pw1.value || !pw2.value) return err(null, "Isi password lama, password baru, dan konfirmasi.");
+      if (pw1.value.length < 8) return err(null, "Password baru minimal 8 karakter.");
+      if (pw1.value !== pw2.value) return err(null, "Konfirmasi password baru tidak cocok.");
+    }
+    busy = true; err(null, "Menyimpan…");
+    var chain = Promise.resolve();
+    if (wantPw) chain = chain.then(function () { return A.changePassword(pw0.value, pw1.value); });
+    if (nv && nv !== m.name) chain = chain.then(function () { return A.updateName(nv); });
+    chain.then(function () {
+      var p = prof(); p.role = role.value; p.bio = bv; saveProf(p);
+      pw0.value = pw1.value = pw2.value = ""; busy = false;
+      if (reverted.length) { err(null, reverted.join(" dan ") + " mengandung kata yang tidak diperbolehkan, jadi dikembalikan ke isi sebelumnya. Perubahan lain sudah disimpan."); return; }
+      toast("Perubahan profil disimpan."); go(11);
+    }, function (e) { busy = false; err(null, wantPw && /wrong-password|invalid-credential/.test((e && e.code) || "") ? "Password lama salah." : A.msg(e)); });
+  }
+
 
   document.addEventListener("click", function (e) {
     var el = e.target.closest("a, button, [role=button]");
@@ -190,19 +440,28 @@
         return;
       }
     }
+    if (el.hasAttribute("data-profile")) { // avatar profil: tamu tidak bisa membuka
+      if (!loggedIn()) { e.preventDefault(); e.stopPropagation(); guestNote(); return; }
+      if (page === 8) return;
+      e.preventDefault(); go(11); return;
+    }
+    if (el.hasAttribute("data-role")) { e.preventDefault(); selectRole(+el.getAttribute("data-role")); return; }
     if (el.hasAttribute("data-go")) { e.preventDefault(); go(+el.getAttribute("data-go")); return; }
     if (el.hasAttribute("data-multi")) { e.preventDefault(); setChip(el, el.getAttribute("aria-pressed") !== "true"); return; }
     if (el.hasAttribute("data-fk-dur")) { e.preventDefault(); save("dur", +el.getAttribute("data-fk-dur")); renderHome(); return; }
     if (el.hasAttribute("data-fk-step")) { e.preventDefault(); save("dur", Math.max(5, Math.min(120, dur() + +el.getAttribute("data-fk-step")))); renderHome(); return; }
     var act = el.getAttribute("data-fk-act");
-    if (act === "resend") { e.preventDefault(); resend(); return; }
-    if (act === "gpick") { e.preventDefault(); save("user", load("gacc", null) || { name: "Akun Anda", email: "akun.anda@gmail.com" }); go(load("onboarded", false) ? 1 : 20); return; }
+    if (act === "resend") { e.preventDefault(); verifyResend(); return; }
+    if (act === "vcheck") { e.preventDefault(); verifyCheck(false); return; }
+    if (act === "vback" || act === "logout") { e.preventDefault(); logout(); return; }
+    if (act === "google") { e.preventDefault(); googleLogin(); return; }
+    if (act === "saveprofile") { e.preventDefault(); saveProfile(); return; }
     if (act === "onboard-done") {
       e.preventDefault();
       save("goals", $$("[data-multi][aria-pressed=true]").map(function (b) { return b.dataset.key; }));
-      save("onboarded", true); go(1); return;
+      setOnboarded(true); go(1); return;
     }
-    if (act === "register" || act === "verify" || act === "gother") return; // ditangani saat form dikirim
+    if (act === "register") return; // ditangani saat form dikirim
 
     var label = labelOf(el);
     for (var i = 0; i < RULES.length; i++) {
@@ -226,32 +485,32 @@
     }
   }, true);
 
-  // ---------- Form: daftar, verifikasi, akun Google lain ----------
+  // ---------- Form: login & daftar (Firebase) ----------
   document.addEventListener("submit", function (e) {
     e.preventDefault();
     var f = e.target, kind = f.getAttribute("data-fk");
     if (kind === "register") {
+      if (busy) return;
       var v = function (n) { return (f.elements[n] && f.elements[n].value || "").trim(); };
+      var raw = function (n) { return f.elements[n] ? f.elements[n].value : ""; };
       if (v("nama").length < 2) return err(f, "Isi nama lengkap kamu.");
-      if (!EMAIL.test(v("email"))) return err(f, "Format email belum benar.");
-      if (v("pw").length < 8) return err(f, "Password minimal 8 karakter.");
-      if (v("pw") !== v("pw2")) return err(f, "Kedua password belum sama.");
+      if (blocked(v("nama"))) return err(f, "Nama mengandung kata yang tidak diperbolehkan.");
+      if (!v("email")) return err(f, "Email wajib diisi.");
+      if (!checkEmail(v("email")).ok) return err(f, EMAIL_ERR + " Masukkan alamat email yang valid.");
+      if (!raw("pw")) return err(f, "Password wajib diisi.");
+      if (raw("pw").length < 8) return err(f, "Password minimal 8 karakter.");
+      if (raw("pw") !== raw("pw2")) return err(f, "Konfirmasi password tidak cocok.");
       if (!f.elements.setuju.checked) return err(f, "Centang pernyataan di atas untuk melanjutkan.");
-      save("pending", { name: v("nama"), email: v("email") });
-      newOtp(v("email")); go(29); return;
-    }
-    if (kind === "verify") {
-      var code = $$('[data-fk="otp"]').map(function (i) { return i.value; }).join(""), o = load("otp", null);
-      if (code.length < 6) return err(f, "Masukkan 6 digit kode.");
-      if (!o || Date.now() > o.exp) return err(f, "Kode sudah kedaluwarsa. Kode baru sudah dibuat, coba lagi.");
-      if (code !== o.code) return err(f, "Kode salah. Periksa lagi email kamu.");
-      var pnd = load("pending", {}); save("user", { name: pnd.name, email: pnd.email, verified: true });
-      save("otp", null); save("onboarded", false); go(20); return;
-    }
-    if (kind === "gother") {
-      var em = (f.elements.email.value || "").trim();
-      if (!EMAIL.test(em)) return err(f, "Masukkan email yang valid.");
-      save("user", { name: em.split("@")[0], email: em }); go(load("onboarded", false) ? 1 : 20); return;
+      if (!A) return err(f, "Layanan autentikasi tidak tersedia. Muat ulang halaman.");
+      var email = checkEmail(v("email")).email;
+      busy = true; err(f, "Membuat akun…");
+      A.signUp(v("nama"), email, raw("pw")).then(function (r) {
+        busy = false;
+        if (r.sent) flashMsg("ok", "Email verifikasi telah dikirim ke " + email + ". Buka email dan klik tautannya.");
+        else flashMsg("err", "Akun dibuat, tetapi email verifikasi gagal dikirim: " + A.msg(r.error) + " Tekan Kirim ulang untuk mencoba lagi.");
+        go(29);
+      }, function (e2) { busy = false; err(f, A.msg(e2)); });
+      return;
     }
     if (page === 19) { login(); return; }
     toast(SOON);
@@ -301,21 +560,8 @@
     setText('[data-fk="timer"]', mmss(left)); ring(left / r.total);
     if (!r.paused && left <= 0) { stopRun(true); go(4); }
   }
-  function resend() {
-    var o = load("otp", null), pnd = load("pending", {});
-    if (o && Date.now() - o.sent < 30000) { toast("Tunggu " + Math.ceil((30000 - (Date.now() - o.sent)) / 1000) + " detik sebelum kirim ulang."); return; }
-    newOtp(pnd.email || ""); toast("Kode baru sudah dikirim."); tickOtp();
-  }
-  function tickOtp() {
-    var o = load("otp", null), pnd = load("pending", {});
-    if (!o || Date.now() > o.exp) { o = newOtp(pnd.email || ""); toast("Kode lama kedaluwarsa. Kode baru sudah dikirim."); }
-    setText('[data-fk="otpleft"]', mmss((o.exp - Date.now()) / 1000));
-    setText('[data-fk="democode"]', o.code);
-    var wait = Math.ceil((30000 - (Date.now() - o.sent)) / 1000);
-    setText('[data-fk="resend"]', wait > 0 ? "Kirim ulang kode (" + wait + " dtk)" : "Kirim ulang kode");
-  }
-
-  function ready() {
+  function ready(sess) {
+    if (sess) SESSION = sess;
     // Logo Fukoria menggantikan ikon perisai bawaan Stitch
     $$(".material-symbols-outlined").forEach(function (s) {
       if (s.textContent.trim() !== "shield") return;
@@ -332,7 +578,19 @@
     });
     restorePicks();
 
-    var u = load("user", null);
+    applyIdentity();
+    if (page === 11 || page === 8) initNick($('[data-fk="nick"]'));
+    if (page === 11) {
+      initRoleChips();
+      var idt = $$("h2, h3").filter(function (h) { return /identitas lokal/i.test(h.textContent); })[0];
+      accountBox(idt && idt.closest("section, article, div"));
+      if (!loggedIn()) {
+        var ga = $$("button").filter(function (b) { return /ganti avatar/i.test(b.textContent); })[0];
+        if (ga) { ga.setAttribute("aria-disabled", "true"); ga.style.opacity = ".5"; ga.title = "Login untuk mengedit profil"; }
+      }
+    }
+    if (page === 8) { var pp = $("#panel-profil, [data-panel=profil]"); accountBox(pp); }
+    if (page === 21) initEdit();
     if (page === 1) renderHome();
     if (page === 2) setText('[data-fk="reco"]', "Rekomendasi: " + dur() + " mnt fokus / 5 mnt jeda");
     if (page === 3) {
@@ -351,29 +609,8 @@
       }, 200);
     }
     if (page === 5) setText('[data-fk="donetitle"]', "Sesi #" + Math.max(1, day().sessions) + " Selesai!");
-    if (page === 19 && u && u.email) { var em = $('input[type="email"]'); if (em && !em.value) em.value = u.email; }
-    if (page === 29) {
-      setText('[data-fk="email"]', (load("pending", {}).email) || "email kamu");
-      var boxes = $$('[data-fk="otp"]');
-      boxes.forEach(function (b, i) {
-        b.addEventListener("input", function () { b.value = b.value.replace(/\D/g, "").slice(-1); if (b.value && boxes[i + 1]) boxes[i + 1].focus(); err(); });
-        b.addEventListener("keydown", function (ev) { if (ev.key === "Backspace" && !b.value && boxes[i - 1]) boxes[i - 1].focus(); });
-        b.addEventListener("paste", function (ev) {
-          var t = (ev.clipboardData || window.clipboardData).getData("text").replace(/\D/g, "").slice(0, 6);
-          if (!t) return; ev.preventDefault();
-          t.split("").forEach(function (c, j) { if (boxes[j]) boxes[j].value = c; });
-          (boxes[t.length] || boxes[5]).focus();
-        });
-      });
-      boxes[0] && boxes[0].focus();
-      tickOtp(); setInterval(tickOtp, 1000);
-    }
-    if (page === 30) {
-      var g = { name: "Akun Anda", email: "akun.anda@gmail.com" };
-      if (u && u.email && /@gmail\.com$/i.test(u.email)) g = { name: u.name || u.email.split("@")[0], email: u.email };
-      save("gacc", g);
-      setText('[data-fk="gname"]', g.name); setText('[data-fk="gmail"]', g.email); setText('[data-fk="ginitial"]', g.name.charAt(0).toUpperCase());
-    }
+    if (page === 19) initLoginMsg();
+    if (page === 29) initVerify();
     if (page === 31) {
       var rg = $('[data-fk="limit"]');
       if (rg) {
@@ -386,10 +623,10 @@
       var goals = load("goals", null);
       if (goals) $$("[data-multi]").forEach(function (b) { setChip(b, goals.indexOf(b.dataset.key) >= 0); });
     }
-    // Sapaan di Home memakai nama pengguna
-    if (page === 1 && u && u.name) {
-      var h = $$("h1, h2").filter(function (x) { return /siap untuk fokus/i.test(x.textContent); })[0];
-      if (h) h.textContent = "Siap untuk fokus, " + u.name.split(" ")[0] + "?";
+    // Sapaan di Home memakai nama pengguna (tamu tanpa nama: sapaan netral)
+    if (page === 1) {
+      var h = $$("h1, h2").filter(function (x) { return /siap untuk fokus/i.test(x.textContent); })[0], gn = greetName();
+      if (h) h.textContent = gn ? "Siap untuk fokus, " + gn + "?" : "Siap untuk fokus?";
     }
 
     var m = document.createElement("a");
@@ -397,5 +634,12 @@
     m.innerHTML = '<span aria-hidden="true">&#9776;</span> Halaman';
     document.body.appendChild(m);
   }
-  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", ready) : ready();
+  function boot() {
+    if (!A) { // auth.js tidak termuat: halaman aplikasi tidak boleh terbuka
+      if (/\/halaman\//.test(location.pathname) && [19, 28, 29, 30].indexOf(page) < 0) { location.replace("19-landing-login-fukoria.html"); return; }
+      ready({ kind: "none", user: null }); return;
+    }
+    A.ready.then(ready, function () { ready({ kind: "none", user: null }); });
+  }
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", boot) : boot();
 })();
