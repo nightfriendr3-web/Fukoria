@@ -85,7 +85,7 @@
   // ---------- Tampilan ----------
   var css = document.createElement("style");
   css.textContent = "#fk-pm{position:absolute;right:0;top:calc(100% + 8px);width:300px;max-width:88vw;z-index:60;background:rgba(15,22,40,.97);border:1px solid rgba(255,255,255,.12);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.5);overflow:hidden;display:none;color:#E8E6E3}" +
-    "#fk-pm.open{display:block}#fk-pm .l{max-height:400px;overflow:auto}#fk-pm .i{display:flex;align-items:center;gap:10px;padding:8px 10px;cursor:pointer;border:0;background:none;width:100%;text-align:left;color:inherit}" +
+    "#fk-pm.open{display:block}#fk-pm .l{max-height:210px;overflow:auto}#fk-pm.up{top:auto;bottom:calc(100% + 8px)}#fk-pm .i{display:flex;align-items:center;gap:10px;padding:8px 10px;cursor:pointer;border:0;background:none;width:100%;text-align:left;color:inherit}" +
     "#fk-pm .i:hover,#fk-pm .i.on{background:rgba(108,142,239,.18)}#fk-pm .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.06);color:#5EEAD4}" +
     "#fk-pm .t{flex:1;min-width:0;font-size:12px;font-weight:600}#fk-pm .t small{display:block;font-weight:400;opacity:.65;font-size:10px}" +
     "#fk-pm .p{width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.4);display:grid;place-items:center;background:none;color:#fff;cursor:pointer}" +
@@ -131,7 +131,7 @@
     var t = e.target, pm = $("#fk-pm");
     if (pm && pm.classList.contains("open") && !t.closest("#fk-pm") && !t.closest("[data-fk-preset]")) pm.classList.remove("open");
     var pb = t.closest("[data-fk-preset]");
-    if (pb) { e.preventDefault(); e.stopImmediatePropagation(); refresh(); pm.classList.toggle("open"); return; }
+    if (pb) { e.preventDefault(); e.stopImmediatePropagation(); refresh(); pm.classList.remove("up"); pm.classList.toggle("open"); if (pm.classList.contains("open")) { var r = pm.getBoundingClientRect(); if (r.bottom > innerHeight - 8) pm.classList.add("up"); } return; }
     if (t.closest("#fk-pm")) {
       e.preventDefault(); e.stopImmediatePropagation();
       if (t.closest("[data-add]")) { location.href = "14-pengaturan-soundscape.html#tambah"; return; }

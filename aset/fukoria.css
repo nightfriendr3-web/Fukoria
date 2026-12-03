@@ -18,3 +18,7 @@ input::selection, textarea::selection { background: rgba(108, 142, 239, .45); }
   transition: opacity .2s, transform .2s; text-align: center; }
 #fg-toast.show { opacity: 1; transform: translate(-50%, 0); }
 @media (max-width: 768px) { #fg-toast { bottom: 140px; } }
+
+/* Sidebar tetap di tempat setinggi layar: logo profil selalu terlihat di kiri bawah tanpa scroll */
+aside.sticky[data-stitch-vh]{min-height:0!important;height:100vh!important;height:100dvh!important;top:0}
+[data-stitch-vh]:not(aside){min-height:100vh!important}
