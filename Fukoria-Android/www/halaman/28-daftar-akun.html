@@ -2,11 +2,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/png" href="../aset/favicon.png">
 <link rel="apple-touch-icon" href="../aset/app-icon-192.png">
-<link rel="stylesheet" href="../aset/flowguard.css">
-<script defer src="../aset/flowguard.js"></script>
+<link rel="stylesheet" href="../aset/fukoria.css">
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=4"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=4"></script>
 
   <meta charset="UTF-8">
-  <title>Masuk — FlowGuard</title>
+  <title>Daftar Akun — Fukoria</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config" data-stitch-original-src="0e026e4ec56befb6===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
@@ -123,7 +123,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         radial-gradient(circle at 50% 35%, rgba(108, 142, 239, 0.28) 0%, rgba(167, 139, 250, 0.14) 28%, rgba(27, 40, 56, 0.45) 55%, #0D1321 85%);
     }
   </style>
-<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#0D1321"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FlowGuard"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="../aset/app-icon-192.png"></head>
+<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#0D1321"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fukoria"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="../aset/app-icon-192.png"></head>
 <body class="bg-portal-radial text-text-primary font-body antialiased">
   <!-- Sparkle Dots Layer -->
   <svg aria-hidden="true" class="fixed inset-0 w-full h-full pointer-events-none z-0 opacity-40" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice">
@@ -134,64 +134,41 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   </svg>
 
   <div class="relative z-10 min-h-[1024px] flex flex-col items-center justify-center p-gutter-md lg:p-gutter-xl gap-gutter-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
-    <!-- Brand Hero -->
-    <header class="flex flex-col items-center text-center gap-gutter-sm">
-      <div class="w-24 h-24 rounded-xl bg-gradient-to-br from-accent-focus to-accent-purple flex items-center justify-center shadow-2xl shadow-accent-focus/35 border border-text-primary/20">
-        <span class="material-symbols-outlined text-on-accent-focus text-[56px]" style="font-variation-settings: &#39;FILL&#39; 1;">shield</span>
-      </div>
-      <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary mt-gutter-sm">FlowGuard</h1>
-      <p data-design-text-token="body-lg" class="text-body-lg text-text-secondary">Ruang Kerja Anti-Burnout Anda</p>
-      <p data-design-text-token="label-lg" class="text-label-lg text-accent-teal">Fokus lebih cerdas. Istirahat lebih baik.</p>
+        <header class="flex flex-col items-center text-center gap-gutter-xs">
+      <img src="../aset/logo-256.png" alt="" class="fg-logo" width="88" height="88" style="width:88px;height:88px">
+      <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary">Fukoria</h1>
     </header>
-
-    <!-- Glassmorphic Login Card -->
-    <main class="w-full max-w-[400px] bg-bg-surface/65 backdrop-blur-2xl border border-text-primary/15 rounded-xl p-gutter-xl flex flex-col gap-gutter-md shadow-2xl shadow-accent-focus/10">
-      <form class="flex flex-col gap-gutter-md">
-        <label class="flex flex-col gap-gutter-xs">
-          <span data-design-text-token="label-lg" class="text-label-lg text-text-primary">Email</span>
-          <input type="email" placeholder="nama@email.com" class="w-full min-h-[44px] rounded-md bg-bg-primary/70 border border-border-subtle px-gutter-md text-body-md text-text-primary placeholder:text-text-secondary focus:border-accent-focus focus:ring-0">
-        </label>
-
+    <main class="w-full max-w-[420px] bg-bg-surface/65 backdrop-blur-2xl border border-text-primary/15 rounded-xl p-gutter-xl flex flex-col gap-gutter-md shadow-2xl shadow-accent-focus/10">
+      <div><h2 class="font-headline text-headline-md text-text-primary">Buat akun</h2>
+        <p class="text-body-md text-text-secondary">Kami akan mengirim email verifikasi dari Firebase ke alamat kamu.</p></div>
+      <form data-fk="register" class="flex flex-col gap-gutter-md" novalidate>
+        <label class="flex flex-col gap-gutter-xs"><span class="text-label-lg text-text-primary">Nama lengkap</span>
+          <input name="nama" type="text" placeholder="Nama kamu" autocomplete="name" class="w-full min-h-[44px] rounded-md bg-bg-primary/70 border border-border-subtle px-gutter-md text-body-md text-text-primary placeholder:text-text-secondary focus:border-accent-focus focus:ring-0"></label>
+        <label class="flex flex-col gap-gutter-xs"><span class="text-label-lg text-text-primary">Email</span>
+          <input name="email" type="email" placeholder="nama@email.com" autocomplete="email" class="w-full min-h-[44px] rounded-md bg-bg-primary/70 border border-border-subtle px-gutter-md text-body-md text-text-primary placeholder:text-text-secondary focus:border-accent-focus focus:ring-0"></label>
         <label class="flex flex-col gap-gutter-xs">
           <span data-design-text-token="label-lg" class="text-label-lg text-text-primary">Password</span>
           <div class="flex items-center min-h-[44px] rounded-md bg-bg-primary/70 border border-border-subtle px-gutter-md focus-within:border-accent-focus">
-            <input type="password" placeholder="••••••••" class="w-full bg-transparent border-none p-0 text-body-md text-text-primary placeholder:text-text-secondary focus:ring-0">
-            <button type="button" aria-label="Tampilkan password" class="text-text-secondary hover:text-text-primary">
-              <span class="material-symbols-outlined text-body-md">visibility</span>
-            </button>
+            <input type="password" name="pw" placeholder="Minimal 8 karakter" autocomplete="new-password" class="w-full bg-transparent border-none p-0 text-body-md text-text-primary placeholder:text-text-secondary focus:ring-0">
+            <button type="button" aria-label="Tampilkan password" class="text-text-secondary hover:text-text-primary"><span class="material-symbols-outlined text-body-md">visibility</span></button>
           </div>
         </label>
-
-        <button type="button" class="w-full min-h-[48px] rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus shadow-lg shadow-accent-focus/25 hover:opacity-90 transition-opacity duration-state-change">
-          <span data-design-text-token="label-lg" class="text-label-lg">Masuk</span>
-        </button>
+        <label class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-lg" class="text-label-lg text-text-primary">Ulangi password</span>
+          <div class="flex items-center min-h-[44px] rounded-md bg-bg-primary/70 border border-border-subtle px-gutter-md focus-within:border-accent-focus">
+            <input type="password" name="pw2" placeholder="Ketik ulang password" autocomplete="new-password" class="w-full bg-transparent border-none p-0 text-body-md text-text-primary placeholder:text-text-secondary focus:ring-0">
+            <button type="button" aria-label="Tampilkan password" class="text-text-secondary hover:text-text-primary"><span class="material-symbols-outlined text-body-md">visibility</span></button>
+          </div>
+        </label>
+        <label class="flex items-start gap-gutter-sm text-label-sm text-text-secondary" style="cursor:pointer">
+          <input name="setuju" type="checkbox" class="mt-0.5 rounded border-border-subtle bg-bg-primary text-accent-focus focus:ring-0">
+          <span>Saya paham Fukoria adalah alat kebiasaan sehat, bukan alat diagnosis medis.</span></label>
+        <p data-fk="err" role="alert" class="text-label-sm" style="color:#E07A6E;min-height:1.2em;margin:0"></p>
+        <button type="submit" data-fk-act="register" class="w-full min-h-[48px] rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus shadow-lg shadow-accent-focus/25 hover:opacity-90 transition-opacity duration-state-change"><span class="text-label-lg">Daftar &amp; Kirim Kode</span></button>
       </form>
-
-      <div class="flex items-center gap-gutter-sm text-text-secondary">
-        <div class="h-px flex-1 bg-text-primary/10"></div>
-        <span data-design-text-token="caption-xs" class="text-caption-xs">atau</span>
-        <div class="h-px flex-1 bg-text-primary/10"></div>
-      </div>
-
-      <button type="button" class="w-full min-h-[44px] inline-flex items-center justify-center gap-gutter-sm rounded-md bg-bg-elevated/50 border border-text-primary/20 text-text-primary hover:bg-bg-elevated transition-colors duration-state-change">
-        <span class="material-symbols-outlined text-body-md">account_circle</span>
-        <span data-design-text-token="label-lg" class="text-label-lg">Masuk dengan Google</span>
-      </button>
-
-      <div class="flex flex-col items-center gap-gutter-xs pt-gutter-xs text-center">
-        <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">
-          Belum punya akun? <a href="#" class="text-accent-focus hover:underline">Daftar</a>
-        </p>
-        <a href="#" data-design-text-token="label-sm" class="text-label-sm text-text-secondary hover:text-text-primary">
-          Coba Tanpa Daftar (Guest Mode)
-        </a>
-      </div>
+      <button type="button" data-fk-act="google" class="w-full min-h-[44px] inline-flex items-center justify-center gap-gutter-sm rounded-md bg-bg-elevated/50 border border-text-primary/20 text-text-primary hover:bg-bg-elevated transition-colors duration-state-change"><span class="material-symbols-outlined text-body-md">account_circle</span><span class="text-label-lg">Daftar dengan Google</span></button>
+      <p class="text-label-lg text-text-secondary text-center">Sudah punya akun? <a href="#" data-go="19" class="text-accent-focus hover:underline">Masuk</a></p>
     </main>
-
-    <footer class="text-center">
-      <p data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">© 2026 FlowGuard · Lindungi matamu, jaga fokusmu.</p>
-    </footer>
+    <footer class="text-center"><p data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">© 2026 Fukoria · Lindungi matamu, jaga fokusmu.</p></footer>
   </div>
-
-
 </body></html>

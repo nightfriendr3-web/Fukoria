@@ -1,0 +1,7 @@
+{
+  "appId": "com.fukoria.app",
+  "appName": "Fukoria",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false }
+}

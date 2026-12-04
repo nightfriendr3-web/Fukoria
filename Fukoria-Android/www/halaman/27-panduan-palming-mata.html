@@ -1,0 +1,172 @@
+<!DOCTYPE html><html lang="id" class="dark"><head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="../aset/favicon.png">
+<link rel="apple-touch-icon" href="../aset/app-icon-192.png">
+<link rel="stylesheet" href="../aset/fukoria.css">
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=4"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=4"></script>
+
+  <meta charset="UTF-8">
+  <title>Panduan: Palming Mata — Fukoria</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="0e026e4ec56befb6===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'bg-primary': '#0D1321',
+        'bg-navy-end': '#1B2838',
+        'bg-surface': '#141C2E',
+        'bg-elevated': '#1C263B',
+        'border-subtle': '#29354D',
+        'text-primary': '#E8E6E3',
+        'text-secondary': '#9CA3AF',
+        'primary': '#6C8EEF',
+        'on-primary': '#00174A',
+        'accent-focus': '#6C8EEF',
+        'on-accent-focus': '#00174A',
+        'accent-indigo': '#818CF8',
+        'accent-purple': '#A78BFA',
+        'on-accent-purple': '#1E0A4B',
+        'accent-teal': '#5EEAD4',
+        'on-accent-teal': '#00201C',
+        'accent-break': '#81C995',
+        'on-accent-break': '#00210E',
+        'accent-warning': '#F4A261',
+        'on-accent-warning': '#2F1400',
+        'accent-danger': '#E07A6E',
+        'on-accent-danger': '#400202',
+        'energy-1': '#E07A6E',
+        'energy-2': '#F4A261',
+        'energy-3': '#FBBF24',
+        'energy-4': '#81C995',
+        'energy-5': '#34D399',
+        'focus-container': '#182442',
+        'on-focus-container': '#DBE1FF',
+        'break-container': '#122B24',
+        'on-break-container': '#A9F3BC',
+        'warning-container': '#332011',
+        'on-warning-container': '#FFDCC4',
+        'danger-container': '#361816',
+        'on-danger-container': '#FFDAD5',
+        'sepia-bg': '#F5F0E8',
+        'sepia-text': '#3D3929',
+        'forest-bg': '#1B2A1F',
+        'forest-accent': '#7BC8A4',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"JetBrains Mono"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-timer': ['72px', { lineHeight: '80px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-timer-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'caption-xs': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '300ms',
+        'surface-enter': '400ms',
+        'surface-exit': '300ms',
+        'flow-transition': '500ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'flow-transition': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+        'flow-transition': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .bg-palming-dark {
+      background-color: #0A0E14;
+      background-image: radial-gradient(circle at 50% 50%, rgba(129, 201, 149, 0.06) 0%, transparent 60%);
+    }
+  </style>
+<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#0D1321"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fukoria"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="../aset/app-icon-192.png"></head>
+<body class="bg-palming-dark text-text-primary font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col justify-between p-gutter-md lg:p-gutter-xl max-w-4xl mx-auto" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+      <a href="#" class="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md rounded-md text-text-secondary hover:text-text-primary">
+        <span class="material-symbols-outlined text-label-lg">arrow_back</span>
+        <span data-design-text-token="label-lg" class="text-label-lg">Kembali ke Perpustakaan</span>
+      </a>
+      <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-break-container/60 border border-accent-break/20 text-accent-break">
+        <span class="material-symbols-outlined text-label-sm">visibility_off</span>
+        <span data-design-text-token="label-sm" class="text-label-sm">Relaksasi Mata</span>
+      </span>
+      <span data-design-text-token="label-lg" class="text-label-lg text-text-secondary tabular-nums">2 menit</span>
+    </header>
+
+    <main class="flex flex-col items-center text-center gap-gutter-xl my-auto py-gutter-xl">
+      <div>
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary/90">Palming Mata</h1>
+        <p data-design-text-token="body-md" class="text-body-md text-text-secondary mt-gutter-xs">Istirahatkan mata dalam kegelapan total.</p>
+      </div>
+
+      <!-- Ultra-minimal dark ring -->
+      <div class="relative flex items-center justify-center w-64 h-64">
+        <svg class="w-full h-full -rotate-90" viewBox="0 0 240 240" aria-hidden="true">
+          <circle cx="120" cy="120" r="106" fill="none" stroke="rgba(129,201,149,0.08)" stroke-width="8"></circle>
+          <circle cx="120" cy="120" r="106" fill="none" stroke="rgba(129,201,149,0.35)" stroke-width="8" stroke-linecap="round" stroke-dasharray="666" stroke-dashoffset="180"></circle>
+        </svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center gap-gutter-xs">
+          <span data-design-text-token="display-timer-mobile" class="font-display text-display-timer-mobile text-accent-break/80 tabular-nums">01:22</span>
+          <span data-design-text-token="label-sm" class="text-label-sm text-text-secondary">Langkah 2 · Palming</span>
+        </div>
+      </div>
+
+      <div class="max-w-md flex flex-col gap-gutter-xs">
+        <p data-design-text-token="body-lg" class="text-body-lg text-text-primary/80">Nikmati kegelapan... mata sedang beristirahat.</p>
+        <p data-design-text-token="label-sm" class="text-label-sm text-text-secondary">Jangan buka mata sampai timer selesai.</p>
+      </div>
+    </main>
+
+    <footer class="flex items-center justify-center gap-gutter-md">
+      <button type="button" class="min-h-[44px] px-gutter-lg rounded-md bg-bg-surface/40 border border-text-primary/10 text-text-secondary hover:text-text-primary">
+        <span data-design-text-token="label-lg" class="text-label-lg">Selesai Lebih Awal</span>
+      </button>
+    </footer>
+  </div>
+
+
+</body></html>

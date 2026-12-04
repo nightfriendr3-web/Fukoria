@@ -1,13 +1,14 @@
-// Fukoria Soundscape: 13 suara bawaan (dibuat langsung di browser, tanpa file, bebas hak cipta) + lagu milik pengguna (MP3/MP4, disimpan di perangkat).
+// Fukoria Soundscape: 13 suara bawaan (dibuat langsung di browser, tanpa file, bebas hak cipta) + lagu milik pengguna (MP3/MP4, tersinkron antarperangkat melalui Tigris).
 (function () {
+  function start() {
   var page = parseInt((location.pathname.split("/").pop() || "").slice(0, 2), 10) || 0;
   if (page !== 1 && page !== 14) return;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function toast(m) { var t = document.getElementById("fg-toast"); if (!t) { t = document.createElement("div"); t.id = "fg-toast"; document.body.appendChild(t); } t.textContent = m; t.className = "show"; clearTimeout(t._h); t._h = setTimeout(function () { t.className = ""; }, 2600); }
-  function load(k, d) { try { var v = JSON.parse(localStorage.getItem("fk_" + k)); return v === null ? d : v; } catch (e) { return d; } }
-  function save(k, v) { try { localStorage.setItem("fk_" + k, JSON.stringify(v)); } catch (e) {} }
+  function load(k, d) { if (window.FukoriaData) return window.FukoriaData.load(k, d); try { var v = JSON.parse(localStorage.getItem("fk_" + k)); return v === null ? d : v; } catch (e) { return d; } }
+  function save(k, v) { if (window.FukoriaData) { window.FukoriaData.save(k, v); return; } try { localStorage.setItem("fk_" + k, JSON.stringify(v)); } catch (e) {} }
 
   var BUILT = [
     ["rain", "water_drop", "Hujan di Jendela", "Suara hujan lembut"], ["forest", "park", "Hutan Pagi", "Suasana alam"],
@@ -67,16 +68,129 @@
   var DB = null;
   function db() { return new Promise(function (ok, no) { if (DB) return ok(DB); var q = indexedDB.open("fukoria-audio", 1); q.onupgradeneeded = function () { q.result.createObjectStore("tracks", { keyPath: "id", autoIncrement: true }); }; q.onsuccess = function () { DB = q.result; ok(DB); }; q.onerror = function () { no(q.error); }; }); }
   function tx(mode, fn) { return db().then(function (d) { return new Promise(function (ok, no) { var t = d.transaction("tracks", mode), r = fn(t.objectStore("tracks")); t.oncomplete = function () { ok(r && r.result); }; t.onerror = function () { no(t.error); }; }); }); }
-  function listMine() { return tx("readonly", function (s) { return s.getAll(); }).then(function (a) { return a || []; }).catch(function () { return []; }); }
-  function addMine(name, blob) { return tx("readwrite", function (s) { return s.add({ name: name, type: blob.type, blob: blob, at: Date.now() }); }); }
-  function delMine(id) { return tx("readwrite", function (s) { return s.delete(id); }); }
+  function updateMine(row) { return tx("readwrite", function (s) { return s.put(row); }); }
+  function localMine() {
+    return tx("readonly", function (s) { return s.getAll(); }).then(function (rows) {
+      rows = rows || [];
+      var api = window.FukoriaData, currentUid = api && api.uid;
+      var guest = false, guestSession = null, guestMigrationSession = null, owner = null;
+      try {
+        guest = localStorage.getItem("fk_guest") === "1";
+        guestSession = localStorage.getItem("fk_guest_session");
+        guestMigrationSession = localStorage.getItem("fk_guest_audio_migration_session");
+        owner = localStorage.getItem("fk_data_owner_uid");
+      } catch (e) {}
+      var visible = [];
+      rows.forEach(function (row) {
+        if (currentUid) {
+          if (row.ownerUid === currentUid) { visible.push(row); return; }
+          if (guestMigrationSession && row.ownerUid === "guest:" + guestMigrationSession) {
+            row.ownerUid = currentUid; updateMine(row).catch(function () {}); visible.push(row); return;
+          }
+          // Baris lama tanpa owner hanya boleh diadopsi jika cache sebelumnya
+          // belum dimiliki akun lain atau memang milik akun yang sedang aktif.
+          if (!row.ownerUid && (!owner || owner === currentUid)) {
+            row.ownerUid = currentUid; updateMine(row).catch(function () {}); visible.push(row);
+          }
+          return;
+        }
+        if (guest && guestSession && row.ownerUid === "guest:" + guestSession) visible.push(row);
+        else if (guest && guestSession && !row.ownerUid && !owner) {
+          row.ownerUid = "guest:" + guestSession; updateMine(row).catch(function () {}); visible.push(row);
+        }
+      });
+      return visible;
+    }).catch(function () { return []; });
+  }
+  function contentTypeOf(file) {
+    if (file && file.type && /^(audio\/|video\/mp4$)/.test(file.type)) return file.type;
+    var ext = String(file && file.name || "").split(".").pop().toLowerCase();
+    return ({ mp3: "audio/mpeg", mp4: "video/mp4", m4a: "audio/mp4", wav: "audio/wav", ogg: "audio/ogg" })[ext] || "";
+  }
+  function migrateLegacy(rows) {
+    var api = window.FukoriaData;
+    if (!api || !api.synced || !api.uploadSoundscape || !rows.length) return Promise.resolve(rows);
+    var owner = null; try { owner = localStorage.getItem("fk_data_owner_uid"); } catch (_) {}
+    if (owner && owner !== api.uid) return Promise.resolve(rows);
+    var chain = Promise.resolve();
+    rows.forEach(function (row) {
+      if (row.cloudId || !row.blob) return;
+      chain = chain.then(function () {
+        var type = contentTypeOf({ type: row.type, name: row.name });
+        if (!type) return;
+        return api.uploadSoundscape(row.name, row.blob, type).then(function (remote) {
+          row.cloudId = remote.id; row.storagePath = remote.storagePath; row.type = remote.contentType;
+          return updateMine(row).then(function () {
+            var active = load("active", null);
+            if (active && active.id === "u" + row.id) save("active", { id: "u" + remote.id, name: row.name });
+          });
+        }).catch(function (err) { console.warn("Migrasi lagu lama ke cloud gagal; file lokal tetap dipertahankan dan akan dicoba lagi:", row.name, err); });
+      });
+    });
+    return chain.then(function () { return localMine(); });
+  }
+  function listMine() {
+    return localMine().then(function (local) {
+      var api = window.FukoriaData;
+      if (!api || !api.synced || !api.listSoundscapes) return local;
+      return migrateLegacy(local).then(function (cached) {
+        return api.listSoundscapes().then(function (remote) {
+          return remote.map(function (r) {
+            var hit = cached.filter(function (x) { return x.cloudId === r.id; })[0];
+            return { id: r.id, cloudId: r.id, name: r.name, type: r.contentType, blob: hit && hit.blob, storagePath: r.storagePath, at: r.createdAt };
+          }).concat(cached.filter(function (x) { return !x.cloudId; }));
+        });
+      });
+    }).catch(function (err) { console.warn("Gagal memuat daftar lagu:", err); return localMine(); });
+  }
+  function addMine(name, blob) {
+    var type = contentTypeOf(blob);
+    var api = window.FukoriaData, ownerUid = api && api.uid;
+    if (!ownerUid) {
+      try {
+        if (localStorage.getItem("fk_guest") === "1") ownerUid = "guest:" + (localStorage.getItem("fk_guest_session") || "legacy");
+      } catch (e) {}
+    }
+    var localRow = { name: name, type: type || blob.type, blob: blob, at: Date.now(), ownerUid: ownerUid || "guest:legacy" };
+    return tx("readwrite", function (s) { return s.add(localRow); }).then(function (id) {
+      localRow.id = id;
+      var api = window.FukoriaData;
+      if (!api || !api.synced || !api.uploadSoundscape) return { localOnly: true, id: id };
+      if (!type) return { localOnly: true, id: id };
+      return api.uploadSoundscape(name, blob, type).then(function (remote) {
+        localRow.cloudId = remote.id; localRow.storagePath = remote.storagePath; localRow.type = remote.contentType;
+        return updateMine(localRow).then(function () { return { synced: true, id: id, cloudId: remote.id }; });
+      }).catch(function (err) { console.warn("Lagu tersimpan lokal, tetapi upload cloud gagal:", err); return { localOnly: true, id: id, error: err }; });
+    });
+  }
+  function delMine(track) {
+    if (track && track.cloudId && window.FukoriaData && window.FukoriaData.synced) {
+      return window.FukoriaData.deleteSoundscape(track.cloudId, track.storagePath).then(function () {
+        return localMine().then(function (rows) {
+          return Promise.all(rows.filter(function (r) { return r.cloudId === track.cloudId; }).map(function (r) { return tx("readwrite", function (s) { return s.delete(r.id); }); }));
+        });
+      });
+    }
+    return tx("readwrite", function (s) { return s.delete(track.id); });
+  }
 
   // ---------- Putar / hentikan ----------
   function stopAll() { if (cur) { cur.stop(); cur = null; } if (audioEl) { audioEl.pause(); try { URL.revokeObjectURL(audioEl.src); } catch (e) {} audioEl = null; } curId = null; }
   function play(t) {
     stopAll(); curId = t.id; save("active", { id: t.id, name: t.name });
     if (t.built) { AC(); cur = new Rig(); RECIPE[t.id](cur); }
-    else { AC(); audioEl = new Audio(URL.createObjectURL(t.blob)); audioEl.loop = true; audioEl.volume = load("vol", 0.6); audioEl.play().catch(function () { toast("Browser tidak bisa memutar file ini."); }); }
+    else {
+      AC();
+      function startAudio(src) {
+        if (curId !== t.id) return;
+        audioEl = new Audio(); audioEl.referrerPolicy = "no-referrer"; audioEl.src = src; audioEl.loop = true; audioEl.volume = load("vol", 0.6);
+        audioEl.play().catch(function () { toast("Browser tidak bisa memutar file ini."); });
+      }
+      if (t.blob) startAudio(URL.createObjectURL(t.blob));
+      else if (t.storagePath && window.FukoriaData && window.FukoriaData.getSoundscapeUrl) {
+        window.FukoriaData.getSoundscapeUrl(t.storagePath).then(startAudio).catch(function (err) { toast("Gagal mengambil lagu dari cloud."); console.warn(err); });
+      } else toast("File lagu belum tersedia di perangkat ini.");
+    }
     paint();
   }
   function toggle(t) { if (curId === t.id) { stopAll(); paint(); } else play(t); }
@@ -84,8 +198,8 @@
 
   // ---------- Tampilan ----------
   var css = document.createElement("style");
-  css.textContent = "#fk-pm{position:absolute;right:0;top:calc(100% + 8px);width:300px;max-width:88vw;z-index:60;background:rgba(15,22,40,.97);border:1px solid rgba(255,255,255,.12);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.5);overflow:hidden;display:none;color:#E8E6E3}" +
-    "#fk-pm.open{display:block}#fk-pm .l{max-height:210px;overflow:auto}#fk-pm.up{top:auto;bottom:calc(100% + 8px)}#fk-pm .i{display:flex;align-items:center;gap:10px;padding:8px 10px;cursor:pointer;border:0;background:none;width:100%;text-align:left;color:inherit}" +
+  css.textContent = "#fk-pm{position:absolute;right:0;top:calc(100% + 8px);bottom:auto;width:300px;max-width:88vw;max-height:var(--fk-pm-max-height, min(360px, calc(100dvh - 24px)));z-index:60;background:rgba(15,22,40,.97);border:1px solid rgba(255,255,255,.12);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.5);overflow:hidden;display:none;flex-direction:column;color:#E8E6E3}" +
+    "#fk-pm.open{display:flex}#fk-pm .l{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain}#fk-pm .i{display:flex;align-items:center;gap:10px;padding:8px 10px;cursor:pointer;border:0;background:none;width:100%;text-align:left;color:inherit;flex:0 0 auto}" +
     "#fk-pm .i:hover,#fk-pm .i.on{background:rgba(108,142,239,.18)}#fk-pm .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.06);color:#5EEAD4}" +
     "#fk-pm .t{flex:1;min-width:0;font-size:12px;font-weight:600}#fk-pm .t small{display:block;font-weight:400;opacity:.65;font-size:10px}" +
     "#fk-pm .p{width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.4);display:grid;place-items:center;background:none;color:#fff;cursor:pointer}" +
@@ -95,7 +209,7 @@
     "#fk-up .s{padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:none;color:#fff;cursor:pointer;font-size:12px}";
   document.head.appendChild(css);
   var mine = [];
-  function all() { return BUILT.concat(mine.map(function (m) { return { id: "u" + m.id, uid: m.id, icon: "audio_file", name: m.name, sub: "Lagumu", blob: m.blob }; })); }
+  function all() { return BUILT.concat(mine.map(function (m) { var id = m.cloudId || m.id; return { id: "u" + id, uid: m.id, cloudId: m.cloudId || null, storagePath: m.storagePath || null, icon: "audio_file", name: m.name, sub: m.cloudId ? "Lagumu · Tersinkron" : "Lagumu · Lokal", blob: m.blob }; })); }
   function ico(n) { return '<span class="material-symbols-outlined" style="font-size:18px">' + n + "</span>"; }
   function paint() {
     var pm = $("#fk-pm"); if (pm) {
@@ -103,7 +217,7 @@
       var a = load("active", null); pm.querySelector(".ft b").textContent = a ? a.name : "belum dipilih";
     }
     var f = $$("span").filter(function (s) { return /^Preset:/.test(s.textContent.trim()) && s.children.length === 0; })[0]; var a2 = load("active", null); if (f && a2) f.textContent = "Preset: " + a2.name;
-    var ml = $("#fk-ml"); if (ml) ml.innerHTML = mine.length ? mine.map(function (m) { var id = "u" + m.id; return '<div class="r"><span class="material-symbols-outlined">audio_file</span><span class="n">' + esc(m.name) + '</span><button class="s" data-play="' + m.id + '">' + (curId === id ? "Jeda" : "Putar") + '</button><button class="s" data-del="' + m.id + '">Hapus</button></div>'; }).join("") : '<p style="opacity:.6;font-size:13px;margin:8px 0 0">Belum ada lagu. Pilih file di atas.</p>';
+    var ml = $("#fk-ml"); if (ml) ml.innerHTML = mine.length ? mine.map(function (m) { var id = "u" + (m.cloudId || m.id), key = m.cloudId || String(m.id); return '<div class="r"><span class="material-symbols-outlined">audio_file</span><span class="n">' + esc(m.name) + '</span><button class="s" data-play="' + esc(key) + '">' + (curId === id ? "Jeda" : "Putar") + '</button><button class="s" data-del="' + esc(key) + '">Hapus</button></div>'; }).join("") : '<p style="opacity:.6;font-size:13px;margin:8px 0 0">Belum ada lagu. Pilih file di atas.</p>';
     var mp = $("#fk-masterbtn span.material-symbols-outlined"); if (mp) mp.textContent = curId ? "pause" : "play_arrow";
   }
   function refresh() { return listMine().then(function (a) { mine = a; paint(); }); }
@@ -118,7 +232,7 @@
       var addBtn = $$("button").filter(function (b) { return /Tambah Preset Baru/.test(b.textContent); })[0]; if (!addBtn) return;
       addBtn.setAttribute("data-fk-addbtn", "1");
       var box = document.createElement("section"); box.id = "fk-up"; box.style.display = "none";
-      box.innerHTML = '<h2 style="font-weight:700;font-size:18px;margin:0">Tambahkan lagumu</h2><p style="opacity:.7;font-size:13px;margin:4px 0 8px">Pilih file MP3, MP4, M4A, WAV, atau OGG dari perangkatmu. Lagu hanya disimpan di perangkat ini, tidak diunggah ke internet. Maksimal 80 MB per file.</p>' +
+      box.innerHTML = '<h2 style="font-weight:700;font-size:18px;margin:0">Tambahkan lagumu</h2><p style="opacity:.7;font-size:13px;margin:4px 0 8px">Pilih file MP3, MP4, M4A, WAV, atau OGG dari perangkatmu. Lagu tersinkron ke akun Fukoria agar tersedia di perangkat lain. Jika offline, lagu disimpan sementara di perangkat. Maksimal 80 MB per file.</p>' +
         '<input id="fk-file" type="file" accept="audio/*,video/mp4,.mp3,.mp4,.m4a,.wav,.ogg" style="display:block;margin:6px 0;color:#fff"><input id="fk-name" type="text" placeholder="Nama lagu" maxlength="40"><button class="b" id="fk-save">Simpan lagu</button><p id="fk-msg" style="font-size:12px;color:#FBBF24;min-height:1.2em;margin:8px 0 0"></p><div id="fk-ml"></div>';
       addBtn.closest("div").parentElement.insertBefore(box, addBtn.closest("div").nextSibling);
       var mb = $$("button").filter(function (b) { return b.previousElementSibling === null && /Master/.test(b.parentElement.textContent) && b.querySelector(".material-symbols-outlined"); })[0] || $$("button").filter(function (b) { return /Master/.test((b.parentElement || {}).textContent || "") && b.querySelector("svg,.material-symbols-outlined"); })[0];
@@ -131,7 +245,7 @@
     var t = e.target, pm = $("#fk-pm");
     if (pm && pm.classList.contains("open") && !t.closest("#fk-pm") && !t.closest("[data-fk-preset]")) pm.classList.remove("open");
     var pb = t.closest("[data-fk-preset]");
-    if (pb) { e.preventDefault(); e.stopImmediatePropagation(); refresh(); pm.classList.remove("up"); pm.classList.toggle("open"); if (pm.classList.contains("open")) { var r = pm.getBoundingClientRect(); if (r.bottom > innerHeight - 8) pm.classList.add("up"); } return; }
+    if (pb) { e.preventDefault(); e.stopImmediatePropagation(); refresh(); pm.classList.toggle("open"); if (pm.classList.contains("open")) { var anchorRect = pb.getBoundingClientRect(); var availableBelow = Math.max(120, window.innerHeight - anchorRect.bottom - 16); pm.style.setProperty("--fk-pm-max-height", Math.min(360, availableBelow) + "px"); } else { pm.style.removeProperty("--fk-pm-max-height"); } return; }
     if (t.closest("#fk-pm")) {
       e.preventDefault(); e.stopImmediatePropagation();
       if (t.closest("[data-add]")) { location.href = "14-pengaturan-soundscape.html#tambah"; return; }
@@ -142,8 +256,11 @@
     if (t.closest("#fk-up")) {
       e.preventDefault(); e.stopImmediatePropagation();
       var d = t.closest("[data-del]"), p = t.closest("[data-play]");
-      if (d) { var id = +d.dataset.del; if (curId === "u" + id) stopAll(); delMine(id).then(refresh); }
-      else if (p) { var m = mine.filter(function (x) { return x.id === +p.dataset.play; })[0]; if (m) toggle({ id: "u" + m.id, name: m.name, blob: m.blob }); }
+      if (d) {
+        var key = d.dataset.del, track = mine.filter(function (x) { return String(x.cloudId || x.id) === key; })[0];
+        if (track) { if (curId === "u" + (track.cloudId || track.id)) stopAll(); delMine(track).then(refresh).catch(function (err) { toast("Gagal menghapus lagu dari cloud."); console.warn(err); }); }
+      }
+      else if (p) { var m = mine.filter(function (x) { return String(x.cloudId || x.id) === p.dataset.play; })[0]; if (m) toggle({ id: "u" + (m.cloudId || m.id), name: m.name, blob: m.blob, storagePath: m.storagePath }); }
       else if (t.closest("#fk-save")) save_();
       return;
     }
@@ -157,8 +274,17 @@
     if (!/^(audio\/|video\/mp4)/.test(f.type) && !/\.(mp3|mp4|m4a|wav|ogg)$/i.test(f.name)) { msg.textContent = "Format tidak didukung. Pakai MP3, MP4, M4A, WAV, atau OGG."; return; }
     if (f.size > 80 * 1048576) { msg.textContent = "File terlalu besar (maksimal 80 MB)."; return; }
     if (name.length < 2) { msg.textContent = "Beri nama lagu (minimal 2 huruf)."; return; }
-    addMine(name, f).then(function () { msg.style.color = "#5EEAD4"; msg.textContent = "Lagu tersimpan. Sekarang ada di daftar Preset di Home."; $("#fk-file").value = ""; $("#fk-name").value = ""; return refresh(); }).catch(function () { msg.textContent = "Gagal menyimpan (penyimpanan penuh atau mode privat)."; });
+    addMine(name, f).then(function (result) {
+      msg.style.color = "#5EEAD4";
+      msg.textContent = result && result.synced ? "Lagu tersimpan dan tersinkron ke akun Fukoria." : (result && result.error && /Tigris|Storage|upload|403|413|500/i.test(String(result.error.message || result.error)) ? "Lagu tersimpan di perangkat. Sinkronisasi audio cloud belum berhasil; data Fukoria lainnya tetap aman." : "Lagu tersimpan di perangkat. Login dengan akun terverifikasi dan sambungkan internet untuk sinkronisasi.");
+      $("#fk-file").value = ""; $("#fk-name").value = ""; return refresh();
+    }).catch(function (err) { msg.textContent = "Gagal menyimpan lagu. Periksa ruang penyimpanan perangkat."; console.warn(err); });
   }
+  window.addEventListener("online", function () { refresh(); });
   function init() { build(); refresh(); if (location.hash === "#tambah") setTimeout(openUp, 300); }
+  window.addEventListener("fukoria:soundscapeschange", function () { refresh(); });
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", init) : init();
-})();
+  }
+  if (window.FukoriaData && window.FukoriaData.ready) { window.FukoriaData.ready.then(start, start); }
+  else { start(); }
+})();;

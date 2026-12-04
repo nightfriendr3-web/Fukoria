@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fukoria-storage-api",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-04",
+  "durable_objects": {
+    "bindings": [
+      { "name": "FUKORIA_QUOTA", "class_name": "FukoriaQuota" }
+    ]
+  },
+  "exports": {
+    "FukoriaQuota": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  }
+}

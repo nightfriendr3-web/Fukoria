@@ -1,6 +1,7 @@
 // Fukoria — navigasi prototipe, timer sesi, akun (Firebase Auth lewat auth.js), F11 layar penuh, kunci seleksi teks, dan logo.
 // File ini dipakai oleh semua halaman di folder halaman/.
 (function () {
+  function start() {
   // Service worker: supaya bisa dipasang sebagai aplikasi & jalan offline (tidak dipakai di file:// atau Electron)
   try {
     if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
@@ -13,6 +14,15 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   function go(n) { if (FILES[n]) location.href = FILES[n] + ".html"; }
+  var cloudReloadTimer = null;
+  window.addEventListener("fukoria:cloudchange", function () {
+    // Jangan memuat ulang timer aktif atau membuang input yang sedang diketik.
+    if (page === 3) return;
+    var active = document.activeElement;
+    if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) { toast("Data dari perangkat lain sudah diterima. Perubahan akan terlihat setelah halaman dimuat ulang."); return; }
+    clearTimeout(cloudReloadTimer);
+    cloudReloadTimer = setTimeout(function () { if (document.visibilityState !== "hidden") location.reload(); }, 450);
+  });
   function toast(msg) {
     var t = document.getElementById("fg-toast");
     if (!t) { t = document.createElement("div"); t.id = "fg-toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
@@ -22,8 +32,8 @@
   var SOON = "Fitur ini akan berfungsi setelah aplikasi dibangun dengan backend.";
 
   // ---------- Penyimpanan lokal ----------
-  function load(k, d) { try { var v = JSON.parse(localStorage.getItem("fk_" + k)); return v === null ? d : v; } catch (e) { return d; } }
-  function save(k, v) { try { localStorage.setItem("fk_" + k, JSON.stringify(v)); } catch (e) {} }
+  function load(k, d) { if (window.FukoriaData) return window.FukoriaData.load(k, d); try { var v = JSON.parse(localStorage.getItem("fk_" + k)); return v === null ? d : v; } catch (e) { return d; } }
+  function save(k, v) { if (window.FukoriaData) { window.FukoriaData.save(k, v); return; } try { localStorage.setItem("fk_" + k, JSON.stringify(v)); } catch (e) {} }
   function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
   function day() { // statistik harian, otomatis kembali 0 saat ganti hari
     var s = load("day", null);
@@ -45,13 +55,13 @@
   function run() { return load("run", null); }
   function startRun(min) {
     var d = day();
-    save("run", { total: min * 60, end: Date.now() + min * 60000, paused: false, left: null, n: d.sessions + 1 });
+    save("run", { total: min * 60, end: Date.now() + min * 60000, startedAt: Date.now(), paused: false, left: null, n: d.sessions + 1 });
   }
   function leftOf(r) { return r.paused ? r.left : (r.end - Date.now()) / 1000; }
   function stopRun(credit) { // hentikan sesi; credit = hitung waktu fokusnya
     var r = run(); if (!r) return;
     var used = Math.min(r.total, Math.max(0, r.total - leftOf(r)));
-    if (credit && used >= 1) { var d = day(); d.sessions += 1; d.focusSec += used; save("day", d); }
+    if (credit && used >= 1) { var d = day(); d.sessions += 1; d.focusSec += used; save("day", d); if (window.FukoriaData && window.FukoriaData.recordFocusSession) window.FukoriaData.recordFocusSession({ startedAt: r.startedAt || (Date.now() - used * 1000), endedAt: Date.now(), plannedSeconds: r.total, focusedSeconds: Math.round(used), completed: leftOf(r) <= 1 }); }
     save("run", null);
   }
 
@@ -642,4 +652,7 @@
     A.ready.then(ready, function () { ready({ kind: "none", user: null }); });
   }
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", boot) : boot();
-})();
+  }
+  if (window.FukoriaData && window.FukoriaData.ready) { window.FukoriaData.ready.then(start, start); }
+  else { start(); }
+})();;

@@ -1,0 +1,51 @@
+FUKORIA - PROYEK ANDROID (Capacitor)
+====================================
+Ini adalah pembungkus Android untuk web Fukoria. Isi aplikasi ada di folder www/ (salinan web yang sudah memakai
+Firebase Authentication dari project "fukoria"). Folder android/ BELUM ada: dibuat otomatis oleh langkah 3.
+File APK belum dibuat di sini, karena lingkungan yang dipakai membuat paket ini tidak punya Android SDK dan internet.
+
+YANG PERLU DIINSTAL DI KOMPUTER KAMU (sekali saja)
+  1. Node.js versi LTS            https://nodejs.org
+  2. Android Studio               https://developer.android.com/studio
+     (sudah membawa JDK dan Android SDK; saat pertama dibuka biarkan ia mengunduh komponen yang diminta)
+
+LANGKAH MEMBUAT APK
+  1. Ekstrak zip ini, buka CMD/PowerShell di dalam folder Fukoria-Android.
+  2. npm install
+  3. npx cap add android          <- membuat folder android/
+  4. npx cap sync android         <- menyalin www/ ke proyek Android
+  5. npx cap open android         <- membuka Android Studio
+  6. Di Android Studio, tunggu "Gradle sync" selesai, lalu:
+       Build > Build Bundle(s) / APK(s) > Build APK(s)
+     File hasil:  android/app/build/outputs/apk/debug/app-debug.apk
+     Pindahkan file itu ke HP lalu instal (aktifkan "Instal dari sumber tidak dikenal" jika diminta).
+  Alternatif lewat terminal (setelah langkah 4):  cd android  lalu  gradlew.bat assembleDebug   (Mac/Linux: ./gradlew assembleDebug)
+
+IKON APLIKASI (opsional)
+  npm install -D @capacitor/assets
+  npx capacitor-assets generate --android   (memakai resources/icon.png; letakkan juga splash.png jika ingin splash kustom)
+
+MEMPERBARUI ISI APP SETELAH WEB BERUBAH
+  npm run sync-web -- "C:\jalur\ke\isi-repo-Fukoria"
+  npx cap sync android
+  lalu build ulang APK.
+
+FIREBASE DI ANDROID
+  - Memakai project Firebase yang SAMA ("fukoria") lewat Firebase Web SDK di dalam WebView. Tidak perlu google-services.json.
+  - Email/Password + verifikasi email asli bekerja seperti di web. Domain "localhost" (alamat internal aplikasi) sudah ada
+    di Authorized domains kamu. Tautan verifikasi dibuka di browser HP, lalu kembali ke aplikasi dan tekan "Cek Status Verifikasi".
+  - "Masuk dengan Google" TIDAK didukung di dalam WebView (popup tidak bisa). Untuk Google di Android perlu plugin native
+    (mis. @capacitor-firebase/authentication) dan SHA-1 aplikasi didaftarkan di Firebase Console. Belum disertakan.
+  - Untuk APK rilis (Play Store) kamu perlu menandatangani aplikasi (keystore); ini di luar paket debug di atas.
+
+ALTERNATIF TERCEPAT TANPA ANDROID STUDIO
+  Buka https://www.pwabuilder.com, masukkan https://nightfriendr3-web.github.io/Fukoria/ lalu pilih Android.
+
+FIREBASE CLOUD SYNC (WEB + ANDROID)
+- Android www sekarang memakai modul firestore-sync.js yang sama dengan Web.
+- Pastikan firestore.rules dipublikasikan pada Firestore project "fukoria".
+- Struktur data: users/{uid}/appData/{key} dan users/{uid}/focusSessions/{id}.
+- Paket Android juga menyertakan firebase.json, firestore.rules, storage.rules, dan FIREBASE-FIRESTORE-SETUP.md.
+- Saat memperbarui www dari repo Web, jalankan npm run sync-web -- "C:\jalur\ke\isi-repo-Fukoria", lalu npx cap sync android.
+- Lagu custom tetap dicache di IndexedDB, sedangkan file cloud disimpan di bucket Tigris privat melalui Cloudflare Worker yang sama dengan Web. Firebase Storage tidak digunakan.
+- Admin Dashboard belum termasuk dalam paket ini.

@@ -1,0 +1,32 @@
+{
+ "name": "Fukoria",
+ "short_name": "Fukoria",
+ "description": "F.U.K.O.R.I.A: Focus, Utility, & Recovery Optimization for Ideal Activities. Fokus, utilitas, dan optimalisasi pemulihan untuk aktivitas yang ideal.",
+ "lang": "id",
+ "start_url": "./halaman/19-landing-login-fukoria.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0D1321",
+ "theme_color": "#0D1321",
+ "orientation": "any",
+ "icons": [
+  {
+   "src": "aset/app-icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "aset/app-icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "aset/app-icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

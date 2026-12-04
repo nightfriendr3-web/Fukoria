@@ -106,6 +106,7 @@
   var API = {
     msg: msg, isGuest: isGuest, LOGIN: LOGIN, VERIFY: VERIFY, HOME: HOME, ONBOARD: ONBOARD, COOLDOWN: COOLDOWN,
     signUp: function (name, email, pw) {
+      if (isGuest()) { lsSet("fk_guest_data", "1"); lsSet("fk_guest_data_session", ls("fk_guest_session") || ""); }
       return sdk().then(function (auth) {
         return auth.createUserWithEmailAndPassword(email, pw).then(function (cred) {
           var u = cred.user; lsDel("fk_guest");
@@ -118,6 +119,7 @@
       });
     },
     signIn: function (email, pw) {
+      if (isGuest()) { lsSet("fk_guest_data", "1"); lsSet("fk_guest_data_session", ls("fk_guest_session") || ""); }
       return sdk().then(function (auth) {
         return auth.signInWithEmailAndPassword(email, pw);
       }).then(function (cred) {
@@ -126,6 +128,7 @@
       });
     },
     google: function () {
+      if (isGuest()) { lsSet("fk_guest_data", "1"); lsSet("fk_guest_data_session", ls("fk_guest_session") || ""); }
       return sdk().then(function (auth) { return auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); })
         .then(function (cred) { lsDel("fk_guest"); return cred.user; });
     },
@@ -144,13 +147,27 @@
         return u.reload().then(function () { return u.getIdToken(true); }).then(function () { return auth.currentUser.emailVerified === true; });
       });
     },
-    updateName: function (name) { var u = firebase.auth().currentUser; return u.updateProfile({ displayName: name }); },
+    updateName: function (name) {
+      var u = firebase.auth().currentUser;
+      name = String(name || "").trim().slice(0, 60);
+      return u.updateProfile({ displayName: name }).then(function () {
+        if (window.FukoriaData && window.FukoriaData.updateProfile) {
+          return window.FukoriaData.updateProfile({ displayName: name }).catch(function (err) {
+            console.warn("Nama tersimpan di Firebase Auth; pembaruan dokumen profil akan dicoba saat sinkronisasi pulih:", err);
+          }).then(function () { return u; });
+        }
+        return u;
+      });
+    },
     changePassword: function (oldPw, newPw) {
       var auth = firebase.auth(), u = auth.currentUser;
       return u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, oldPw)).then(function () { return u.updatePassword(newPw); });
     },
     startGuest: function () { // mode tamu: BUKAN akun Firebase
-      return sdk().then(function (a) { return a.signOut(); }, function () {}).then(function () { lsSet("fk_guest", "1"); });
+      return sdk().then(function (a) { return a.signOut(); }, function () {}).then(function () {
+        lsSet("fk_guest", "1");
+        if (!ls("fk_guest_session")) lsSet("fk_guest_session", "g_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10));
+      });
     },
     signOut: function () {
       lsDel("fk_guest"); lsDel("fk_resend_at");

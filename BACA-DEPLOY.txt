@@ -1,0 +1,43 @@
+FUKORIA — CATATAN SEBELUM PUBLIKASI
+==================================
+
+STATUS
+- Source Web, Android www, Firestore Sync, dan Worker sudah diperbaiki dan diperiksa secara statis.
+- Belum ada commit, push, deployment, atau perubahan pada Firebase/Cloudflare/Tigris.
+- Jangan menambahkan metode pembayaran, jangan aktifkan Firebase Blaze, Tigris pay-as-you-go, atau Cloudflare Workers Paid.
+
+FIREBASE
+1. Project tetap `fukoria`, Auth email/password, Firestore `(default)`.
+2. Periksa file `firestore.rules`; publikasikan hanya setelah meninjau diff di Firebase Console.
+3. Jangan deploy `storage.rules`; Fukoria tidak menggunakan Firebase Storage.
+4. Jangan menghapus dokumen users atau data pengguna yang sudah ada.
+
+CLOUDFLARE WORKER
+1. Pastikan akun tetap Workers Free.
+2. Pastikan Worker `fukoria-storage-api` memiliki secrets `TIGRIS_ACCESS_KEY_ID` dan `TIGRIS_SECRET_ACCESS_KEY`.
+3. Pastikan Text variables: `TIGRIS_BUCKET`, `TIGRIS_ENDPOINT`, `TIGRIS_REGION`, dan `TIGRIS_BASELINE_BYTES`.
+4. Pastikan bucket `fukoria-user-files` tetap Private.
+5. Sebelum deploy pertama, pastikan bucket kosong. Jika tidak kosong, inventarisasi total ukuran dan set `TIGRIS_BASELINE_BYTES` dengan angka byte yang benar. Jangan gunakan 0 jika ada objek.
+6. Dari folder `worker/`, deploy menggunakan Wrangler agar binding Durable Object `FUKORIA_QUOTA` dan deklarasi Durable Object SQLite melalui `exports` diterapkan. Jangan menghapus namespace atau reset data kuota setelah mulai digunakan.
+7. Periksa `/health`; `storageConfigured`, `quotaGuardConfigured`, dan `baselineConfigured` harus true.
+
+TIGRIS
+- Browser tidak lagi mengakses Tigris langsung. `worker/tigris-cors.json` hanya referensi lama; tidak perlu diterapkan.
+- Worker menahan penggunaan di bawah buffer: 4,5 GiB, 8.500 Class A/bulan, 85.000 Class B/bulan.
+- Semua upload/download harus melewati Worker. Jangan pernah mempublikasikan credential atau membuka bucket secara publik.
+
+PENGUJIAN SETELAH DEPLOY (FILE UJI KECIL)
+1. Login dengan email Firebase yang sudah diverifikasi.
+2. Ubah preferensi, online; periksa `users/{UID}/appData/`.
+3. Buat sesi fokus; periksa `users/{UID}/focusSessions/`.
+4. Uji offline: ubah preferensi dan selesaikan sesi, lalu online kembali; pastikan antrean terkirim sekali.
+5. Upload file audio kecil; periksa metadata Firestore dan objek Tigris.
+6. Buka akun sama di perangkat kedua; pastikan file dapat diputar.
+7. Uji akun berbeda; file tidak boleh terlihat atau dapat diakses.
+8. Hapus file uji; pastikan metadata dan objek hilang serta kuota storage berkurang.
+
+ANDROID
+- Sumber Android ada di `Fukoria-Android/`; `www/` sudah diselaraskan dengan Web.
+- Jika folder native `android/` sudah ada di komputer, jangan hapus. Setelah source siap, jalankan `npx cap sync android` dari folder proyek Android.
+
+JANGAN PUSH ORIGIN ATAU DEPLOY GITHUB PAGES SEBELUM PENGUJIAN DI ATAS LULUS.
