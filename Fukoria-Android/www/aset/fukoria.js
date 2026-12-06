@@ -276,7 +276,7 @@
   // ---------- Aksi akun (semua lewat Firebase; gagal = ditolak) ----------
   function login() {
     if (busy) return;
-    var em = $('input[type="email"]'), pw = $('input[type="password"]');
+    var em = $('input[type="email"]'), pw = $('[data-fk-password]');
     var email = em ? em.value.trim() : "", pass = pw ? pw.value : "";
     var bad = function (m, el) { err(null, m); if (el) el.focus(); };
     if (!email) return bad("Email wajib diisi.", em);

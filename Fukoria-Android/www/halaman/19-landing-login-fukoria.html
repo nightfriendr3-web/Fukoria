@@ -3,7 +3,7 @@
 <link rel="icon" type="image/png" href="../aset/favicon.png">
 <link rel="apple-touch-icon" href="../aset/app-icon-192.png">
 <link rel="stylesheet" href="../aset/fukoria.css">
-<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=4"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=4"></script>
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=4"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=5"></script>
 
   <meta charset="UTF-8">
   <title>Masuk — Fukoria</title>
@@ -156,7 +156,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <label class="flex flex-col gap-gutter-xs">
           <span data-design-text-token="label-lg" class="text-label-lg text-text-primary">Password</span>
           <div class="flex items-center min-h-[44px] rounded-md bg-bg-primary/70 border border-border-subtle px-gutter-md focus-within:border-accent-focus">
-            <input type="password" placeholder="••••••••" class="w-full bg-transparent border-none p-0 text-body-md text-text-primary placeholder:text-text-secondary focus:ring-0">
+            <input type="password" data-fk-password placeholder="••••••••" class="w-full bg-transparent border-none p-0 text-body-md text-text-primary placeholder:text-text-secondary focus:ring-0">
             <button type="button" aria-label="Tampilkan password" class="text-text-secondary hover:text-text-primary">
               <span class="material-symbols-outlined text-body-md">visibility</span>
             </button>
