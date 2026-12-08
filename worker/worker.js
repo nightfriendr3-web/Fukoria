@@ -2,7 +2,8 @@
 // Semua upload/download diproksikan melalui Worker agar ukuran dan kuota global dapat ditegakkan.
 const FIREBASE_PROJECT_ID = "fukoria";
 const MAX_FILE_BYTES = 80 * 1024 * 1024;
-const MAX_STORAGE_BYTES = Math.floor(4.5 * 1024 * 1024 * 1024); // buffer 0.5 GiB dari kuota gratis Tigris 5 GiB
+const MAX_STORAGE_BYTES = Math.floor(4.5 * 1024 * 1024 * 1024); // batas aman agregat bucket Tigris
+const MAX_ACCOUNT_STORAGE_BYTES = 4 * 1024 * 1024 * 1024; // batas keras per akun Fukoria
 const MAX_CLASS_A_MONTH = 8500; // buffer dari 10.000 request gratis
 const MAX_CLASS_B_MONTH = 85000; // buffer dari 100.000 request gratis
 const URL_TTL_SECONDS = 300;
@@ -12,7 +13,8 @@ const ALLOWED_ORIGINS = new Set([
   "http://localhost",
   "https://localhost",
   "http://localhost:8080",
-  "http://localhost:8100"
+  "http://localhost:8100",
+  "http://localhost:8001"
 ]);
 const encoder = new TextEncoder();
 let jwksCache = null;
@@ -164,6 +166,10 @@ export class FukoriaQuota {
     this.sql.exec("INSERT OR IGNORE INTO quota (id, used_bytes, reserved_bytes, class_a, class_b, month) VALUES (1,?,0,0,0,'')", baseline);
     this.sql.exec("CREATE TABLE IF NOT EXISTS reservations (id TEXT PRIMARY KEY, object_key TEXT NOT NULL, size INTEGER NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS objects (object_key TEXT PRIMARY KEY, size INTEGER NOT NULL)");
+    // Penghitungan per akun dilakukan di Worker/DO; tidak mempercayai metadata browser.
+    this.sql.exec("CREATE TABLE IF NOT EXISTS account_usage (uid TEXT PRIMARY KEY, used_bytes INTEGER NOT NULL DEFAULT 0, reserved_bytes INTEGER NOT NULL DEFAULT 0)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS account_reservations (id TEXT PRIMARY KEY, uid TEXT NOT NULL, size INTEGER NOT NULL)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS account_objects (object_key TEXT PRIMARY KEY, uid TEXT NOT NULL, size INTEGER NOT NULL)");
   }
   async fetch(request) {
     if (request.method !== "POST") return json({ error: "Metode tidak diizinkan." }, 405);
@@ -176,30 +182,44 @@ export class FukoriaQuota {
       state = this.sql.exec("SELECT * FROM quota WHERE id=1").toArray()[0];
     }
     if (action === "reserve") {
-      const size = Number(input.size), id = String(input.id || ""), key = String(input.key || "");
-      if (!Number.isSafeInteger(size) || size <= 0 || size > MAX_FILE_BYTES || !id || !key) return json({ error: "Reservasi upload tidak valid." }, 400);
-      if (state.used_bytes + state.reserved_bytes + size > MAX_STORAGE_BYTES) return json({ error: "Kuota penyimpanan gratis Fukoria hampir habis. Upload dihentikan agar tidak melewati batas aman." }, 429);
+      const size = Number(input.size), id = String(input.id || ""), key = String(input.key || ""), uid = String(input.uid || "");
+      if (!Number.isSafeInteger(size) || size <= 0 || size > MAX_FILE_BYTES || !id || !key || !uid) return json({ error: "Reservasi upload tidak valid." }, 400);
+      if (state.used_bytes + state.reserved_bytes + size > MAX_STORAGE_BYTES) return json({ error: "Kuota penyimpanan global Tigris mencapai batas aman. Upload dihentikan." }, 429);
       if (state.class_a >= MAX_CLASS_A_MONTH) return json({ error: "Batas aman upload bulanan tercapai. Coba lagi bulan depan." }, 429);
+      this.sql.exec("INSERT OR IGNORE INTO account_usage (uid, used_bytes, reserved_bytes) VALUES (?,0,0)", uid);
+      const account = this.sql.exec("SELECT used_bytes,reserved_bytes FROM account_usage WHERE uid=?", uid).toArray()[0];
+      if (account.used_bytes + account.reserved_bytes + size > MAX_ACCOUNT_STORAGE_BYTES) return json({ error: "Batas penyimpanan akun Fukoria sebesar 4 GB telah tercapai." }, 429);
       this.sql.exec("UPDATE quota SET reserved_bytes=reserved_bytes+?, class_a=class_a+1 WHERE id=1", size);
+      this.sql.exec("UPDATE account_usage SET reserved_bytes=reserved_bytes+? WHERE uid=?", size, uid);
       this.sql.exec("INSERT INTO reservations (id, object_key, size) VALUES (?,?,?)", id, key, size);
+      this.sql.exec("INSERT INTO account_reservations (id,uid,size) VALUES (?,?,?)", id, uid, size);
       return json({ ok: true });
     }
     if (action === "commit") {
       const id = String(input.id || "");
       const row = this.sql.exec("SELECT * FROM reservations WHERE id=?", id).toArray()[0];
-      if (!row) return json({ error: "Reservasi upload tidak ditemukan." }, 409);
+      const accountRow = this.sql.exec("SELECT uid,size FROM account_reservations WHERE id=?", id).toArray()[0];
+      if (!row || !accountRow) return json({ error: "Reservasi upload tidak ditemukan." }, 409);
       this.sql.exec("UPDATE quota SET reserved_bytes=MAX(0,reserved_bytes-?), used_bytes=used_bytes+? WHERE id=1", row.size, row.size);
+      this.sql.exec("UPDATE account_usage SET reserved_bytes=MAX(0,reserved_bytes-?), used_bytes=used_bytes+? WHERE uid=?", accountRow.size, accountRow.size, accountRow.uid);
       this.sql.exec("INSERT OR REPLACE INTO objects (object_key,size) VALUES (?,?)", row.object_key, row.size);
+      this.sql.exec("INSERT OR REPLACE INTO account_objects (object_key,uid,size) VALUES (?,?,?)", row.object_key, accountRow.uid, row.size);
       this.sql.exec("DELETE FROM reservations WHERE id=?", id);
+      this.sql.exec("DELETE FROM account_reservations WHERE id=?", id);
       return json({ ok: true, usedBytes: state.used_bytes + row.size });
     }
     if (action === "rollback") {
       const id = String(input.id || "");
       const row = this.sql.exec("SELECT * FROM reservations WHERE id=?", id).toArray()[0];
+      const accountRow = this.sql.exec("SELECT uid,size FROM account_reservations WHERE id=?", id).toArray()[0];
       if (row) {
         // Jangan mengurangi Class A: percobaan PUT yang gagal tetap dihitung konservatif.
         this.sql.exec("UPDATE quota SET reserved_bytes=MAX(0,reserved_bytes-?) WHERE id=1", row.size);
         this.sql.exec("DELETE FROM reservations WHERE id=?", id);
+      }
+      if (accountRow) {
+        this.sql.exec("UPDATE account_usage SET reserved_bytes=MAX(0,reserved_bytes-?) WHERE uid=?", accountRow.size, accountRow.uid);
+        this.sql.exec("DELETE FROM account_reservations WHERE id=?", id);
       }
       return json({ ok: true });
     }
@@ -211,13 +231,23 @@ export class FukoriaQuota {
     if (action === "delete") {
       const key = String(input.key || "");
       const row = this.sql.exec("SELECT size FROM objects WHERE object_key=?", key).toArray()[0];
+      const accountRow = this.sql.exec("SELECT uid,size FROM account_objects WHERE object_key=?", key).toArray()[0];
       if (row) {
         this.sql.exec("DELETE FROM objects WHERE object_key=?", key);
         this.sql.exec("UPDATE quota SET used_bytes=MAX(0,used_bytes-?) WHERE id=1", row.size);
       }
+      if (accountRow) {
+        this.sql.exec("DELETE FROM account_objects WHERE object_key=?", key);
+        this.sql.exec("UPDATE account_usage SET used_bytes=MAX(0,used_bytes-?) WHERE uid=?", accountRow.size, accountRow.uid);
+      }
       return json({ ok: true, releasedBytes: row ? row.size : 0 });
     }
-    if (action === "status") return json({ usedBytes: state.used_bytes, reservedBytes: state.reserved_bytes, classA: state.class_a, classB: state.class_b, month: state.month });
+    if (action === "status") {
+      const uid = String(input.uid || "");
+      const account = uid ? this.sql.exec("SELECT used_bytes,reserved_bytes FROM account_usage WHERE uid=?", uid).toArray()[0] : null;
+      return json({ usedBytes: state.used_bytes, reservedBytes: state.reserved_bytes, classA: state.class_a, classB: state.class_b, month: state.month,
+        accountUsedBytes: account ? account.used_bytes : 0, accountReservedBytes: account ? account.reserved_bytes : 0 });
+    }
     return json({ error: "Aksi kuota tidak dikenal." }, 404);
   }
 }
@@ -244,8 +274,8 @@ export default {
         return json({ error: "API Soundscape dinonaktifkan sampai baseline bucket Tigris diverifikasi dan dikonfigurasi." }, 503, cors);
       }
       if (request.method === "GET" && url.pathname === "/v1/quota") {
-        const status = await quotaCall(env, "status", {});
-        return json({ ...status, safeStorageLimitBytes: MAX_STORAGE_BYTES, safeClassALimit: MAX_CLASS_A_MONTH, safeClassBLimit: MAX_CLASS_B_MONTH }, 200, cors);
+        const status = await quotaCall(env, "status", { uid });
+        return json({ ...status, safeStorageLimitBytes: MAX_STORAGE_BYTES, safeAccountStorageLimitBytes: MAX_ACCOUNT_STORAGE_BYTES, safeClassALimit: MAX_CLASS_A_MONTH, safeClassBLimit: MAX_CLASS_B_MONTH }, 200, cors);
       }
       if (request.method === "POST" && url.pathname === "/v1/soundscapes/upload") {
         const name = decodeURIComponent(request.headers.get("X-File-Name") || "").trim();
@@ -255,8 +285,8 @@ export default {
         if (!validContentType(contentType)) return json({ error: "Format file tidak didukung." }, 415, cors);
         if (!Number.isSafeInteger(expectedSize) || expectedSize <= 0 || expectedSize > MAX_FILE_BYTES || !request.body) return json({ error: "Ukuran file maksimal 80 MB." }, 413, cors);
         const id = crypto.randomUUID(), key = objectKey(uid, id), reservationId = crypto.randomUUID();
-        await quotaCall(env, "reserve", { id: reservationId, key, size: expectedSize });
-        let actualSize = 0, uploadedOk = false;
+        await quotaCall(env, "reserve", { id: reservationId, key, size: expectedSize, uid });
+        let actualSize = 0, uploadAttempted = false;
         try {
           const signed = await presign(env, "PUT", key, contentType, URL_TTL_SECONDS);
           const countedBody = request.body.pipeThrough(new TransformStream({
@@ -267,19 +297,26 @@ export default {
             },
             flush() { if (actualSize !== expectedSize) throw new Error("Ukuran file tidak cocok dengan metadata upload."); }
           }));
+          uploadAttempted = true;
           const uploaded = await fetch(signed, { method: "PUT", headers: { "Content-Type": contentType, "Content-Length": String(expectedSize) }, body: countedBody });
           if (!uploaded.ok) throw new Error("Tigris menolak upload (" + uploaded.status + ").");
-          uploadedOk = true;
           await quotaCall(env, "commit", { id: reservationId });
           return json({ id, storagePath: key, contentType, size: actualSize, name }, 200, cors);
         } catch (error) {
-          if (uploadedOk) {
+          let cleanupConfirmed = false;
+          if (uploadAttempted) {
             try {
               const cleanupUrl = await presign(env, "DELETE", key, null, URL_TTL_SECONDS);
-              await fetch(cleanupUrl, { method: "DELETE" });
+              const cleanup = await fetch(cleanupUrl, { method: "DELETE" });
+              cleanupConfirmed = cleanup.ok || cleanup.status === 404;
             } catch (_) {}
           }
-          await quotaCall(env, "rollback", { id: reservationId }).catch(() => {});
+          if (cleanupConfirmed) await quotaCall(env, "delete", { key }).catch(() => {});
+          if (!uploadAttempted || cleanupConfirmed) {
+            await quotaCall(env, "rollback", { id: reservationId }).catch(() => {});
+          } else {
+            console.error("Upload gagal dan pembersihan Tigris belum terkonfirmasi; reservasi kuota dipertahankan untuk mencegah pemakaian tidak terhitung.");
+          }
           throw error;
         }
       }
