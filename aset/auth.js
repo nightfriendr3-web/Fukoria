@@ -184,6 +184,15 @@
 
   API.ready = !inApp ? Promise.resolve({ kind: "none", user: null }) : (function () {
     var needApp = !PUBLIC[page];
+    // Preview katalog layar: hanya melewati guard antarmuka.
+    var fromScreenList = /(?:^|\/)daftar-layar\.html(?:$|[?#])/i.test(document.referrer || "");
+    if (fromScreenList && needApp) { try { sessionStorage.setItem("fk_screen_preview", "1"); } catch (e) {} }
+    var previewMode = fromScreenList;
+    try { previewMode = previewMode || sessionStorage.getItem("fk_screen_preview") === "1"; } catch (e) {}
+    if (previewMode && needApp) {
+      reveal();
+      return Promise.resolve({ kind: "guest", user: null });
+    }
     // Tamu: boleh ke halaman aplikasi tanpa Firebase (tetap BUKAN akun terverifikasi)
     if (isGuest() && needApp) { reveal(); return Promise.resolve({ kind: "guest", user: null }); }
     return state().then(function (user) {

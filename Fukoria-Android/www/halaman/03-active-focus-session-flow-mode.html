@@ -1,9 +1,9 @@
-<!DOCTYPE html><html lang="id" class="dark"><head>
+﻿<!DOCTYPE html><html lang="id" class="dark"><head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/png" href="../aset/favicon.png">
 <link rel="apple-touch-icon" href="../aset/app-icon-192.png">
 <link rel="stylesheet" href="../aset/fukoria.css">
-<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=4"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=4"></script>
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=4"></script><script defer src="../aset/firestore-sync.js?v=6"></script><script defer src="../aset/web-brain.js?v=1"></script><script defer src="../aset/fukoria.js?v=7"></script>
 
   <meta charset="UTF-8">
   <title>Active Focus Session (Flow Mode) — Fukoria</title>
@@ -165,16 +165,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <div class="w-full max-w-2xl grid grid-cols-1 md:grid-cols-2 gap-gutter-md items-stretch">
         <article class="bg-bg-surface/60 backdrop-blur-xl border border-text-primary/10 rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
           <span data-design-text-token="label-sm" class="text-label-sm text-text-secondary">Tugas Aktif</span>
-          <ul class="flex flex-col gap-gutter-xs">
-            <li class="flex items-center gap-gutter-sm text-body-md text-text-primary">
-              <span class="w-2.5 h-2.5 rounded-full bg-accent-focus shrink-0"></span>
-              <span data-design-text-token="body-md" class="text-body-md">Revisi laporan BAB 3</span>
-            </li>
-            <li class="flex items-center gap-gutter-sm text-body-md text-text-secondary">
-              <span class="w-2.5 h-2.5 rounded-full border border-text-secondary shrink-0"></span>
-              <span data-design-text-token="body-md" class="text-body-md">Review pull request</span>
-            </li>
-          </ul>
+          <ul id="fk-active-focus-tasks" class="flex flex-col gap-gutter-xs" aria-live="polite"><li class="text-sm text-text-secondary">Memuat tugas aktif…</li></ul>
         </article>
 
         <article class="bg-bg-surface/60 backdrop-blur-xl border border-text-primary/10 rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-sm">

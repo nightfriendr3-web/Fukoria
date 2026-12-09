@@ -220,7 +220,24 @@
     var ml = $("#fk-ml"); if (ml) ml.innerHTML = mine.length ? mine.map(function (m) { var id = "u" + (m.cloudId || m.id), key = m.cloudId || String(m.id); return '<div class="r"><span class="material-symbols-outlined">audio_file</span><span class="n">' + esc(m.name) + '</span><button class="s" data-play="' + esc(key) + '">' + (curId === id ? "Jeda" : "Putar") + '</button><button class="s" data-del="' + esc(key) + '">Hapus</button></div>'; }).join("") : '<p style="opacity:.6;font-size:13px;margin:8px 0 0">Belum ada lagu. Pilih file di atas.</p>';
     var mp = $("#fk-masterbtn span.material-symbols-outlined"); if (mp) mp.textContent = curId ? "pause" : "play_arrow";
   }
-  function refresh() { return listMine().then(function (a) { mine = a; paint(); }); }
+  function formatBytes(n) {
+    n = Math.max(0, Number(n) || 0);
+    if (n >= 1024 * 1024 * 1024) return (n / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+    if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " MB";
+    return (n / 1024).toFixed(0) + " KB";
+  }
+  function refreshQuota() {
+    var el = $("#fk-quota"); if (!el) return Promise.resolve();
+    var api = window.FukoriaData;
+    if (!api || !api.synced || !api.getSoundscapeQuotaStatus) { el.textContent = "Kuota cloud tampil setelah login dengan akun terverifikasi."; return Promise.resolve(); }
+    el.textContent = "Memeriksa penyimpanan akun…";
+    return api.getSoundscapeQuotaStatus().then(function (q) {
+      var used = (Number(q.accountUsedBytes) || 0) + (Number(q.accountReservedBytes) || 0);
+      var limit = Number(q.safeAccountStorageLimitBytes) || (4 * 1024 * 1024 * 1024);
+      el.textContent = "Penyimpanan cloud akun: " + formatBytes(used) + " / 4 GB";
+    }).catch(function (err) { el.textContent = "Status kuota cloud belum tersedia."; console.warn("Gagal membaca kuota Fukoria:", err); });
+  }
+  function refresh() { return listMine().then(function (a) { mine = a; paint(); return refreshQuota(); }); }
 
   function build() {
     if (page === 1) {
@@ -233,7 +250,7 @@
       addBtn.setAttribute("data-fk-addbtn", "1");
       var box = document.createElement("section"); box.id = "fk-up"; box.style.display = "none";
       box.innerHTML = '<h2 style="font-weight:700;font-size:18px;margin:0">Tambahkan lagumu</h2><p style="opacity:.7;font-size:13px;margin:4px 0 8px">Pilih file MP3, MP4, M4A, WAV, atau OGG dari perangkatmu. Lagu tersinkron ke akun Fukoria agar tersedia di perangkat lain. Jika offline, lagu disimpan sementara di perangkat. Maksimal 80 MB per file.</p>' +
-        '<input id="fk-file" type="file" accept="audio/*,video/mp4,.mp3,.mp4,.m4a,.wav,.ogg" style="display:block;margin:6px 0;color:#fff"><input id="fk-name" type="text" placeholder="Nama lagu" maxlength="40"><button class="b" id="fk-save">Simpan lagu</button><p id="fk-msg" style="font-size:12px;color:#FBBF24;min-height:1.2em;margin:8px 0 0"></p><div id="fk-ml"></div>';
+        '<input id="fk-file" type="file" accept="audio/*,video/mp4,.mp3,.mp4,.m4a,.wav,.ogg" style="display:block;margin:6px 0;color:#fff"><input id="fk-name" type="text" placeholder="Nama lagu" maxlength="40"><button class="b" id="fk-save">Simpan lagu</button><p id="fk-msg" style="font-size:12px;color:#FBBF24;min-height:1.2em;margin:8px 0 0"></p><p id="fk-quota" style="font-size:12px;opacity:.75;margin:6px 0"></p><div id="fk-ml"></div>';
       addBtn.closest("div").parentElement.insertBefore(box, addBtn.closest("div").nextSibling);
       var mb = $$("button").filter(function (b) { return b.previousElementSibling === null && /Master/.test(b.parentElement.textContent) && b.querySelector(".material-symbols-outlined"); })[0] || $$("button").filter(function (b) { return /Master/.test((b.parentElement || {}).textContent || "") && b.querySelector("svg,.material-symbols-outlined"); })[0];
       if (mb) { mb.id = "fk-masterbtn"; var rg = $('input[type=range]', mb.parentElement); if (rg) { rg.value = Math.round(load("vol", 0.6) * 100); rg.addEventListener("input", function () { setVol(rg.value / 100); }); } }

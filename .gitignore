@@ -147,3 +147,5 @@ dist
 
 # Local Wrangler state
 .wrangler/
+
+.vscode/

@@ -11,6 +11,9 @@
 
   var FILES = {"1": "01-workspace-utama-idle-state", "2": "02-pre-session-cognitive-check-in", "3": "03-active-focus-session-flow-mode", "4": "04-micro-break-overlay-20-20-20", "5": "05-post-session-check-in", "6": "06-insights-dan-burnout-radar", "7": "07-perpustakaan-istirahat-break-library", "8": "08-pengaturan-dan-wellness-guardrails", "9": "09-pengaturan-sesi-adaptif", "10": "10-pengaturan-mode-konteks", "11": "11-pengaturan-profil-dan-persona", "12": "12-pengaturan-tampilan", "13": "13-pengaturan-notifikasi", "14": "14-pengaturan-soundscape", "15": "15-pengaturan-posture-check", "16": "16-pengaturan-motivasi", "17": "17-pengaturan-data-dan-privasi", "18": "18-pengaturan-bantuan", "19": "19-landing-login-fukoria", "20": "20-quick-onboarding-3-langkah", "21": "21-edit-profil-modal", "22": "22-panduan-relaksasi-mata-20-20-20", "23": "23-panduan-peregangan-leher-dan-bahu", "24": "24-panduan-box-breathing-4-4-4-4", "25": "25-panduan-peregangan-pergelangan-tangan", "26": "26-panduan-peregangan-punggung-dan-bahu", "27": "27-panduan-palming-mata", "28": "28-daftar-akun", "29": "29-verifikasi-email", "30": "30-pilih-akun-google", "31": "31-onboarding-langkah-2", "32": "32-onboarding-langkah-3"}; // nomor halaman -> nama file
   var page = parseInt((location.pathname.split("/").pop() || "").slice(0, 2), 10) || 0;
+  // Pertahankan mode preview saat berpindah halaman dalam tab yang sama.
+  var fromScreenList = /(?:^|\/)daftar-layar\.html(?:$|[?#])/i.test(document.referrer || "");
+  try { fromScreenList = fromScreenList || sessionStorage.getItem("fk_screen_preview") === "1"; } catch (e) {}
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   function go(n) { if (FILES[n]) location.href = FILES[n] + ".html"; }
@@ -45,6 +48,54 @@
   function mmss(sec) { sec = Math.max(0, Math.round(sec)); return pad(Math.floor(sec / 60)) + ":" + pad(sec % 60); }
   function hm(sec) { var m = Math.floor(sec / 60), h = Math.floor(m / 60); return h ? h + "j " + (m % 60) + "m" : m + "m"; }
   function setText(sel, t) { var el = $(sel); if (el) el.textContent = t; }
+  // ---------- Data Insight: riwayat fokus, check-in, dan jeda ----------
+  function wellnessData() {
+    var w = load("wellness", null);
+    if (!w || typeof w !== "object") w = { checkins: [], breaks: [] };
+    if (!Array.isArray(w.checkins)) w.checkins = [];
+    if (!Array.isArray(w.breaks)) w.breaks = [];
+    return w;
+  }
+  function saveWellness(w) {
+    w.checkins = (w.checkins || []).slice(-500);
+    w.breaks = (w.breaks || []).slice(-500);
+    save("wellness", w);
+  }
+  function selectedChoice(name) {
+    var el = $('[data-fk-choice="' + name + '"][aria-pressed="true"]');
+    return el ? { value: Number(el.getAttribute("data-fk-value")), label: (el.textContent || "").replace(/\s+/g, " ").trim() } : null;
+  }
+  function captureCheckin(phase) {
+    var energy = selectedChoice("energy");
+    var clarity = selectedChoice("clarity");
+    var difficulty = selectedChoice("difficulty");
+    if (!energy && !clarity && !difficulty) return;
+    var symptoms = $$('[data-fk-symptom][aria-pressed="true"]').map(function (b) { return b.getAttribute("data-fk-symptom"); });
+    var w = wellnessData();
+    w.checkins.push({ id: "ci_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7), phase: phase, at: Date.now(), date: today(), energy: energy ? energy.value : null, clarity: clarity ? clarity.value : null, difficulty: difficulty ? difficulty.value : null, symptoms: symptoms });
+    saveWellness(w);
+  }
+  function beginBreakLog() {
+    var w = wellnessData(), id = "br_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+    w.breaks.push({ id: id, startedAt: Date.now(), date: today(), completed: false });
+    saveWellness(w);
+    return id;
+  }
+  function finishBreakLog(id) {
+    if (!id) return;
+    var w = wellnessData();
+    w.breaks.forEach(function (b) { if (b.id === id) { b.completed = true; b.completedAt = Date.now(); } });
+    saveWellness(w);
+  }
+  function recordFocusHistory(seconds) {
+    var rows = load("history", []);
+    if (!Array.isArray(rows)) rows = [];
+    var key = today(), row = rows.filter(function (x) { return x && x.date === key; })[0];
+    if (!row) { row = { date: key, sessions: 0, focusSec: 0 }; rows.push(row); }
+    row.sessions += 1; row.focusSec += Math.max(0, Math.round(seconds));
+    rows.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+    save("history", rows.slice(-90));
+  }
   function ring(frac) { // frac 0..1 = sisa waktu
     var c = $('[data-fk="ring"]'); if (!c) return;
     var len = parseFloat(c.getAttribute("stroke-dasharray")) || 0;
@@ -53,15 +104,12 @@
 
   // ---------- Sesi fokus ----------
   function run() { return load("run", null); }
-  function startRun(min) {
-    var d = day();
-    save("run", { total: min * 60, end: Date.now() + min * 60000, startedAt: Date.now(), paused: false, left: null, n: d.sessions + 1 });
-  }
+  function startRun(min, priorityTasks) { var d = day(); save("run", { total: min * 60, end: Date.now() + min * 60000, startedAt: Date.now(), paused: false, left: null, n: d.sessions + 1, priorityTasks: Array.isArray(priorityTasks) ? priorityTasks.slice(0, 3) : [] }); }
   function leftOf(r) { return r.paused ? r.left : (r.end - Date.now()) / 1000; }
   function stopRun(credit) { // hentikan sesi; credit = hitung waktu fokusnya
     var r = run(); if (!r) return;
     var used = Math.min(r.total, Math.max(0, r.total - leftOf(r)));
-    if (credit && used >= 1) { var d = day(); d.sessions += 1; d.focusSec += used; save("day", d); if (window.FukoriaData && window.FukoriaData.recordFocusSession) window.FukoriaData.recordFocusSession({ startedAt: r.startedAt || (Date.now() - used * 1000), endedAt: Date.now(), plannedSeconds: r.total, focusedSeconds: Math.round(used), completed: leftOf(r) <= 1 }); }
+    if (credit && used >= 1) { var d = day(); d.sessions += 1; d.focusSec += used; save("day", d); recordFocusHistory(used); if (window.FukoriaData && window.FukoriaData.recordFocusSession) window.FukoriaData.recordFocusSession({ startedAt: r.startedAt || (Date.now() - used * 1000), endedAt: Date.now(), plannedSeconds: r.total, focusedSeconds: Math.round(used), completed: leftOf(r) <= 1 }); }
     save("run", null);
   }
 
@@ -87,7 +135,7 @@
     [null, /^database\s*data & privasi$/, 17],
     [null, /^help\s*bantuan$/, 18],
     [[1], /mulai sesi fokus/, 2],
-    [[2], /mulai sesi fokus/, function () { startRun(dur()); go(3); }],
+    [[2], /mulai sesi fokus/, function () { captureCheckin("pre"); startRun(dur(), getPriorityTasks()); go(3); }],
     [[2], /tutup check-in/, 1],
     [[3], /keluar flow/, function () { stopRun(false); go(1); }],
     [[3], /lewati/, function () { stopRun(true); go(4); }],
@@ -99,8 +147,8 @@
       if (d.snooze <= 0) { toast("Batas tunda habis. Saatnya istirahat sebentar."); return; }
       d.snooze -= 1; save("day", d); startRun(5); go(3);
     }],
-    [[5], /lanjut sesi berikutnya/, 2],
-    [[5], /akhiri hari kerja/, 6],
+    [[5], /lanjut sesi berikutnya/, function () { captureCheckin("post"); go(2); }],
+    [[5], /akhiri hari kerja/, function () { captureCheckin("post"); go(6); }],
     [[5], /^tutup\s*close$/, 1],
     [[7], /mulai panduan/, function (el) {
       var all = $$("button").filter(function (b) { return /mulai panduan/i.test(b.textContent); });
@@ -276,7 +324,9 @@
   // ---------- Aksi akun (semua lewat Firebase; gagal = ditolak) ----------
   function login() {
     if (busy) return;
-    var em = $('input[type="email"]'), pw = $('[data-fk-password]');
+    var form = $("#auth-login-form");
+    var em = form ? form.querySelector('[name="login-email"]') : null;
+    var pw = form ? form.querySelector('[name="login-password"]') : null;
     var email = em ? em.value.trim() : "", pass = pw ? pw.value : "";
     var bad = function (m, el) { err(null, m); if (el) el.focus(); };
     if (!email) return bad("Email wajib diisi.", em);
@@ -435,7 +485,7 @@
 
   document.addEventListener("click", function (e) {
     var el = e.target.closest("a, button, [role=button]");
-    if (!el || el.closest("#fg-menu")) return;
+    if (!el || el.closest("#fg-menu") || el.closest("#fk-assistant")) return;
 
     // Ikon mata password: tampilkan / sembunyikan
     var eyeIcon = el.tagName === "BUTTON" && el.querySelector(".material-symbols-outlined");
@@ -449,6 +499,15 @@
         el.setAttribute("aria-label", show ? "Sembunyikan password" : "Tampilkan password");
         return;
       }
+    }
+    if (el.hasAttribute("data-fk-task-add")) { e.preventDefault(); addTask(); return; }
+    if (el.hasAttribute("data-fk-task-delete")) { e.preventDefault(); deleteTask(el.getAttribute("data-fk-task-delete")); return; }
+    if (el.hasAttribute("data-insight-range")) { e.preventDefault(); return; }
+    if (el.hasAttribute("data-fk-choice")) {
+      e.preventDefault();
+      var choiceName = el.getAttribute("data-fk-choice");
+      $$('[data-fk-choice="' + choiceName + '"]').forEach(function (b) { b.setAttribute("aria-pressed", b === el ? "true" : "false"); b.classList.toggle("fg-insight-choice-selected", b === el); });
+      return;
     }
     if (el.hasAttribute("data-profile")) { // avatar profil: tamu tidak bisa membuka
       if (!loggedIn()) { e.preventDefault(); e.stopPropagation(); guestNote(); return; }
@@ -485,7 +544,7 @@
     var grp = pickGroupOf(el);
     if (grp) { e.preventDefault(); if (el !== grp.sel) pickSwap(grp, el, true); return; }
     if (el.tagName === "A" && (el.getAttribute("href") || "#") === "#") e.preventDefault();
-    if (el.type === "submit") e.preventDefault();
+    if (el.type === "submit") return;
     var p = el.parentElement, group = p ? p.querySelectorAll(":scope > button") : [];
     if (el.tagName === "BUTTON" && group.length >= 2) {
       group.forEach(function (b) { b.classList.remove("fg-picked"); });
@@ -497,8 +556,10 @@
 
   // ---------- Form: login & daftar (Firebase) ----------
   document.addEventListener("submit", function (e) {
+    var f = e.target;
+    if (f.closest && f.closest("#fk-assistant")) return;
     e.preventDefault();
-    var f = e.target, kind = f.getAttribute("data-fk");
+    var kind = f.getAttribute("data-fk");
     if (kind === "register") {
       if (busy) return;
       var v = function (n) { return (f.elements[n] && f.elements[n].value || "").trim(); };
@@ -537,6 +598,318 @@
     } catch (x) {}
   });
 
+
+  // ---------- Tugas Hari Ini ----------
+  function tasks() {
+    var value = load("tasks", []);
+    return Array.isArray(value) ? value : [];
+  }
+  function saveTasks(items) { save("tasks", items); }
+
+  // ---------- Tugas prioritas Pre-Session ----------
+  function getPriorityTasks() {
+    return tasks()
+      .filter(function (item) {
+        return item && !item.completed &&
+          typeof item.text === "string" && item.text.trim();
+      })
+      .slice(0, 3)
+      .map(function (item) {
+        return { id: item.id, text: item.text.trim() };
+      });
+  }
+
+  function renderFocusTaskSnapshot() {
+    var container = $("#fk-active-focus-tasks");
+    if (!container) return;
+    while (container.firstChild) container.removeChild(container.firstChild);
+    var current = tasks().filter(function (item) { return item && !item.completed && typeof item.text === "string" && item.text.trim(); });
+    var activeRun = run(), selected = activeRun && Array.isArray(activeRun.priorityTasks) ? activeRun.priorityTasks : [];
+    if (selected.length) {
+      var ids = selected.map(function (item) { return item.id; });
+      current = current.filter(function (item) { return ids.indexOf(item.id) >= 0; });
+    }
+    current.slice(0, 3).forEach(function (item) {
+      var li = document.createElement("li"), dot = document.createElement("span"), label = document.createElement("span");
+      li.className = "flex items-center gap-gutter-sm text-body-md text-text-primary";
+      dot.className = "w-2.5 h-2.5 rounded-full bg-accent-focus shrink-0";
+      label.className = "min-w-0 break-words"; label.textContent = item.text;
+      li.appendChild(dot); li.appendChild(label); container.appendChild(li);
+    });
+    if (!container.children.length) { var empty = document.createElement("li"); empty.className = "text-sm text-text-secondary"; empty.textContent = "Belum ada tugas aktif. Tambahkan tugas dari Dashboard."; container.appendChild(empty); }
+  }
+
+  function renderPriorityTasks() {
+    var container = $("#fk-priority-task-list");
+    if (!container) return;
+
+    while (container.firstChild) container.removeChild(container.firstChild);
+
+    var items = getPriorityTasks();
+
+    if (!items.length) {
+      var empty = document.createElement("p");
+      empty.className = "text-sm text-text-secondary py-2";
+      empty.textContent = "Belum ada tugas aktif. Tambahkan tugas melalui Workspace terlebih dahulu.";
+      container.appendChild(empty);
+      return;
+    }
+
+    items.forEach(function (item, index) {
+      var row = document.createElement("div");
+      row.className = "flex items-center gap-gutter-sm min-h-[40px]";
+
+      var number = document.createElement("span");
+      number.className = "text-label-lg text-text-secondary tabular-nums";
+      number.textContent = (index + 1) + ".";
+
+      var label = document.createElement("span");
+      label.className = "w-full min-w-0 py-1 text-body-md text-text-primary break-words";
+      label.textContent = item.text;
+
+      row.appendChild(number);
+      row.appendChild(label);
+      container.appendChild(row);
+    });
+  }
+  function renderTasks() {
+    var list = $("#fk-task-list"), count = $("#fk-task-count");
+    if (!list || !count) return;
+    var items = tasks();
+    count.textContent = items.length + " tugas";
+    while (list.firstChild) list.removeChild(list.firstChild);
+    if (!items.length) {
+      var empty = document.createElement("li");
+      empty.className = "text-sm text-text-secondary px-gutter-sm py-2";
+      empty.textContent = "Belum ada tugas. Tambahkan tugas yang ingin kamu selesaikan hari ini.";
+      list.appendChild(empty);
+      return;
+    }
+    items.forEach(function (item) {
+      if (!item || typeof item.text !== "string") return;
+      var row = document.createElement("li");
+      row.className = "flex items-center gap-gutter-md min-h-[44px] px-gutter-sm rounded-md hover:bg-bg-elevated/50 transition-colors duration-state-change";
+      var check = document.createElement("input");
+      check.type = "checkbox";
+      check.checked = !!item.completed;
+      check.className = "w-5 h-5 rounded-sm bg-bg-primary/60 border-border-subtle text-accent-focus focus:ring-accent-focus";
+      check.setAttribute("data-fk-task-toggle", item.id);
+      check.setAttribute("aria-label", "Tandai selesai: " + item.text);
+      var label = document.createElement("span");
+      label.className = "text-body-md text-text-primary flex-1 min-w-0 break-words";
+      label.textContent = item.text;
+      if (item.completed) {
+        label.style.textDecoration = "line-through";
+        label.style.opacity = "0.55";
+      }
+      var remove = document.createElement("button");
+      remove.type = "button";
+      remove.setAttribute("data-fk-task-delete", item.id);
+      remove.setAttribute("aria-label", "Hapus tugas: " + item.text);
+      remove.title = "Hapus tugas";
+      remove.className = "inline-flex items-center justify-center rounded-md p-2 text-text-secondary hover:text-red-400 hover:bg-bg-primary/50 focus:outline-none focus:ring-2 focus:ring-accent-focus";
+      var icon = document.createElement("span");
+      icon.className = "material-symbols-outlined";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = "delete";
+      remove.appendChild(icon);
+      row.appendChild(check);
+      row.appendChild(label);
+      row.appendChild(remove);
+      list.appendChild(row);
+    });
+  }
+  function addTask() {
+    var input = $("#fk-task-input");
+    if (!input) return;
+    var textValue = input.value.trim();
+    if (!textValue) { input.focus(); toast("Tulis tugas terlebih dahulu."); return; }
+    var items = tasks();
+    items.unshift({ id: "task_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8), text: textValue, completed: false, createdAt: Date.now() });
+    saveTasks(items);
+    input.value = "";
+    renderTasks();
+    input.focus();
+    toast("Tugas berhasil ditambahkan.");
+  }
+  function deleteTask(id) {
+    if (!id) return;
+    var items = tasks();
+    var next = items.filter(function (item) { return item && item.id !== id; });
+    if (next.length === items.length) return;
+    saveTasks(next);
+    renderTasks();
+    toast("Tugas dihapus.");
+  }
+  function toggleTask(id, checked) {
+    if (!id) return;
+    var items = tasks();
+    var found = false;
+    items.forEach(function (item) {
+      if (item && item.id === id) { item.completed = !!checked; found = true; }
+    });
+    if (!found) return;
+    saveTasks(items);
+    renderTasks();
+  }
+  function initTasks() {
+    var input = $("#fk-task-input"), list = $("#fk-task-list");
+    if (!input || !list || input.getAttribute("data-fk-task-ready") === "1") return;
+    input.setAttribute("data-fk-task-ready", "1");
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); addTask(); }
+    });
+    list.addEventListener("change", function (e) {
+      var target = e.target;
+      if (target && target.hasAttribute("data-fk-task-toggle")) {
+        toggleTask(target.getAttribute("data-fk-task-toggle"), target.checked);
+      }
+    });
+    renderTasks();
+  }
+
+  // ---------- Insight & Burnout Radar ----------
+  var insightRange = 7;
+  function dateKey(d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  function lastDays(n) {
+    var out = [], now = new Date();
+    for (var i = n - 1; i >= 0; i--) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); out.push(dateKey(d)); }
+    return out;
+  }
+  function safePct(n) { return Math.max(0, Math.min(100, Math.round(n || 0))); }
+  function drawInsightLineChart(container, labels, values, options) {
+    if (!container) return;
+    options = options || {};
+    container.textContent = "";
+    var valid = values.filter(function (v) { return v !== null && isFinite(v); });
+    if (!valid.length) {
+      var empty = document.createElement("p");
+      empty.className = "text-sm text-slate-400 py-12 text-center";
+      empty.textContent = options.emptyText || "Belum ada catatan pada periode ini.";
+      container.appendChild(empty);
+      return;
+    }
+    var ns = "http://www.w3.org/2000/svg", width = 720, height = 270;
+    var left = 58, right = 18, top = 18, bottom = 48;
+    var plotW = width - left - right, plotH = height - top - bottom;
+    var max = options.maxValue || Math.max(1, Math.ceil(Math.max.apply(null, valid) * 1.18));
+    var min = options.minValue || 0;
+    function x(i) { return left + (labels.length <= 1 ? plotW / 2 : i * plotW / (labels.length - 1)); }
+    function y(v) { return top + plotH - ((v - min) / Math.max(1, max - min)) * plotH; }
+    function el(tag, attrs, text) {
+      var node = document.createElementNS(ns, tag);
+      Object.keys(attrs || {}).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+    var svg = el("svg", { viewBox: "0 0 " + width + " " + height, role: "img", "aria-label": options.ariaLabel || "Grafik garis Insight Fukoria", width: "100%", height: "auto", preserveAspectRatio: "xMidYMid meet" });
+    for (var g = 0; g <= 4; g++) {
+      var gy = top + plotH * g / 4, gv = max - (max - min) * g / 4;
+      svg.appendChild(el("line", { x1: left, y1: gy, x2: width - right, y2: gy, stroke: "rgba(148,163,184,.18)", "stroke-width": 1 }));
+      var tick = options.tickFormat ? options.tickFormat(gv) : String(Math.round(gv));
+      svg.appendChild(el("text", { x: left - 10, y: gy + 4, fill: "#94a3b8", "font-size": 11, "text-anchor": "end" }, tick));
+    }
+    var path = "", started = false;
+    values.forEach(function (v, i) {
+      if (v === null || !isFinite(v)) { started = false; return; }
+      path += (started ? " L " : " M ") + x(i).toFixed(1) + " " + y(v).toFixed(1);
+      started = true;
+    });
+    svg.appendChild(el("path", { d: path, fill: "none", stroke: options.lineColor || "#38bdf8", "stroke-width": 4, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+    values.forEach(function (v, i) {
+      if (v === null || !isFinite(v)) return;
+      var circle = el("circle", { cx: x(i), cy: y(v), r: 5, fill: options.lineColor || "#38bdf8", stroke: "#0f172a", "stroke-width": 2 });
+      var title = el("title", {}, labels[i] + ": " + (options.valueFormat ? options.valueFormat(v) : v));
+      circle.appendChild(title); svg.appendChild(circle);
+      if (labels.length <= 10 || i % Math.ceil(labels.length / 7) === 0 || i === labels.length - 1) {
+        svg.appendChild(el("text", { x: x(i), y: height - 17, fill: "#94a3b8", "font-size": 11, "text-anchor": "middle" }, labels[i]));
+      }
+    });
+    container.appendChild(svg);
+    var legend = document.createElement("p"); legend.className = "text-xs text-slate-400 mt-2";
+    legend.textContent = options.legend || "Setiap titik mewakili catatan aktual pada tanggal/waktu tersebut.";
+    container.appendChild(legend);
+  }
+  function renderInsights() {
+    var days = lastDays(insightRange), daySet = {};
+    days.forEach(function (d) { daySet[d] = true; });
+    var history = load("history", []); if (!Array.isArray(history)) history = [];
+    var todayStats = day();
+    if (!history.some(function (r) { return r && r.date === today(); }) && todayStats.sessions) history.push({ date: today(), sessions: todayStats.sessions, focusSec: todayStats.focusSec });
+    var hist = history.filter(function (r) { return r && daySet[r.date]; });
+    var w = wellnessData();
+    var checkins = w.checkins.filter(function (c) { return c && daySet[c.date]; });
+    var breaks = w.breaks.filter(function (b) { return b && daySet[b.date]; });
+    var totalFocus = hist.reduce(function (a, r) { return a + (Number(r.focusSec) || 0); }, 0);
+    var totalSessions = hist.reduce(function (a, r) { return a + (Number(r.sessions) || 0); }, 0);
+    var completedBreaks = breaks.filter(function (b) { return b.completed; }).length;
+    var energyRows = checkins.filter(function (c) { return Number(c.energy) >= 1 && Number(c.energy) <= 5; });
+    var avgEnergy = energyRows.length ? energyRows.reduce(function (a, c) { return a + Number(c.energy); }, 0) / energyRows.length : null;
+    var avgClarityRows = checkins.filter(function (c) { return Number(c.clarity) >= 1 && Number(c.clarity) <= 3; });
+    var avgClarity = avgClarityRows.length ? avgClarityRows.reduce(function (a, c) { return a + Number(c.clarity); }, 0) / avgClarityRows.length : null;
+    var focusLimit = Number(load("limit", 8)) * 3600 * Math.max(1, days.length);
+    var loadPct = safePct(totalFocus / Math.max(1, focusLimit) * 100);
+    var missedPct = breaks.length ? safePct((breaks.length - completedBreaks) / breaks.length * 100) : null;
+    var enough = energyRows.length >= 3 && breaks.length >= 2 && hist.length >= 2;
+    var fatigue = enough ? safePct((5 - avgEnergy) / 4 * 45 + loadPct * 0.35 + (missedPct || 0) * 0.20) : null;
+    var scoreEl = $('[data-insight="fatigue-score"]');
+    if (scoreEl) scoreEl.textContent = fatigue === null ? "—" : fatigue + " / 100";
+    var fill = $('[data-insight="fatigue-fill"]'); if (fill) fill.style.width = (fatigue === null ? 0 : fatigue) + "%";
+    var status = $('[data-insight="fatigue-status"]');
+    if (status) status.textContent = fatigue === null ? "MENUNGGU DATA" : fatigue >= 70 ? "BEBAN TINGGI" : fatigue >= 45 ? "PERLU DIPERHATIKAN" : "RELATIF TERKENDALI";
+    setText('[data-insight="fatigue-explain"]', fatigue === null ? "Belum cukup catatan untuk menghitung indikator. Isi check-in energi dan selesaikan beberapa jeda agar tren mulai terbentuk." : fatigue >= 70 ? "Catatan menunjukkan kombinasi energi lebih rendah, beban fokus, atau jeda yang belum selesai. Pertimbangkan sesi lebih pendek dan istirahat." : fatigue >= 45 ? "Ada beberapa tanda beban. Periksa kembali energi setelah sesi dan jangan melewatkan jeda." : "Belum terlihat pola beban tinggi dari catatan yang tersedia. Tetap sesuaikan durasi dengan kondisi tubuh.");
+    setText('[data-insight="focus-total"]', hm(totalFocus));
+    setText('[data-insight="focus-sessions"]', String(totalSessions));
+    setText('[data-insight="focus-average"]', totalSessions ? hm(totalFocus / totalSessions) : "—");
+    setText('[data-insight="break-count"]', completedBreaks + " / " + breaks.length);
+    setText('[data-insight="break-percent"]', breaks.length ? safePct(completedBreaks / breaks.length * 100) + "%" : "—");
+    var breakBar = $('[data-insight="break-fill"]'); if (breakBar) breakBar.style.width = (breaks.length ? safePct(completedBreaks / breaks.length * 100) : 0) + "%";
+    setText('[data-insight="break-explain"]', breaks.length ? "Dari " + breaks.length + " kali layar jeda 20 detik dibuka, " + completedBreaks + " selesai sampai timer habis." : "Belum ada jeda 20 detik yang tercatat pada periode ini.");
+    setText('[data-insight="energy-average"]', avgEnergy === null ? "—" : avgEnergy.toFixed(1) + " / 5");
+    setText('[data-insight="clarity-average"]', avgClarity === null ? "—" : avgClarity.toFixed(1) + " / 3");
+    setText('[data-insight="checkin-count"]', String(checkins.length));
+    var chart = $('[data-insight="daily-chart"]');
+    var focusValues = days.map(function (date) {
+      var row = hist.filter(function (r) { return r.date === date; })[0];
+      return row ? (Number(row.focusSec) || 0) / 60 : 0;
+    });
+    var focusLabels = days.map(function (date) { return date.slice(-2) + "/" + date.split("-")[1]; });
+    drawInsightLineChart(chart, focusLabels, focusValues, {
+      lineColor: "#38bdf8", ariaLabel: "Grafik garis durasi fokus harian",
+      tickFormat: function (v) { return Math.round(v) + "m"; },
+      valueFormat: function (v) { return hm(v * 60); },
+      legend: "Garis menunjukkan durasi fokus tercatat per hari; titik yang lebih tinggi berarti durasi lebih lama."
+    });
+    var energyChart = $('[data-insight="energy-chart"]');
+    var buckets = [{label:"06–09",from:6,to:9},{label:"09–12",from:9,to:12},{label:"12–15",from:12,to:15},{label:"15–18",from:15,to:18},{label:"18–22",from:18,to:22}];
+    var energyValues = buckets.map(function (bucket) {
+      var values = energyRows.filter(function (c) {
+        var h = new Date(c.at).getHours(); return h >= bucket.from && h < bucket.to;
+      }).map(function (c) { return Number(c.energy); });
+      return values.length ? values.reduce(function (a,b) { return a+b; },0)/values.length : null;
+    });
+    drawInsightLineChart(energyChart, buckets.map(function (b) { return b.label; }), energyValues, {
+      maxValue: 5, minValue: 0, lineColor: "#34d399", ariaLabel: "Grafik garis rata-rata energi berdasarkan waktu",
+      tickFormat: function (v) { return Number(v).toFixed(1); },
+      valueFormat: function (v) { return v.toFixed(1) + " / 5"; },
+      emptyText: "Belum ada check-in energi pada periode ini.",
+      legend: "Rata-rata energi dari check-in aktual (skala 1–5); bagian kosong berarti belum ada catatan."
+    });
+    var note = $('[data-insight="data-note"]');
+    if (note) note.textContent = "Sumber: timer fokus Fukoria, check-in sebelum/sesudah sesi, dan timer jeda mata 20 detik. Ini bukan total waktu layar perangkat. Data lama sebelum pencatatan Insight aktif tidak dapat direkonstruksi.";
+  }
+  function initInsights() {
+    $$('[data-insight-range]').forEach(function (b) {
+      b.setAttribute("aria-pressed", Number(b.getAttribute("data-insight-range")) === insightRange ? "true" : "false");
+      b.addEventListener("click", function () {
+        insightRange = Number(b.getAttribute("data-insight-range")) || 7;
+        $$('[data-insight-range]').forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); x.classList.toggle("bg-indigo-500/20", x === b); x.classList.toggle("text-indigo-200", x === b); });
+        renderInsights();
+      });
+    });
+    renderInsights();
+  }
+
   // ---------- Tampilan per halaman ----------
   function renderHome() {
     var d = day(), m = dur();
@@ -545,6 +918,7 @@
     setText('[data-fk="sessions"]', "Sesi Hari Ini: " + d.sessions);
     setText('[data-fk="screen"]', hm(d.focusSec) + " layar");
     ring(1);
+    renderTasks();
     $$("[data-fk-dur]").forEach(function (b) {
       var on = +b.getAttribute("data-fk-dur") === m;
       b.style.borderColor = on ? "#6C8EEF" : ""; b.style.background = on ? "rgba(108,142,239,.22)" : "";
@@ -601,23 +975,25 @@
     }
     if (page === 8) { var pp = $("#panel-profil, [data-panel=profil]"); accountBox(pp); }
     if (page === 21) initEdit();
-    if (page === 1) renderHome();
-    if (page === 2) setText('[data-fk="reco"]', "Rekomendasi: " + dur() + " mnt fokus / 5 mnt jeda");
+    if (page === 1) { initTasks(); renderHome(); }
+    if (page === 2) { renderPriorityTasks(); setText('[data-fk="reco"]', "Rekomendasi: " + dur() + " mnt fokus / 5 mnt jeda"); }
     if (page === 3) {
-      if (!run()) startRun(dur());
+      if (!run()) startRun(dur(), getPriorityTasks());
+      renderFocusTaskSnapshot();
       setText('[data-fk="timerlabel"]', "Sesi Fokus #" + run().n);
       paintPause(pauseBtn()); tickFlow(); setInterval(tickFlow, 250);
     }
     if (page === 4) {
       setText('[data-fk="snooze"]', "+5 Menit Tunda (Sisa: " + day().snooze + "x)");
-      var t0 = Date.now(), bar = $('[data-fk="breakbar"]');
+      var t0 = Date.now(), bar = $('[data-fk="breakbar"]'), breakId = beginBreakLog();
       var iv = setInterval(function () {
         var left = 20 - (Date.now() - t0) / 1000;
         setText('[data-fk="breaktimer"]', mmss(Math.ceil(left)));
         if (bar) bar.style.width = Math.min(100, (20 - left) / 20 * 100) + "%";
-        if (left <= 0) { clearInterval(iv); setText('[data-fk="breaktimer"]', "Selesai"); toast("Mantap! Mata sudah istirahat 20 detik."); }
+        if (left <= 0) { clearInterval(iv); finishBreakLog(breakId); setText('[data-fk="breaktimer"]', "Selesai"); toast("Mantap! Jeda mata 20 detik tercatat."); }
       }, 200);
     }
+    if (page === 6) initInsights();
     if (page === 5) setText('[data-fk="donetitle"]', "Sesi #" + Math.max(1, day().sessions) + " Selesai!");
     if (page === 19) initLoginMsg();
     if (page === 29) initVerify();
@@ -646,7 +1022,7 @@
   }
   function boot() {
     if (!A) { // auth.js tidak termuat: halaman aplikasi tidak boleh terbuka
-      if (/\/halaman\//.test(location.pathname) && [19, 28, 29, 30].indexOf(page) < 0) { location.replace("19-landing-login-fukoria.html"); return; }
+      if (/\/halaman\//.test(location.pathname) && !fromScreenList && [19, 28, 29, 30].indexOf(page) < 0) { location.replace("19-landing-login-fukoria.html"); return; }
       ready({ kind: "none", user: null }); return;
     }
     A.ready.then(ready, function () { ready({ kind: "none", user: null }); });

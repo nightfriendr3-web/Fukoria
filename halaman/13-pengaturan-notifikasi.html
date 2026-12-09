@@ -6,7 +6,7 @@
 <script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=4"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=4"></script>
 
   <meta charset="UTF-8">
-  <title>Pengaturan: Notifikasi — Fukoria</title>
+  <title>Pengaturan: Notifikasi â€” Fukoria</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config" data-stitch-original-src="0e026e4ec56befb6===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
@@ -140,7 +140,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <nav aria-label="Navigasi utama" class="flex flex-col items-center gap-gutter-sm w-full">
           <a href="../workspace-idle/WorkspaceIdle.html" class="w-14 py-gutter-xs rounded-md text-text-secondary hover:bg-bg-elevated/60 hover:text-text-primary flex flex-col items-center justify-center gap-0.5"><span class="material-symbols-outlined">home</span><span data-design-text-token="caption-xs" class="text-caption-xs">Home</span></a>
           <a href="../insights-dashboard/InsightsDashboard.html" class="w-14 py-gutter-xs rounded-md text-text-secondary hover:bg-bg-elevated/60 hover:text-text-primary flex flex-col items-center justify-center gap-0.5"><span class="material-symbols-outlined">bar_chart</span><span data-design-text-token="caption-xs" class="text-caption-xs">Insights</span></a>
-          <a href="../break-library/BreakLibrary.html" class="w-14 py-gutter-xs rounded-md text-text-secondary hover:bg-bg-elevated/60 hover:text-text-primary flex flex-col items-center justify-center gap-0.5"><span class="material-symbols-outlined">menu_book</span><span data-design-text-token="caption-xs" class="text-caption-xs">Istirahat</span></a>
+          <a href="../break-library/BreakLibrary.html" class="w-14 py-gutter-xs rounded-md text-text-secondary hover:bg-bg-elevated/60 hover:text-text-primary flex flex-col items-center justify-center gap-0.5"><span class="material-symbols-outlined">menu_book</span><span data-design-text-token="caption-xs" class="text-caption-xs">Istirahat</span></a><a href="33-fukoria-assistant.html" aria-label="Fukoria Assistant" class="w-14 py-gutter-xs rounded-md text-text-secondary hover:bg-bg-elevated/60 hover:text-text-primary flex flex-col items-center justify-center gap-0.5 transition-colors duration-state-change"><span class="material-symbols-outlined">smart_toy</span><span data-design-text-token="caption-xs" class="text-caption-xs">Assistant</span></a>
           <a href="../settings-guardrails/SettingsGuardrails.html" aria-current="page" class="w-14 py-gutter-xs rounded-md bg-focus-container text-on-focus-container border border-accent-focus/40 shadow-md shadow-accent-focus/15 flex flex-col items-center justify-center gap-0.5"><span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;">settings</span><span data-design-text-token="caption-xs" class="text-caption-xs">Pengaturan</span></a>
         </nav>
       </div>
@@ -180,7 +180,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <article class="bg-bg-surface/60 backdrop-blur-xl border border-text-primary/10 rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md shadow-lg">
             <div>
               <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Aktifkan Notifikasi</h2>
-              <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Status browser: Diizinkan • Uji tampilan pengingat sebelum sesi dimulai.</p>
+              <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Status browser: Diizinkan â€¢ Uji tampilan pengingat sebelum sesi dimulai.</p>
             </div>
             <div class="flex items-center gap-gutter-sm">
               <button type="button" class="min-h-[44px] px-gutter-md rounded-md bg-bg-elevated/70 border border-text-primary/10 text-text-primary hover:bg-bg-elevated text-label-lg">Uji Notifikasi</button>
@@ -235,7 +235,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <p data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">Heningkan semua notifikasi di luar jam kerja.</p>
               <div class="flex items-center gap-gutter-xs">
                 <input type="time" value="22:00" class="flex-1 rounded-md bg-bg-primary border border-border-subtle text-text-primary px-2 py-1.5 text-label-lg">
-                <span class="text-text-secondary">–</span>
+                <span class="text-text-secondary">â€“</span>
                 <input type="time" value="06:00" class="flex-1 rounded-md bg-bg-primary border border-border-subtle text-text-primary px-2 py-1.5 text-label-lg">
               </div>
             </article>
@@ -261,10 +261,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
       </main>
 
-      <nav aria-label="Navigasi mobile" class="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-bg-surface/90 backdrop-blur-xl border-t border-text-primary/10 grid grid-cols-4 h-14">
+      <nav aria-label="Navigasi mobile" class="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-bg-surface/90 backdrop-blur-xl border-t border-text-primary/10 grid grid-cols-5 h-14">
         <a href="../workspace-idle/WorkspaceIdle.html" class="flex flex-col items-center justify-center gap-0.5 text-text-secondary"><span class="material-symbols-outlined">home</span><span data-design-text-token="caption-xs" class="text-caption-xs">Home</span></a>
         <a href="../insights-dashboard/InsightsDashboard.html" class="flex flex-col items-center justify-center gap-0.5 text-text-secondary"><span class="material-symbols-outlined">bar_chart</span><span data-design-text-token="caption-xs" class="text-caption-xs">Insights</span></a>
-        <a href="../break-library/BreakLibrary.html" class="flex flex-col items-center justify-center gap-0.5 text-text-secondary"><span class="material-symbols-outlined">menu_book</span><span data-design-text-token="caption-xs" class="text-caption-xs">Istirahat</span></a>
+        <a href="../break-library/BreakLibrary.html" class="flex flex-col items-center justify-center gap-0.5 text-text-secondary"><span class="material-symbols-outlined">menu_book</span><span data-design-text-token="caption-xs" class="text-caption-xs">Istirahat</span></a><a href="33-fukoria-assistant.html" aria-label="Fukoria Assistant" class="flex flex-col items-center justify-center gap-0.5 text-text-secondary"><span class="material-symbols-outlined">smart_toy</span><span data-design-text-token="caption-xs" class="text-caption-xs">Assistant</span></a>
         <a href="../settings-guardrails/SettingsGuardrails.html" aria-current="page" class="flex flex-col items-center justify-center gap-0.5 text-accent-focus"><span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;">settings</span><span data-design-text-token="caption-xs" class="text-caption-xs">Pengaturan</span></a>
       </nav>
     </div>

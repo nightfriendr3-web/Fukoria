@@ -1,181 +1,56 @@
-<!DOCTYPE html><html lang="id" class="dark"><head>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" type="image/png" href="../aset/favicon.png">
-<link rel="apple-touch-icon" href="../aset/app-icon-192.png">
-<link rel="stylesheet" href="../aset/fukoria.css">
-<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=4"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=4"></script>
-
-  <meta charset="UTF-8">
-  <title>Quick Onboarding — Fukoria</title>
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script id="tailwind-config" data-stitch-original-src="0e026e4ec56befb6===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
-globalThis.tailwind = globalThis.tailwind || {};
-globalThis.tailwind.config = {
-  darkMode: 'class',
-  theme: {
-    extend: {
-      colors: {
-        'bg-primary': '#0D1321',
-        'bg-navy-end': '#1B2838',
-        'bg-surface': '#141C2E',
-        'bg-elevated': '#1C263B',
-        'border-subtle': '#29354D',
-        'text-primary': '#E8E6E3',
-        'text-secondary': '#9CA3AF',
-        'primary': '#6C8EEF',
-        'on-primary': '#00174A',
-        'accent-focus': '#6C8EEF',
-        'on-accent-focus': '#00174A',
-        'accent-indigo': '#818CF8',
-        'accent-purple': '#A78BFA',
-        'on-accent-purple': '#1E0A4B',
-        'accent-teal': '#5EEAD4',
-        'on-accent-teal': '#00201C',
-        'accent-break': '#81C995',
-        'on-accent-break': '#00210E',
-        'accent-warning': '#F4A261',
-        'on-accent-warning': '#2F1400',
-        'accent-danger': '#E07A6E',
-        'on-accent-danger': '#400202',
-        'energy-1': '#E07A6E',
-        'energy-2': '#F4A261',
-        'energy-3': '#FBBF24',
-        'energy-4': '#81C995',
-        'energy-5': '#34D399',
-        'focus-container': '#182442',
-        'on-focus-container': '#DBE1FF',
-        'break-container': '#122B24',
-        'on-break-container': '#A9F3BC',
-        'warning-container': '#332011',
-        'on-warning-container': '#FFDCC4',
-        'danger-container': '#361816',
-        'on-danger-container': '#FFDAD5',
-        'sepia-bg': '#F5F0E8',
-        'sepia-text': '#3D3929',
-        'forest-bg': '#1B2A1F',
-        'forest-accent': '#7BC8A4',
-      },
-      borderRadius: {
-        'sm': '6px',
-        'DEFAULT': '10px',
-        'md': '12px',
-        'lg': '16px',
-        'xl': '24px',
-        'full': '9999px',
-      },
-      spacing: {
-        'gutter-xs': '4px',
-        'gutter-sm': '8px',
-        'gutter-md': '16px',
-        'gutter-lg': '24px',
-        'gutter-xl': '32px',
-        'section': '48px',
-        'page-margin': '24px',
-      },
-      fontFamily: {
-        'display': ['"JetBrains Mono"', 'sans-serif'],
-        'headline': ['"Inter"', 'sans-serif'],
-        'body': ['"Inter"', 'sans-serif'],
-        'label': ['"Inter"', 'sans-serif'],
-        'caption': ['"Inter"', 'sans-serif'],
-      },
-      fontSize: {
-        'display-timer': ['72px', { lineHeight: '80px', letterSpacing: '-1.5px', fontWeight: '700' }],
-        'display-timer-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
-        'headline-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
-        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
-        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
-        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
-        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
-        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
-        'caption-xs': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '400' }],
-      },
-      transitionDuration: {
-        'state-change': '300ms',
-        'surface-enter': '400ms',
-        'surface-exit': '300ms',
-        'flow-transition': '500ms',
-      },
-      transitionDelay: {
-        'state-change': '0ms',
-        'surface-enter': '0ms',
-        'surface-exit': '0ms',
-        'flow-transition': '0ms',
-      },
-      transitionTimingFunction: {
-        'state-change': 'ease-out',
-        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
-        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
-        'flow-transition': 'ease-in-out',
-      },
-    },
-  },
-};
-if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
-</script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
-  <style>
-    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
-  </style>
-<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#0D1321"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fukoria"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="../aset/app-icon-192.png"></head>
-<body class="bg-bg-primary text-text-primary font-body antialiased overflow-x-hidden">
-  <!-- Floating Organic Blobs Background -->
-  <div aria-hidden="true" class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-    <div class="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-accent-teal/10 blur-3xl"></div>
-    <div class="absolute top-1/3 -right-24 w-[420px] h-[420px] rounded-full bg-accent-purple/10 blur-3xl"></div>
-    <div class="absolute -bottom-24 left-1/3 w-96 h-96 rounded-full bg-accent-focus/15 blur-3xl"></div>
-  </div>
-
-  <div class="relative z-10 min-h-[1024px] flex flex-col items-center justify-center p-gutter-md lg:p-gutter-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
-    <main class="w-full max-w-3xl bg-bg-surface/60 backdrop-blur-2xl border border-text-primary/15 rounded-xl p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-xl shadow-2xl">
-      <!-- Stepper Header -->
-      <header class="flex items-center justify-between gap-gutter-md pb-gutter-md border-b border-text-primary/10">
-        <span data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Langkah 1 dari 3</span>
-        <div class="flex items-center gap-gutter-sm" aria-label="Progres onboarding">
-          <span class="w-3 h-3 rounded-full bg-accent-focus shadow-md shadow-accent-focus/40"></span>
-          <span class="w-2.5 h-2.5 rounded-full bg-border-subtle"></span>
-          <span class="w-2.5 h-2.5 rounded-full bg-border-subtle"></span>
-        </div>
-      </header>
-
-      <!-- Step 1: Role Selection -->
-      <section class="flex flex-col gap-gutter-lg text-center">
-        <div>
-          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary">Siapa kamu?</h1>
-          <p data-design-text-token="body-md" class="text-body-md text-text-secondary mt-gutter-xs">Kami sesuaikan ritme fokus dan pengingat istirahat untukmu.</p>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
-          <button type="button" aria-pressed="true" class="min-h-[140px] p-gutter-lg rounded-lg bg-focus-container/80 border border-accent-focus shadow-lg shadow-accent-focus/20 flex flex-col items-center justify-center gap-gutter-sm scale-[1.02]">
-            <span class="material-symbols-outlined text-accent-focus text-[40px]" style="font-variation-settings: &#39;FILL&#39; 1;">menu_book</span>
-            <span data-design-text-token="label-lg" class="text-label-lg text-on-focus-container">Mahasiswa</span>
-          </button>
-
-          <button type="button" class="min-h-[140px] p-gutter-lg rounded-lg bg-bg-elevated/50 border border-text-primary/10 hover:bg-bg-elevated flex flex-col items-center justify-center gap-gutter-sm transition-colors duration-state-change">
-            <span class="material-symbols-outlined text-accent-teal text-[40px]">laptop_mac</span>
-            <span data-design-text-token="label-lg" class="text-label-lg text-text-primary">Pekerja Jarak Jauh</span>
-          </button>
-
-          <button type="button" class="min-h-[140px] p-gutter-lg rounded-lg bg-bg-elevated/50 border border-text-primary/10 hover:bg-bg-elevated flex flex-col items-center justify-center gap-gutter-sm transition-colors duration-state-change">
-            <span class="material-symbols-outlined text-accent-purple text-[40px]">palette</span>
-            <span data-design-text-token="label-lg" class="text-label-lg text-text-primary">Freelancer</span>
-          </button>
-        </div>
-      </section>
-
-      <!-- Wizard Footer -->
-      <footer class="flex items-center justify-between gap-gutter-md pt-gutter-sm">
-        <button type="button" class="min-h-[44px] px-gutter-md rounded-md text-text-secondary hover:text-text-primary">
-          <span data-design-text-token="label-lg" class="text-label-lg">Lewati</span>
-        </button>
-        <button type="button" class="inline-flex items-center gap-gutter-sm min-h-[48px] px-gutter-xl rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus shadow-lg shadow-accent-focus/25 hover:opacity-90">
-          <span data-design-text-token="label-lg" class="text-label-lg">Lanjut</span>
-          <span class="material-symbols-outlined text-label-lg">arrow_forward</span>
-        </button>
-      </footer>
-    </main>
-  </div>
-
-
-</body></html>
+<!doctype html>
+<html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kenali Kebutuhanmu — Fukoria</title>
+<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#0D1321">
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=4"></script>
+<script defer src="../aset/firestore-sync.js?v=6"></script><script defer src="../aset/web-brain.js?v=1"></script><script defer src="../aset/fukoria.js?v=7"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+:root{color-scheme:dark;--bg:#0d1321;--surface:#151e31;--line:#34415c;--text:#edf2ff;--muted:#aab6d0;--accent:#6c8eef;--teal:#54c8c0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 10%,#24345b 0,transparent 34%),radial-gradient(circle at 85% 85%,#34284f 0,transparent 30%),var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif;min-height:100vh;padding:28px 16px}
+.shell{max-width:850px;margin:auto}.panel{background:#151e31ed;border:1px solid #ffffff20;border-radius:22px;padding:clamp(20px,4vw,38px);box-shadow:0 25px 80px #0005}.eyebrow{color:#9db4ff;font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}.progress{height:7px;background:#29344c;border-radius:9px;overflow:hidden;margin:16px 0 26px}.progress>i{display:block;height:100%;background:linear-gradient(90deg,#6c8eef,#9b7bea);width:0;transition:width .2s}.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:7px;margin:15px 0}.field label,.field legend{font-weight:650}.field small{color:var(--muted)}input,select,textarea{width:100%;background:#0d1527;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:12px;font:inherit}input[type=checkbox],input[type=radio]{width:auto;accent-color:#7898ff}.choice{display:flex;align-items:center;gap:10px;background:#0d1527;border:1px solid var(--line);border-radius:10px;padding:11px;cursor:pointer}.choice:has(input:checked){border-color:#7898ff;background:#243456}.actions{display:flex;justify-content:space-between;gap:12px;margin-top:28px;flex-wrap:wrap}.btn{border:1px solid var(--line);border-radius:11px;padding:12px 20px;color:var(--text);background:#202c45;font-weight:700;cursor:pointer}.btn.primary{background:linear-gradient(100deg,#6c8eef,#8b70d7);border:0;color:#fff}.btn:disabled{opacity:.4;cursor:not-allowed}.muted{color:var(--muted)}.proposal{border:1px solid var(--line);background:#0d1527;border-radius:14px;padding:16px;margin:12px 0}.proposal-actions{display:flex;gap:8px;margin-top:12px}.pill{font-size:12px;border-radius:99px;background:#253657;padding:4px 9px;color:#cbd8ff}.hidden{display:none!important}.error{color:#ffb7b7;min-height:22px}@media(max-width:520px){body{padding:12px}.actions .btn{flex:1}}
+</style></head>
+<body><main class="shell"><section class="panel">
+<div class="eyebrow">Fukoria · Personal Setup</div><div class="flex items-center justify-between gap-3 mt-2"><h1 id="title" class="text-2xl md:text-3xl font-bold">Mari kenali kebutuhanmu</h1><span id="stepbadge" class="pill">Tahap 1/8</span></div>
+<p id="intro" class="muted mt-2">Jawabanmu membantu Otak Web menyusun pengalaman yang relevan. Kamu boleh melewati pertanyaan opsional.</p><div class="progress"><i id="progress"></i></div>
+<div id="content" aria-live="polite"></div><p id="error" class="error" role="alert"></p>
+<div class="actions"><button id="back" class="btn" type="button">Kembali</button><button id="next" class="btn primary" type="button">Lanjutkan</button></div>
+</section><p class="muted text-center text-xs mt-5">Profil dapat diperbarui nanti. Jawaban digunakan untuk personalisasi Fukoria, bukan diagnosis kepribadian atau kesehatan.</p></main>
+<script>
+(function(){'use strict';
+var brain=window.FukoriaWebBrain, stages=['Identitas & informasi dasar','Pendidikan & pekerjaan','Rutinitas harian','Tujuan & kebutuhan','Kepribadian & karakteristik','Gaya belajar & bekerja','Istirahat & keseimbangan','Rekomendasi tugas'];
+var p={identity:{},education:{},work:{},routine:{},goals:[],challenges:[],personality:{},learning:{},restPreference:[]},step=0,proposals=[],accepted={},manual=[];
+var $=function(id){return document.getElementById(id)}, content=$('content');
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function field(name,label,type,opts,optional,group){var value=group?((p[group]||{})[name]):p[name]; if(value===undefined||value===null)value='';var id='f_'+name;var s='<div class="field"><label for="'+id+'">'+label+(optional?' <small>(opsional)</small>':'')+'</label>';
+ if(type==='radio'||type==='check'){s+='<div class="qgrid">'+opts.map(function(o){var val=Array.isArray(o)?o[0]:o,txt=Array.isArray(o)?o[1]:o,checked=type==='check'?(Array.isArray(value)&&value.indexOf(val)>=0):value===val;return '<label class="choice"><input type="'+(type==='check'?'checkbox':'radio')+'" name="'+id+'" value="'+val+'" '+(checked?'checked':'')+'><span>'+txt+'</span></label>';}).join('')+'</div>';}
+ else if(type==='select'){s+='<select id="'+id+'"><option value="">Pilih…</option>'+opts.map(function(o){var val=Array.isArray(o)?o[0]:o,txt=Array.isArray(o)?o[1]:o;return '<option value="'+val+'" '+(value===val?'selected':'')+'>'+txt+'</option>';}).join('')+'</select>';}
+ else{s+='<input id="'+id+'" type="'+type+'" value="'+String(value).replace(/"/g,'&quot;')+'" '+(optional?'':'required')+'>';}return s+'</div>';}
+function capture(){content.querySelectorAll('[id^="f_"]').forEach(function(el){var key=el.id.slice(2),group=el.dataset.group||null;if(el.type==='radio'){if(!el.checked)return; if(group)p[group][key]=el.value;else p[key]=el.value;}else if(el.type==='checkbox'){var arr=content.querySelectorAll('input[name="'+el.name+'"]:checked');var vals=[].map.call(arr,function(x){return x.value});if(group)p[group][key]=vals;else p[key]=vals;}else{if(group)p[group][key]=el.value;else p[key]=el.value;}});}
+function renderFields(items){content.innerHTML=items.map(function(x){var h=field(x[0],x[1],x[2],x[3]||[],!!x[4],x[5]);return h.replace('class="field"','class="field" data-key="'+x[0]+'"'+(x[5]?' data-group="'+x[5]+'"':''));}).join('');}
+function stageFields(){if(step===0)return [
+ ['nickname','Nama panggilan','text',[],false,'identity'],['age','Usia','number',[],true,'identity'],['birthDate','Tanggal lahir','date',[],true,'identity'],['location','Domisili umum (kota/provinsi)','text',[],true,'identity'],['language','Bahasa utama','select',['Bahasa Indonesia','English','Lainnya'],false,'identity'],['timezone','Zona waktu','select',[['Asia/Jakarta','WIB — Asia/Jakarta'],['Asia/Makassar','WITA — Asia/Makassar'],['Asia/Jayapura','WIT — Asia/Jayapura'],['other','Lainnya']],false,'identity'],['activityStatus','Aktivitas utama','radio',[['school','Pelajar'],['college','Mahasiswa'],['employee','Pekerja'],['freelance','Freelancer'],['business','Wirausaha'],['jobseeker','Sedang mencari pekerjaan'],['other','Lainnya']],false,null]];
+ if(step===1){var a=p.activityStatus||'other',f=[];if(a==='school'){f=[['level','Jenjang pendidikan','select',['SD','SMP','SMA','SMK','Lainnya'],false,'education']];var l=p.education.level||'';if(l)f.push(['grade','Kelas','select',(l==='SD'?['1','2','3','4','5','6']:l==='SMP'?['7','8','9']:['10','11','12','13']),false,'education']);f.push(['major','Jurusan/program keahlian','text',[],true,'education'],['activities','Kegiatan tambahan','check',[['organization','Organisasi'],['extracurricular','Ekstrakurikuler'],['course','Kursus/les'],['none','Tidak ada']],true,'education'],['studySchedule','Jadwal belajar','radio',['Pagi','Siang','Sore','Bergantian','Tidak menentu'],true,'education']);}
+ else if(a==='college'){f=[['level','Jenjang kuliah','select',['D1','D2','D3','D4','S1','S2','S3'],false,'education'],['semester','Semester','number',[],false,'education'],['major','Program studi','text',[],false,'education'],['institution','Universitas','text',[],true,'education'],['workingWhileStudying','Apakah kamu juga bekerja?','radio',[['yes','Ya'],['no','Tidak']],true,'education'],['classMode','Sistem perkuliahan','radio',['Tatap muka','Online','Hybrid'],true,'education']];}
+ else if(a==='employee'){f=[['field','Bidang pekerjaan','text',[],false,'work'],['position','Jabatan/posisi','text',[],true,'work'],['system','Sistem kerja','radio',['Kantor','Remote','Hybrid','Lapangan','Shift'],false,'work'],['experience','Lama pengalaman kerja','select',['Kurang dari 1 tahun','1–3 tahun','4–6 tahun','Lebih dari 6 tahun'],true,'work'],['schedule','Pola jadwal','radio',['Tetap','Fleksibel','Shift','Tidak menentu'],false,'work'],['additional','Pekerjaan tambahan?','radio',[['yes','Ya'],['no','Tidak']],true,'work']];}
+ else if(a==='freelance'){f=[['projects','Jenis proyek','text',[],false,'work'],['skills','Bidang keahlian','text',[],false,'work'],['clients','Pola klien','radio',['Klien tetap','Klien berbeda-beda','Campuran'],true,'work'],['planning','Cara mengatur proyek','radio',['Kalender/jadwal','Daftar prioritas','Mengikuti tenggat','Spontan'],true,'work'],['parallel','Jumlah proyek bersamaan','select',['1','2–3','4–5','Lebih dari 5','Berubah-ubah'],true,'work']];}
+ else if(a==='business'){f=[['type','Jenis usaha','text',[],false,'work'],['field','Bidang usaha','text',[],false,'work'],['team','Menjalankan usaha','radio',['Sendiri','Bersama tim'],false,'work'],['hours','Jam operasional','radio',['Pagi','Siang','Sore','Malam','Fleksibel','Tidak menentu'],true,'work'],['otherActivity','Aktivitas lain','text',[],true,'work']];}
+ else f=[['otherActivity','Ceritakan aktivitas utamamu','text',[],true,'work']];return f;}
+ if(step===2)return [['startTime','Jam mulai beraktivitas','time',[],false,'routine'],['wakeTime','Jam bangun','time',[],true,'routine'],['sleepTime','Jam tidur','time',[],true,'routine'],['busyTime','Waktu paling sibuk','radio',['Pagi','Siang','Sore','Malam','Tidak menentu'],false,'routine'],['busyDays','Hari paling padat','check',['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'],true,'routine'],['activities','Aktivitas rutin','check',[['study','Belajar/kuliah'],['work','Bekerja'],['exercise','Olahraga'],['organization','Organisasi'],['family','Urusan keluarga'],['other','Lainnya']],true,'routine'],['freeTime','Waktu luang','radio',[['morning','Pagi'],['afternoon','Sore'],['evening','Malam'],['flexible','Berubah-ubah']],false,'routine'],['screenTime','Durasi penggunaan perangkat digital','select',['Kurang dari 2 jam','2–4 jam','4–6 jam','6–8 jam','Lebih dari 8 jam'],true,'routine'],['digitalUse','Aktivitas digital','check',['Belajar','Bekerja','Media sosial','Hiburan','Game','Lainnya'],true,'routine']];
+ if(step===3)return [['goals','Apa tujuan utama menggunakan Fukoria?','check',[['time','Mengatur waktu'],['focus','Meningkatkan fokus'],['productivity','Meningkatkan produktivitas'],['habits','Membangun kebiasaan'],['balance','Menjaga keseimbangan aktivitas'],['tasks','Mengelola tugas']],false,null],['improve','Hal yang ingin ditingkatkan','text',[],true,'routine'],['shortGoal','Target jangka pendek','text',[],true,'routine'],['longGoal','Target jangka panjang','text',[],true,'routine'],['challenges','Kesulitan mengatur waktu/konsistensi','check',[['procrastination','Sering menunda'],['schedule','Jadwal tidak teratur'],['overload','Terlalu banyak aktivitas'],['priority','Sulit menentukan prioritas'],['consistency','Sulit konsisten']],true,null],['obstacle','Hal yang paling menghambat','text',[],true,'routine'],['priorities','Tiga prioritas terpenting','text',[],true,'routine']];
+ if(step===4)return [['planningStyle','Lebih suka terencana atau spontan?','radio',[['planned','Terencana'],['balanced','Gabungan'],['spontaneous','Spontan']],false,'personality'],['socialStyle','Lebih nyaman bekerja…','radio',[['alone','Sendiri'],['team','Bersama orang lain'],['both','Keduanya']],false,'personality'],['decisionStyle','Cara mengambil keputusan','radio',[['quick','Cepat'],['considered','Mempertimbangkan banyak hal'],['slow','Butuh waktu lama']],false,'personality'],['challengeStyle','Lebih menyukai…','radio',[['challenge','Tantangan baru'],['stable','Situasi stabil'],['both','Keduanya']],false,'personality'],['hardTask','Saat menghadapi tugas sulit','radio',['Langsung mencoba','Mencari panduan','Membagi jadi langkah kecil','Cenderung menunda','Meminta bantuan'],false,'personality'],['pressure','Saat menghadapi tekanan','radio',['Makin fokus','Mudah terdistraksi','Butuh jeda','Mencari bantuan','Berbeda-beda'],false,'personality'],['motivation','Motivasi yang paling membantu','check',['Target/progres','Apresiasi','Dukungan orang lain','Kompetisi','Tantangan pribadi'],true,'personality'],['changeComfort','Kenyamanan menghadapi perubahan (1–5)','select',['1','2','3','4','5'],false,'personality']];
+ if(step===5)return [['learningStyle','Cara memahami sesuatu','check',['Visual/gambar','Membaca','Mendengar','Praktik langsung'],false,'learning'],['focusPreference','Durasi fokus yang nyaman','radio',[['short','10–15 menit'],['medium','20–30 menit'],['long','45–60 menit'],['flexible','Fleksibel']],false,'learning'],['taskMode','Cara mengerjakan tugas','radio',['Satu per satu','Bergantian beberapa tugas'],false,'learning'],['instructionStyle','Instruksi yang disukai','radio',['Singkat dan langsung','Terperinci dan bertahap'],false,'learning'],['targetStyle','Target yang disukai','radio',['Kecil dan bertahap','Besar sekaligus','Gabungan'],false,'learning'],['reminderNeed','Kebutuhan pengingat','radio',['Sering','Sesekali','Hanya hal penting','Tidak perlu'],false,'learning']];
+ if(step===6)return [['restPreference','Jenis istirahat yang disukai','check',[['sleep','Tidur/pejamkan mata'],['walk','Berjalan ringan'],['music','Mendengarkan musik'],['read','Membaca'],['social','Berbincang'],['quiet','Suasana tenang'],['stretch','Peregangan']],false,null],['relaxActivity','Aktivitas yang membuat rileks','text',[],true,'routine'],['restDuration','Durasi istirahat','select',['5','10','15','20','30','Fleksibel'],false,'routine'],['restSound','Suasana istirahat','check',['Musik tenang','Musik energik','Suara alam','Hening'],true,'routine'],['reminderStyle','Pengingat istirahat','radio',['Terjadwal','Setelah sesi fokus','Sesuai kebutuhan','Tidak perlu'],false,'routine'],['refocus','Hal yang membantu kembali fokus','check',['Bergerak','Minum air','Musik','Suasana tenang','Merapikan gangguan','Lainnya'],true,'routine']];
+ return [];
+}
+function validate(){if(step===0){if(!p.identity.nickname||!p.activityStatus){$('error').textContent='Isi nama panggilan dan pilih aktivitas utama.';return false;}}if(step===1){var a=p.activityStatus;if(a==='school'&&!p.education.level){$('error').textContent='Pilih jenjang pendidikan.';return false;}if(a==='college'&&!p.education.level){$('error').textContent='Pilih jenjang kuliah.';return false;}}$('error').textContent='';return true;}
+function showProposal(){capture();var summary=brain.profileSummary(p),list=brain.buildRecommendations(p);proposals=list;accepted={};content.innerHTML='<p class="muted">Otak Web menyusun rekomendasi dari jawabanmu. Ini bukan tugas wajib. Pilih yang ingin kamu terima, tolak yang tidak cocok, atau tambahkan tugas sendiri.</p>'+list.map(function(x,i){accepted[x.id]=true;return '<article class="proposal" data-proposal="'+x.id+'"><div class="flex justify-between gap-3"><strong>'+esc(x.text)+'</strong><span class="pill">'+x.durationMin+' menit</span></div><p class="muted text-sm mt-1">'+esc(x.reason)+'</p><p class="text-sm mt-2">Perkiraan waktu: '+esc(x.time)+'</p><div class="proposal-actions"><button class="btn primary" data-accept="'+x.id+'" type="button">✓ Diterima</button><button class="btn" data-reject="'+x.id+'" type="button">Tolak</button></div></article>';}).join('')+'<div class="field"><label for="manualTask">Tambahkan tugas sendiri</label><div class="flex gap-2"><input id="manualTask" placeholder="Contoh: Baca materi Biologi"><button class="btn" id="addManual" type="button">Tambah</button></div></div><div id="manualList"></div><label class="choice mt-4"><input type="checkbox" id="remindersEnabled" checked><span>Aktifkan pengingat berdasarkan jadwal tugas yang diterima (izin notifikasi diminta saat diperlukan)</span></label>';
+ content.querySelectorAll('[data-accept]').forEach(function(b){b.onclick=function(){accepted[b.dataset.accept]=true;b.textContent='✓ Diterima';b.classList.add('primary');var other=b.parentElement.querySelector('[data-reject]');other.classList.remove('primary');};});content.querySelectorAll('[data-reject]').forEach(function(b){b.onclick=function(){accepted[b.dataset.reject]=false;b.textContent='Ditolak';b.classList.add('primary');b.parentElement.querySelector('[data-accept]').classList.remove('primary');};});$('addManual').onclick=function(){var inp=$('manualTask'),v=inp.value.trim();if(!v)return;manual.push({id:'manual_'+Date.now()+'_'+manual.length,text:v,time:'',durationMin:25,category:'manual',reason:'Ditambahkan langsung oleh pengguna.'});inp.value='';renderManual();};$('stepbadge').textContent='Rekomendasi';$('progress').style.width='100%';$('title').textContent='Pilih tugas yang cocok';$('intro').textContent='Tugas yang kamu terima akan menjadi tugas aktif di Fukoria. Kamu tetap memegang kendali.';$('back').disabled=false;$('next').textContent='Simpan & buka Dashboard';step=7;}
+function renderManual(){var el=$('manualList');el.innerHTML=manual.map(function(x,i){return '<div class="proposal flex items-center justify-between gap-3"><span>'+esc(x.text)+'</span><button class="btn" data-remove-manual="'+i+'">Hapus</button></div>';}).join('');el.querySelectorAll('[data-remove-manual]').forEach(function(b){b.onclick=function(){manual.splice(+b.dataset.removeManual,1);renderManual();};});}
+function render(){if(step===7)return;var fs=stageFields();renderFields(fs);if(step===1){var level=$('f_level');if(level)level.addEventListener('change',function(){capture();render();});}$('title').textContent=stages[step];$('stepbadge').textContent='Tahap '+(step+1)+'/7';$('intro').textContent=step===0?'Informasi dasar membantu Fukoria menyesuaikan konteks pengguna.': 'Jawab yang relevan. Pertanyaan lanjutan akan menyesuaikan jawabanmu.';$('progress').style.width=((step+1)/7*100)+'%';$('back').disabled=step===0;$('next').textContent=step===6?'Buat rekomendasi tugas':'Lanjutkan';}
+$('back').onclick=function(){if(step===7){step=6;render();return;}if(step>0){capture();step--;render();}};
+$('next').onclick=function(){if(step===7){var selected=proposals.filter(function(x){return accepted[x.id]!==false;}).concat(manual);var rem={enabled:$('remindersEnabled').checked,rules:selected.filter(function(x){return x.time;}).map(function(x){return {taskText:x.text,time:x.time,enabled:true};}),quietHours:null};var profile=Object.assign({},p,{completedAt:Date.now(),schemaVersion:1});brain.commitProfile(profile,selected,rem);var auth=window.FukoriaAuth;if(auth&&auth.setOnboarded)auth.setOnboarded(true);location.href='01-workspace-utama-idle-state.html';return;}capture();if(!validate())return;if(step===6){showProposal();return;}step++;render();};
+render();
+})();
+</script></body></html>

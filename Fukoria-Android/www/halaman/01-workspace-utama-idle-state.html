@@ -1,12 +1,12 @@
-<!DOCTYPE html><html lang="id" class="dark"><head>
+﻿<!DOCTYPE html><html lang="id" class="dark"><head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/png" href="../aset/favicon.png">
 <link rel="apple-touch-icon" href="../aset/app-icon-192.png">
 <link rel="stylesheet" href="../aset/fukoria.css">
-<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=4"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/sound.js?v=7"></script><script defer src="../aset/fukoria.js?v=4"></script>
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=4"></script><script defer src="../aset/firestore-sync.js?v=6"></script><script defer src="../aset/sound.js?v=7"></script><script defer src="../aset/web-brain.js?v=1"></script><script defer src="../aset/fukoria.js?v=7"></script>
 
   <meta charset="UTF-8">
-  <title>Workspace Utama — Fukoria</title>
+  <title>Workspace Utama â€” Fukoria</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config" data-stitch-original-src="0e026e4ec56befb6===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
@@ -164,7 +164,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <a href="#" class="w-14 py-gutter-xs rounded-md text-text-secondary hover:bg-bg-elevated/60 hover:text-text-primary flex flex-col items-center justify-center gap-0.5 transition-colors duration-state-change">
             <span class="material-symbols-outlined">menu_book</span>
             <span data-design-text-token="caption-xs" class="text-caption-xs">Istirahat</span>
-          </a>
+          </a><a href="33-fukoria-assistant.html" aria-label="Fukoria Assistant" class="w-14 py-gutter-xs rounded-md text-text-secondary hover:bg-bg-elevated/60 hover:text-text-primary flex flex-col items-center justify-center gap-0.5 transition-colors duration-state-change"><span class="material-symbols-outlined">smart_toy</span><span data-design-text-token="caption-xs" class="text-caption-xs">Assistant</span></a>
           <a href="#" class="w-14 py-gutter-xs rounded-md text-text-secondary hover:bg-bg-elevated/60 hover:text-text-primary flex flex-col items-center justify-center gap-0.5 transition-colors duration-state-change">
             <span class="material-symbols-outlined">settings</span>
             <span data-design-text-token="caption-xs" class="text-caption-xs">Pengaturan</span>
@@ -195,7 +195,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span class="material-symbols-outlined text-accent-teal text-label-lg">schedule</span>
             <span data-design-text-token="label-lg" class="text-label-lg text-text-primary tabular-nums" data-fk="screen">0m layar</span>
           </div>
-          <span class="text-border-subtle">·</span>
+          <span class="text-border-subtle">Â·</span>
           <div class="flex items-center gap-gutter-xs">
             <span class="material-symbols-outlined text-accent-warning text-label-lg">wb_sunny</span>
             <span data-design-text-token="label-lg" class="text-label-lg text-text-primary tabular-nums" data-fk="sessions">Sesi Hari Ini: 0</span>
@@ -229,7 +229,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </svg>
             <div class="absolute inset-0 flex flex-col items-center justify-center gap-gutter-xs">
               <span data-design-text-token="display-timer" class="font-display text-display-timer-mobile md:text-display-timer text-text-primary tabular-nums" data-fk="timer">25:00</span>
-              <span data-design-text-token="label-lg" class="text-label-lg text-text-secondary" data-fk="timerlabel">Siap — sesi fokus #1</span>
+              <span data-design-text-token="label-lg" class="text-label-lg text-text-secondary" data-fk="timerlabel">Siap â€” sesi fokus #1</span>
             </div>
           </div>
 
@@ -259,28 +259,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="material-symbols-outlined text-accent-focus">check_circle</span>
                 <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Tugas Hari Ini</h2>
               </div>
-              <span data-design-text-token="label-sm" class="text-label-sm text-text-secondary tabular-nums">3 tugas</span>
+              <span id="fk-task-count" data-design-text-token="label-sm" class="text-label-sm text-text-secondary tabular-nums">0 tugas</span>
             </header>
 
             <div class="flex items-center gap-gutter-sm bg-bg-elevated/60 border border-text-primary/10 rounded-md px-gutter-md py-gutter-sm">
-              <span class="material-symbols-outlined text-text-secondary">add</span>
-              <input type="text" placeholder="Tambah tugas baru..." aria-label="Tambah tugas baru" class="w-full bg-transparent border-none p-0 text-body-md text-text-primary placeholder:text-text-secondary focus:ring-0">
+              <span class="material-symbols-outlined text-text-secondary" aria-hidden="true">add</span>
+              <input id="fk-task-input" type="text" maxlength="160" autocomplete="off" placeholder="Tambah tugas baru..." aria-label="Tambah tugas baru" class="w-full bg-transparent border-none p-0 text-body-md text-text-primary placeholder:text-text-secondary focus:ring-0">
+              <button type="button" data-fk-task-add aria-label="Tambahkan tugas" title="Tambahkan tugas" class="inline-flex items-center justify-center rounded-md p-2 text-accent-focus hover:bg-bg-primary/50 focus:outline-none focus:ring-2 focus:ring-accent-focus">
+                <span class="material-symbols-outlined" aria-hidden="true">add</span>
+              </button>
             </div>
 
-            <ul class="flex flex-col gap-gutter-sm">
-              <li class="flex items-center gap-gutter-md min-h-[44px] px-gutter-sm rounded-md hover:bg-bg-elevated/50 transition-colors duration-state-change">
-                <input type="checkbox" id="task-1" class="w-5 h-5 rounded-sm bg-bg-primary/60 border-border-subtle text-accent-focus focus:ring-accent-focus">
-                <label for="task-1" data-design-text-token="body-md" class="text-body-md text-text-primary cursor-pointer flex-1">Revisi laporan BAB 3</label>
-                <span data-design-text-token="label-sm" class="text-label-sm text-accent-teal">Prioritas</span>
-              </li>
-              <li class="flex items-center gap-gutter-md min-h-[44px] px-gutter-sm rounded-md hover:bg-bg-elevated/50 transition-colors duration-state-change">
-                <input type="checkbox" id="task-2" class="w-5 h-5 rounded-sm bg-bg-primary/60 border-border-subtle text-accent-focus focus:ring-accent-focus">
-                <label for="task-2" data-design-text-token="body-md" class="text-body-md text-text-primary cursor-pointer flex-1">Review pull request</label>
-              </li>
-              <li class="flex items-center gap-gutter-md min-h-[44px] px-gutter-sm rounded-md hover:bg-bg-elevated/50 transition-colors duration-state-change">
-                <input type="checkbox" id="task-3" class="w-5 h-5 rounded-sm bg-bg-primary/60 border-border-subtle text-accent-focus focus:ring-accent-focus">
-                <label for="task-3" data-design-text-token="body-md" class="text-body-md text-text-primary cursor-pointer flex-1">Balas email klien</label>
-              </li>
+            <ul id="fk-task-list" class="flex flex-col gap-gutter-sm" aria-live="polite">
+              <li class="text-sm text-text-secondary px-gutter-sm py-2">Belum ada tugas. Tambahkan tugas yang ingin kamu selesaikan hari ini.</li>
             </ul>
           </article>
 
@@ -334,7 +325,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </main>
 
       <!-- Mobile Bottom Tab Bar -->
-      <nav aria-label="Navigasi mobile" class="lg:hidden sticky bottom-0 z-20 bg-bg-surface/80 backdrop-blur-xl border-t border-text-primary/10 grid grid-cols-4 h-14">
+      <nav aria-label="Navigasi mobile" class="lg:hidden sticky bottom-0 z-20 bg-bg-surface/80 backdrop-blur-xl border-t border-text-primary/10 grid grid-cols-5 h-14">
         <a href="#" aria-current="page" class="flex flex-col items-center justify-center gap-0.5 text-accent-focus">
           <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;">home</span>
           <span data-design-text-token="caption-xs" class="text-caption-xs">Home</span>
@@ -346,7 +337,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <a href="#" class="flex flex-col items-center justify-center gap-0.5 text-text-secondary">
           <span class="material-symbols-outlined">menu_book</span>
           <span data-design-text-token="caption-xs" class="text-caption-xs">Istirahat</span>
-        </a>
+        </a><a href="33-fukoria-assistant.html" aria-label="Fukoria Assistant" class="flex flex-col items-center justify-center gap-0.5 text-text-secondary"><span class="material-symbols-outlined">smart_toy</span><span data-design-text-token="caption-xs" class="text-caption-xs">Assistant</span></a>
         <a href="#" class="flex flex-col items-center justify-center gap-0.5 text-text-secondary">
           <span class="material-symbols-outlined">settings</span>
           <span data-design-text-token="caption-xs" class="text-caption-xs">Pengaturan</span>
