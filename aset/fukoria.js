@@ -161,11 +161,7 @@
     [[19], /^daftar$/, 28],
     [[19], /coba tanpa daftar/, function () { startGuest(); }],
     [[20], /lewati/, function () { setOnboarded(true); go(1); }],
-    [[20], /lanjut/, function () {
-      var b = $('button[aria-pressed="true"]'), sp = b ? $$("span", b) : [], t = sp.length ? sp[sp.length - 1].textContent.trim() : "";
-      if (ROLES.indexOf(t) >= 0) { var pr = prof(); pr.role = t; saveProf(pr); }
-      go(31);
-    }],
+    
     [[21], /tutup|batal/, 11],
     [[22, 23, 24, 25, 26, 27], /kembali ke perpustakaan|selesai/, 7]
   ];
@@ -486,6 +482,8 @@
   document.addEventListener("click", function (e) {
     var el = e.target.closest("a, button, [role=button]");
     if (!el || el.closest("#fg-menu") || el.closest("#fk-assistant")) return;
+    // Halaman onboarding mengelola seluruh kliknya sendiri.
+    if (page === 20) return;
 
     // Ikon mata password: tampilkan / sembunyikan
     var eyeIcon = el.tagName === "BUTTON" && el.querySelector(".material-symbols-outlined");
@@ -515,6 +513,17 @@
       e.preventDefault(); go(11); return;
     }
     if (el.hasAttribute("data-role")) { e.preventDefault(); selectRole(+el.getAttribute("data-role")); return; }
+    if (el.hasAttribute("data-fk-time")) {
+      e.preventDefault();
+      var timeValue = el.getAttribute("data-fk-time");
+      $$('[data-fk-time]').forEach(function (b) {
+        var active = b === el; b.setAttribute("aria-pressed", active ? "true" : "false");
+        (b.getAttribute(active ? "data-off" : "data-on") || "").split(/\s+/).filter(Boolean).forEach(function (c) { b.classList.remove(c); });
+        (b.getAttribute(active ? "data-on" : "data-off") || "").split(/\s+/).filter(Boolean).forEach(function (c) { b.classList.add(c); });
+      });
+      var oldProfile = load("profile", {}) || {}; oldProfile.routine = oldProfile.routine || {}; oldProfile.routine.productiveTime = timeValue; save("profile", oldProfile);
+      return;
+    }
     if (el.hasAttribute("data-go")) { e.preventDefault(); go(+el.getAttribute("data-go")); return; }
     if (el.hasAttribute("data-multi")) { e.preventDefault(); setChip(el, el.getAttribute("aria-pressed") !== "true"); return; }
     if (el.hasAttribute("data-fk-dur")) { e.preventDefault(); save("dur", +el.getAttribute("data-fk-dur")); renderHome(); return; }
@@ -527,7 +536,11 @@
     if (act === "saveprofile") { e.preventDefault(); saveProfile(); return; }
     if (act === "onboard-done") {
       e.preventDefault();
-      save("goals", $$("[data-multi][aria-pressed=true]").map(function (b) { return b.dataset.key; }));
+      var goalMap = {"Fokus belajar":"focus", "Kurangi lelah mata":"eye_rest", "Cegah burnout":"burnout_prevention", "Tidur lebih teratur":"regular_sleep"};
+      save("goals", $$("[data-multi][aria-pressed=true]").map(function (b) { return goalMap[b.dataset.key] || b.dataset.key; }));
+      var finalProfile = load("profile", {}) || {}; finalProfile.routine = finalProfile.routine || {};
+      var chosenTime = $("[data-fk-time][aria-pressed=true]"); if (chosenTime) finalProfile.routine.productiveTime = chosenTime.getAttribute("data-fk-time");
+      save("profile", finalProfile);
       setOnboarded(true); go(1); return;
     }
     if (act === "register") return; // ditangani saat form dikirim

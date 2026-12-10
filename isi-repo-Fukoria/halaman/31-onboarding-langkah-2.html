@@ -1,0 +1,168 @@
+<!DOCTYPE html><html lang="id" class="dark"><head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="../aset/favicon.png">
+<link rel="apple-touch-icon" href="../aset/app-icon-192.png">
+<link rel="stylesheet" href="../aset/fukoria.css?v=6">
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=3"></script><script defer src="../aset/fukoria.js?v=3"></script>
+
+  <meta charset="UTF-8">
+  <title>Onboarding Langkah 2 — Fukoria</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="0e026e4ec56befb6===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'bg-primary': '#0D1321',
+        'bg-navy-end': '#1B2838',
+        'bg-surface': '#141C2E',
+        'bg-elevated': '#1C263B',
+        'border-subtle': '#29354D',
+        'text-primary': '#E8E6E3',
+        'text-secondary': '#9CA3AF',
+        'primary': '#6C8EEF',
+        'on-primary': '#00174A',
+        'accent-focus': '#6C8EEF',
+        'on-accent-focus': '#00174A',
+        'accent-indigo': '#818CF8',
+        'accent-purple': '#A78BFA',
+        'on-accent-purple': '#1E0A4B',
+        'accent-teal': '#5EEAD4',
+        'on-accent-teal': '#00201C',
+        'accent-break': '#81C995',
+        'on-accent-break': '#00210E',
+        'accent-warning': '#F4A261',
+        'on-accent-warning': '#2F1400',
+        'accent-danger': '#E07A6E',
+        'on-accent-danger': '#400202',
+        'energy-1': '#E07A6E',
+        'energy-2': '#F4A261',
+        'energy-3': '#FBBF24',
+        'energy-4': '#81C995',
+        'energy-5': '#34D399',
+        'focus-container': '#182442',
+        'on-focus-container': '#DBE1FF',
+        'break-container': '#122B24',
+        'on-break-container': '#A9F3BC',
+        'warning-container': '#332011',
+        'on-warning-container': '#FFDCC4',
+        'danger-container': '#361816',
+        'on-danger-container': '#FFDAD5',
+        'sepia-bg': '#F5F0E8',
+        'sepia-text': '#3D3929',
+        'forest-bg': '#1B2A1F',
+        'forest-accent': '#7BC8A4',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"JetBrains Mono"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-timer': ['72px', { lineHeight: '80px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-timer-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'caption-xs': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '300ms',
+        'surface-enter': '400ms',
+        'surface-exit': '300ms',
+        'flow-transition': '500ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'flow-transition': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+        'flow-transition': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#0D1321"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fukoria"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="../aset/app-icon-192.png"></head>
+<body class="bg-bg-primary text-text-primary font-body antialiased overflow-x-hidden">
+  <!-- Floating Organic Blobs Background -->
+  <div aria-hidden="true" class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+    <div class="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-accent-teal/10 blur-3xl"></div>
+    <div class="absolute top-1/3 -right-24 w-[420px] h-[420px] rounded-full bg-accent-purple/10 blur-3xl"></div>
+    <div class="absolute -bottom-24 left-1/3 w-96 h-96 rounded-full bg-accent-focus/15 blur-3xl"></div>
+  </div>
+
+  <div class="relative z-10 min-h-[1024px] flex flex-col items-center justify-center p-gutter-md lg:p-gutter-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <main class="w-full max-w-3xl bg-bg-surface/60 backdrop-blur-2xl border border-text-primary/15 rounded-xl p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-xl shadow-2xl">
+      <!-- Stepper Header -->
+      <header class="flex items-center justify-between gap-gutter-md pb-gutter-md border-b border-text-primary/10">
+        <span data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Langkah 2 dari 3</span>
+        <div class="flex items-center gap-gutter-sm" aria-label="Progres onboarding"><span class="w-2.5 h-2.5 rounded-full bg-accent-focus/50"></span><span class="w-3 h-3 rounded-full bg-accent-focus shadow-md shadow-accent-focus/40"></span><span class="w-2.5 h-2.5 rounded-full bg-border-subtle"></span></div>
+      </header>
+
+      <section class="flex flex-col gap-gutter-lg text-center">
+        <div><h1 class="font-headline text-headline-lg text-text-primary">Berapa lama batas kerjamu?</h1>
+          <p class="text-body-md text-text-secondary mt-gutter-xs">Tentukan batas aman jam kerja di depan layar per hari.</p></div>
+      <!-- Step 2 Preview Card (Daily Work Limit) -->
+      <section class="bg-bg-elevated/40 border border-text-primary/10 rounded-lg p-gutter-lg flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Batas jam kerja harian</span>
+          <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full bg-break-container text-on-break-container">
+            <span class="material-symbols-outlined text-caption-xs">check</span>
+            <span data-design-text-token="caption-xs" class="text-caption-xs">Disarankan: 8 jam</span>
+          </span>
+        </div>
+        <input type="range" data-fk="limit" min="4" max="12" value="8" aria-label="Batas jam kerja harian" class="w-full h-2 rounded-full bg-bg-primary accent-accent-focus cursor-pointer">
+        <div class="flex justify-between text-caption-xs text-text-secondary">
+          <span>4 jam</span>
+          <span class="text-text-primary tabular-nums" data-fk="limitval">8 jam</span>
+          <span>12 jam</span>
+        </div>
+      </section>
+
+      <p class="text-label-sm text-text-secondary">Saat batas tercapai, Fukoria akan mengingatkanmu untuk berhenti. Bisa diubah kapan saja di Pengaturan &gt; Guardrails.</p>
+      </section>
+      <footer class="flex items-center justify-between gap-gutter-md pt-gutter-sm">
+        <button type="button" data-go="20" class="min-h-[44px] px-gutter-md rounded-md text-text-secondary hover:text-text-primary inline-flex items-center gap-1">
+          <span class="material-symbols-outlined text-label-lg">arrow_back</span><span class="text-label-lg">Kembali</span></button>
+        <button type="button" data-go="32" class="inline-flex items-center gap-gutter-sm min-h-[48px] px-gutter-xl rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus shadow-lg shadow-accent-focus/25 hover:opacity-90">
+          <span class="text-label-lg">Lanjut</span><span class="material-symbols-outlined text-label-lg">arrow_forward</span></button>
+      </footer>
+    </main>
+  </div>
+</body></html>

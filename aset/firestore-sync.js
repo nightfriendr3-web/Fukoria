@@ -1,11 +1,11 @@
-﻿// Fukoria Cloud Sync â€” Firebase Auth + Firestore + Tigris melalui Worker.
+// Fukoria Cloud Sync â€” Firebase Auth + Firestore + Tigris melalui Worker.
 // Data lokal dipertahankan; antrean offline dan pergantian akun dipisahkan per UID.
 (function () {
   "use strict";
   var SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
   var STORAGE_API = "https://fukoria-storage-api.nightfriendr.workers.dev";
   var MAX_ACCOUNT_SOUND_BYTES = 4 * 1024 * 1024 * 1024;
-  var LOCAL_KEYS = ["fk_day", "fk_dur", "fk_run", "fk_goals", "fk_limit", "fk_vol", "fk_active", "fk_tasks", "fk_wellness", "fk_history", "fk_settings", "fk_profile", "fk_brain_analysis", "fk_reminders"];
+  var LOCAL_KEYS = ["fk_day", "fk_dur", "fk_run", "fk_goals", "fk_limit", "fk_vol", "fk_active", "fk_tasks", "fk_wellness", "fk_history", "fk_settings", "fk_profile", "fk_brain_analysis", "fk_reminders", "fk_onboarding_draft"];
   var db = null, uid = null, remoteReady = false, activating = null, authGeneration = 0;
   var listeners = [], writeTimers = {}, flushingData = false, flushingSessions = false;
   var queuePrefix = "fk_sync_queue_", sessionPrefix = "fk_focus_queue_";

@@ -1,0 +1,117 @@
+<!DOCTYPE html><html lang="id" class="dark"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Insight & Burnout Radar — Fukoria</title>
+<link rel="icon" type="image/png" href="../aset/favicon.png"><link rel="stylesheet" href="../aset/fukoria.css">
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=4"></script><script defer src="../aset/firestore-sync.js?v=5"></script><script defer src="../aset/fukoria.js?v=6"></script>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+<style>body{background:#0D1321;background-image:radial-gradient(ellipse 80% 50% at 20% 10%,rgba(108,142,239,.14),transparent 60%),radial-gradient(ellipse 60% 50% at 85% 25%,rgba(94,234,212,.08),transparent 55%),linear-gradient(160deg,#0D1321 0%,#1B2838 100%);font-family:Inter,sans-serif}.card{background:rgba(20,28,46,.78);border:1px solid rgba(232,230,227,.1);backdrop-filter:blur(16px);border-radius:16px}.metric{font-family:'JetBrains Mono',monospace}.material-symbols-outlined{vertical-align:middle}.range[aria-pressed=true]{background:rgba(108,142,239,.2);color:#DBE1FF;border-color:#6C8EEF}.insight-blue-accent{color:#6C8EEF;border-color:rgba(108,142,239,.4)}
+</style>
+<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#0D1321"></head>
+<body class="text-slate-100 min-h-screen">
+<div class="min-h-screen flex relative overflow-x-hidden">
+  <!-- Ornamen garis Fukoria: aksen biru -->
+  <svg aria-hidden="true" class="fixed inset-0 w-full h-full pointer-events-none z-0 opacity-15" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice">
+    <g fill="none" stroke="#6C8EEF" stroke-width="1.4">
+      <path d="M-50 180 C180 120, 320 260, 560 190 C800 120, 960 280, 1250 160"></path>
+      <path d="M-50 260 C210 190, 360 340, 610 260 C850 180, 1000 350, 1250 240"></path>
+      <path d="M-50 360 C160 310, 420 430, 660 350 C900 270, 1020 440, 1250 340"></path>
+      <path d="M-50 540 C240 480, 440 620, 720 530 C960 450, 1060 610, 1250 510"></path>
+      <path d="M-50 660 C280 590, 480 730, 760 640 C980 570, 1090 710, 1250 630"></path>
+    </g>
+  </svg>
+
+  <!-- Sidebar desktop -->
+  <aside class="hidden lg:flex relative z-10 flex-col items-center justify-between w-[72px] min-h-screen shrink-0 bg-slate-900/60 backdrop-blur-xl border-r border-white/10 py-6 px-2 sticky top-0 h-screen">
+    <div class="flex flex-col items-center gap-8 w-full">
+      <a href="01-workspace-utama-idle-state.html" aria-label="Fukoria Home"
+         class="w-11 h-11 rounded-xl bg-blue-500/15 border border-blue-400/40 flex items-center justify-center text-blue-300 shadow-lg shadow-blue-500/10">
+        <span class="material-symbols-outlined">shield</span>
+      </a>
+
+      <nav aria-label="Navigasi utama" class="flex flex-col items-center gap-2 w-full">
+        <a href="01-workspace-utama-idle-state.html"
+           class="w-14 py-2 rounded-xl text-slate-400 hover:bg-slate-700/50 hover:text-white flex flex-col items-center justify-center gap-1 transition-colors">
+          <span class="material-symbols-outlined">home</span>
+          <span class="text-[11px]">Home</span>
+        </a>
+
+        <a href="06-insights-dan-burnout-radar.html" aria-current="page"
+           class="w-14 py-2 rounded-xl bg-blue-500/20 text-blue-200 border border-blue-400/40 shadow-md shadow-blue-500/10 flex flex-col items-center justify-center gap-1">
+          <span class="material-symbols-outlined">bar_chart</span>
+          <span class="text-[11px]">Insight</span>
+        </a>
+
+        <a href="07-perpustakaan-istirahat-break-library.html"
+           class="w-14 py-2 rounded-xl text-slate-400 hover:bg-slate-700/50 hover:text-white flex flex-col items-center justify-center gap-1 transition-colors">
+          <span class="material-symbols-outlined">menu_book</span>
+          <span class="text-[11px]">Istirahat</span>
+        </a>
+
+        <a href="08-pengaturan-dan-wellness-guardrails.html"
+           class="w-14 py-2 rounded-xl text-slate-400 hover:bg-slate-700/50 hover:text-white flex flex-col items-center justify-center gap-1 transition-colors">
+          <span class="material-symbols-outlined">settings</span>
+          <span class="text-[11px]">Pengaturan</span>
+        </a>
+      </nav>
+    </div>
+
+    <button type="button" aria-label="Profil pengguna"
+      class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-indigo-500 text-white font-semibold flex items-center justify-center border border-white/20">
+      <span>AP</span>
+    </button>
+  </aside>
+
+  <!-- Konten utama -->
+  <div class="relative z-10 flex-1 min-w-0">
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-24 lg:pb-8">
+<header class="flex flex-wrap items-center justify-between gap-4 mb-7">
+  <div>
+    <div class="flex items-center gap-2 text-blue-300 text-xs font-semibold tracking-widest uppercase mb-2">
+      <span class="material-symbols-outlined text-base">insights</span>
+      Fukoria · Personal Insight
+    </div>
+    <h1 class="text-2xl sm:text-3xl font-bold text-white">Insight &amp; Burnout Radar</h1>
+    <p class="text-slate-400 mt-1">Ringkasan berdasarkan aktivitas Fukoria dan check-in yang kamu isi.</p>
+  </div>
+  <div class="flex gap-2 flex-wrap">
+    <button class="range rounded-full border border-slate-700 px-4 py-2 text-sm" data-insight-range="1">Hari ini</button>
+    <button class="range rounded-full border border-slate-700 px-4 py-2 text-sm" data-insight-range="7">7 hari</button>
+    <button class="range rounded-full border border-slate-700 px-4 py-2 text-sm" data-insight-range="30">30 hari</button>
+  </div>
+</header>
+<section class="card p-5 sm:p-6 mb-5"><div class="flex flex-wrap justify-between items-center gap-3"><div><p class="text-sm text-slate-400">Indikator beban digital</p><h2 class="text-xl font-semibold mt-1">Burnout Radar</h2></div><span data-insight="fatigue-status" class="text-xs font-semibold tracking-wide rounded-full px-3 py-2 bg-slate-800 text-slate-300">MENUNGGU DATA</span></div><div class="grid md:grid-cols-[1fr_auto] gap-5 items-center mt-5"><div><div class="flex justify-between items-end mb-2"><span class="text-sm text-slate-400">Skor indikatif</span><strong class="metric text-2xl" data-insight="fatigue-score">—</strong></div><div class="h-3 rounded-full bg-slate-800 overflow-hidden"><div data-insight="fatigue-fill" class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-400" style="width:0%"></div></div><div class="flex justify-between text-xs text-slate-500 mt-2"><span>0 · Rendah</span><span>100 · Tinggi</span></div></div><p data-insight="fatigue-explain" class="text-sm leading-6 text-slate-300 max-w-md">Belum cukup catatan untuk menghitung indikator.</p></div><p class="text-xs text-slate-500 mt-4">Ini indikator kebiasaan, bukan diagnosis medis atau penilaian kesehatan mental.</p></section>
+<section class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5"><article class="card p-5"><p class="text-sm text-slate-400">Total waktu fokus</p><p class="metric text-2xl font-bold mt-2" data-insight="focus-total">0m</p><p class="text-xs text-slate-500 mt-2">Hanya waktu yang tercatat oleh timer Fukoria</p></article><article class="card p-5"><p class="text-sm text-slate-400">Sesi fokus</p><p class="metric text-2xl font-bold mt-2" data-insight="focus-sessions">0</p><p class="text-xs text-slate-500 mt-2">Sesi yang memiliki durasi tercatat</p></article><article class="card p-5"><p class="text-sm text-slate-400">Rata-rata per sesi</p><p class="metric text-2xl font-bold mt-2" data-insight="focus-average">—</p><p class="text-xs text-slate-500 mt-2">Total fokus dibagi jumlah sesi</p></article><article class="card p-5"><p class="text-sm text-slate-400">Check-in tercatat</p><p class="metric text-2xl font-bold mt-2" data-insight="checkin-count">0</p><p class="text-xs text-slate-500 mt-2">Sebelum atau sesudah sesi fokus</p></article></section>
+<section class="grid lg:grid-cols-2 gap-5 mb-5"><article class="card p-5 sm:p-6"><h2 class="font-semibold text-lg">Tren waktu fokus per hari</h2><p class="text-sm text-slate-400 mt-1">Grafik garis memperlihatkan perubahan durasi fokus yang benar-benar tercatat dari hari ke hari.</p><div data-insight="daily-chart" class="flex items-end gap-2 mt-5 min-h-40"></div></article><article class="card p-5 sm:p-6"><h2 class="font-semibold text-lg">Tren energi berdasarkan waktu</h2><p class="text-sm text-slate-400 mt-1">Garis menunjukkan perubahan rata-rata energi dari check-in aktual (skala 1–5).</p><div data-insight="energy-chart" class="flex items-end gap-3 mt-5 min-h-40"></div><div class="flex gap-5 text-sm mt-4"><span class="text-slate-400">Energi rata-rata: <b class="text-white" data-insight="energy-average">—</b></span><span class="text-slate-400">Kejernihan: <b class="text-white" data-insight="clarity-average">—</b></span></div></article></section>
+<section class="card p-5 sm:p-6 mb-5"><div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="font-semibold text-lg">Jeda mata 20 detik</h2><p class="text-sm text-slate-400 mt-1">Menghitung berapa kali timer jeda dibuka dan selesai sampai nol.</p></div><div class="text-right"><strong class="metric text-2xl" data-insight="break-percent">—</strong><p class="text-xs text-slate-500">tingkat penyelesaian</p></div></div><div class="h-3 rounded-full bg-slate-800 overflow-hidden mt-4"><div data-insight="break-fill" class="h-full bg-gradient-to-r from-emerald-400 to-teal-300 rounded-full" style="width:0%"></div></div><p class="text-sm text-slate-300 mt-3"><span data-insight="break-count">0 / 0</span> jeda selesai</p><p class="text-sm text-slate-400 mt-1" data-insight="break-explain">Belum ada jeda yang tercatat.</p></section>
+<section class="card p-5 sm:p-6"><h2 class="font-semibold text-lg">Cara membaca Insight</h2><div class="grid sm:grid-cols-2 gap-4 mt-4 text-sm text-slate-300 leading-6"><p><b class="text-white">Waktu fokus:</b> waktu ketika timer fokus Fukoria berjalan dan tercatat. Ini bukan pelacak seluruh aktivitas layar HP/komputer.</p><p><b class="text-white">Energi & kejernihan:</b> penilaian pribadi yang kamu pilih di check-in sebelum/sesudah sesi. Angka kosong berarti belum ada jawaban.</p><p><b class="text-white">Kepatuhan jeda:</b> jeda mata 20 detik yang timer-nya mencapai nol dibanding jumlah jeda yang dibuka.</p><p><b class="text-white">Burnout Radar:</b> skor gabungan dari energi (45%), penggunaan batas waktu fokus harian (35%), dan jeda yang belum selesai (20%). Skor hanya muncul setelah data cukup; bukan diagnosis.</p></div><p data-insight="data-note" class="text-xs text-slate-500 border-t border-slate-700 mt-5 pt-4"></p></section>
+    </main>
+  </div>
+
+  <!-- Navigasi mobile -->
+  <nav aria-label="Navigasi mobile"
+       class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-950/90 backdrop-blur-xl border-t border-blue-400/20 grid grid-cols-4 h-16">
+    <a href="01-workspace-utama-idle-state.html"
+       class="flex flex-col items-center justify-center gap-1 text-slate-400">
+      <span class="material-symbols-outlined">home</span>
+      <span class="text-[11px]">Home</span>
+    </a>
+    <a href="06-insights-dan-burnout-radar.html" aria-current="page"
+       class="flex flex-col items-center justify-center gap-1 text-blue-300">
+      <span class="material-symbols-outlined">bar_chart</span>
+      <span class="text-[11px]">Insight</span>
+    </a>
+    <a href="07-perpustakaan-istirahat-break-library.html"
+       class="flex flex-col items-center justify-center gap-1 text-slate-400">
+      <span class="material-symbols-outlined">menu_book</span>
+      <span class="text-[11px]">Istirahat</span>
+    </a>
+    <a href="08-pengaturan-dan-wellness-guardrails.html"
+       class="flex flex-col items-center justify-center gap-1 text-slate-400">
+      <span class="material-symbols-outlined">settings</span>
+      <span class="text-[11px]">Pengaturan</span>
+    </a>
+  </nav>
+</div>
+</body></html>

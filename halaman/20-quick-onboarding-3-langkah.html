@@ -1,56 +1,503 @@
 <!doctype html>
-<html lang="id"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0D1321">
 <title>Kenali Kebutuhanmu — Fukoria</title>
-<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#0D1321">
-<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=5"></script>
-<script defer src="../aset/firestore-sync.js?v=6"></script><script defer src="../aset/web-brain.js?v=1"></script><script defer src="../aset/fukoria.js?v=7"></script>
-<script src="https://cdn.tailwindcss.com"></script>
+<link rel="manifest" href="../manifest.webmanifest">
+<script src="../aset/firebase-config.js?v=3"></script>
+<script src="../aset/auth.js?v=5"></script>
+<script defer src="../aset/firestore-sync.js?v=7"></script>
+<script defer src="../aset/web-brain.js?v=2"></script>
+<script defer src="../aset/fukoria.js?v=9"></script>
 <style>
-:root{color-scheme:dark;--bg:#0d1321;--surface:#151e31;--line:#34415c;--text:#edf2ff;--muted:#aab6d0;--accent:#6c8eef;--teal:#54c8c0}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 10%,#24345b 0,transparent 34%),radial-gradient(circle at 85% 85%,#34284f 0,transparent 30%),var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif;min-height:100vh;padding:28px 16px}
-.shell{max-width:850px;margin:auto}.panel{background:#151e31ed;border:1px solid #ffffff20;border-radius:22px;padding:clamp(20px,4vw,38px);box-shadow:0 25px 80px #0005}.eyebrow{color:#9db4ff;font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}.progress{height:7px;background:#29344c;border-radius:9px;overflow:hidden;margin:16px 0 26px}.progress>i{display:block;height:100%;background:linear-gradient(90deg,#6c8eef,#9b7bea);width:0;transition:width .2s}.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:7px;margin:15px 0}.field label,.field legend{font-weight:650}.field small{color:var(--muted)}input,select,textarea{width:100%;background:#0d1527;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:12px;font:inherit}input[type=checkbox],input[type=radio]{width:auto;accent-color:#7898ff}.choice{display:flex;align-items:center;gap:10px;background:#0d1527;border:1px solid var(--line);border-radius:10px;padding:11px;cursor:pointer}.choice:has(input:checked){border-color:#7898ff;background:#243456}.actions{display:flex;justify-content:space-between;gap:12px;margin-top:28px;flex-wrap:wrap}.btn{border:1px solid var(--line);border-radius:11px;padding:12px 20px;color:var(--text);background:#202c45;font-weight:700;cursor:pointer}.btn.primary{background:linear-gradient(100deg,#6c8eef,#8b70d7);border:0;color:#fff}.btn:disabled{opacity:.4;cursor:not-allowed}.muted{color:var(--muted)}.proposal{border:1px solid var(--line);background:#0d1527;border-radius:14px;padding:16px;margin:12px 0}.proposal-actions{display:flex;gap:8px;margin-top:12px}.pill{font-size:12px;border-radius:99px;background:#253657;padding:4px 9px;color:#cbd8ff}.hidden{display:none!important}.error{color:#ffb7b7;min-height:22px}@media(max-width:520px){body{padding:12px}.actions .btn{flex:1}}
-</style></head>
-<body><main class="shell"><section class="panel">
-<div class="eyebrow">Fukoria · Personal Setup</div><div class="flex items-center justify-between gap-3 mt-2"><h1 id="title" class="text-2xl md:text-3xl font-bold">Mari kenali kebutuhanmu</h1><span id="stepbadge" class="pill">Tahap 1/8</span></div>
-<p id="intro" class="muted mt-2">Jawabanmu membantu Otak Web menyusun pengalaman yang relevan. Kamu boleh melewati pertanyaan opsional.</p><div class="progress"><i id="progress"></i></div>
-<div id="content" aria-live="polite"></div><p id="error" class="error" role="alert"></p>
+:root{color-scheme:dark;--bg:#0d1321;--panel:#151e31;--field:#0c1528;--line:#35445f;--muted:#aab7d1;--text:#f1f4ff;--accent:#7895ff;--purple:#a78bfa;--teal:#62d5c5}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:24px 16px 36px;background:radial-gradient(ellipse at 10% 8%,#26365d 0,transparent 38%),radial-gradient(ellipse at 92% 90%,#38284f 0,transparent 34%),var(--bg);color:var(--text);font:16px/1.55 Inter,system-ui,sans-serif}
+button,input,select,textarea{font:inherit}
+.shell{width:min(100%,790px);margin:0 auto}
+.panel{position:relative;overflow:visible;background:linear-gradient(145deg,#172239f5,#111a2df5);border:1px solid #ffffff20;border-radius:25px;padding:clamp(20px,4vw,38px);box-shadow:0 28px 90px #0007;backdrop-filter:blur(20px)}
+.panel:before{content:"";position:absolute;inset:0 auto auto 0;width:100%;height:2px;background:linear-gradient(90deg,transparent,var(--accent),var(--purple),transparent);opacity:.9}
+.eyebrow{font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:#a9bcff;font-weight:800}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+h1{font-size:clamp(23px,4vw,32px);line-height:1.2;margin:0;font-weight:800;letter-spacing:-.035em}
+.pill{white-space:nowrap;border:1px solid #839bff40;background:#27385d;color:#dbe4ff;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:750}
+.intro{color:var(--muted);margin:10px 0 0}
+.progress{height:7px;border-radius:20px;background:#29354d;overflow:hidden;margin:22px 0 26px}
+.progress i{display:block;height:100%;width:0;border-radius:20px;background:linear-gradient(90deg,#718fff,#a58af5,#62d5c5);transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.question-area{min-height:310px;display:flex;flex-direction:column;justify-content:center;animation:questionIn .38s cubic-bezier(.2,.8,.2,1) both}
+@keyframes questionIn{from{opacity:0;transform:translateY(12px) scale(.99);filter:blur(3px)}to{opacity:1;transform:none;filter:blur(0)}}
+.question-kicker{font-size:12px;color:#8fa8ff;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-bottom:9px}
+.question-title{font-size:clamp(21px,3.3vw,27px);font-weight:750;line-height:1.3;margin:0 0 8px}
+.question-help{color:var(--muted);margin:0 0 22px;font-size:14px}
+.field{position:relative;margin:10px 0 0}
+.field input,.field textarea,.field select{display:block;width:100%;min-height:62px;padding:25px 16px 9px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#101a2e,#0b1426);color:var(--text);outline:none;transition:border-color .22s,box-shadow .22s,background .22s;font-size:17px}
+.field textarea{min-height:112px;resize:vertical;padding-top:27px}
+.field select{appearance:none;padding-right:46px}
+.field:after{content:"⌄";position:absolute;right:17px;top:19px;color:#9eafff;font-size:20px;pointer-events:none}
+.field:not(.select-field):after{display:none}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:#91a8ff;box-shadow:0 0 0 4px #7895ff20,0 10px 28px #0002;background:#111d34}
+.field label{position:absolute;left:16px;top:18px;color:#9caecc;pointer-events:none;transform-origin:left top;transition:transform .22s cubic-bezier(.2,.8,.2,1),top .22s,color .22s,font-size .22s;z-index:1}
+.field:focus-within label,.field.filled label{top:8px;transform:scale(.76);color:#a9bcff;font-weight:750}
+.field.select-field label{top:8px;transform:scale(.76);color:#a9bcff;font-weight:750}
+.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.option{position:relative;display:flex;align-items:center;gap:11px;min-height:58px;padding:13px 15px;border:1px solid var(--line);border-radius:14px;background:#0d172a;cursor:pointer;text-align:left;transition:transform .18s,border-color .2s,background .2s,box-shadow .2s}
+.option:hover{transform:translateY(-2px);border-color:#7089d8;background:#172440}
+.option.selected{border-color:#8ca5ff;background:linear-gradient(120deg,#263a64,#29284d);box-shadow:0 0 0 3px #7895ff18}
+.option input{accent-color:#91a8ff;width:17px;height:17px;flex:none}
+.option span{font-weight:650}
+.option .tick{margin-left:auto;color:#b7c6ff;opacity:0;transform:scale(.5);transition:.2s}
+.option.selected .tick{opacity:1;transform:scale(1)}
+.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:28px}
+.btn{min-height:49px;padding:12px 20px;border-radius:13px;border:1px solid var(--line);background:#202c45;color:var(--text);font-weight:750;cursor:pointer;transition:transform .18s,filter .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.12)}
+.btn.primary{border:0;background:linear-gradient(110deg,#718fff,#9b79e8);box-shadow:0 10px 25px #718fff35;color:white;min-width:150px}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.error{min-height:22px;color:#ffb8c0;font-size:13px;margin:8px 0 0}
+.footer-note{color:#8291ad;font-size:12px;text-align:center;margin:16px 0 0}
+.calendar-wrap{position:relative}
+.calendar-trigger{width:100%;min-height:62px;padding:12px 16px;text-align:left;border:1px solid var(--line);border-radius:14px;background:#0d172a;color:var(--text);display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.calendar-trigger strong{font-weight:650}
+.calendar-pop{position:absolute;z-index:30;top:calc(100% + 10px);left:0;width:min(100%,360px);padding:16px;border-radius:19px;border:1px solid #7189d855;background:#111c31;box-shadow:0 22px 65px #0009;animation:calendarIn .22s ease-out}
+@keyframes calendarIn{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:none}}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.cal-month{font-weight:800;color:#e8edff}
+.cal-nav{width:35px;height:35px;border:1px solid #405171;border-radius:10px;background:#1b2943;color:#dce5ff;cursor:pointer;font-size:18px}
+.cal-week,.cal-days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.cal-week span{font-size:11px;color:#91a0bc;padding:6px 0;font-weight:750}
+.cal-day{aspect-ratio:1;border:0;border-radius:10px;background:transparent;color:#e5ebff;cursor:pointer}
+.cal-day:hover{background:#283b62}
+.cal-day.muted{color:#53617b}
+.cal-day.today{outline:1px solid #819cff}
+.cal-day.chosen{background:linear-gradient(135deg,#718fff,#9b79e8);color:white;font-weight:800;box-shadow:0 5px 15px #718fff55}
+.cal-bottom{display:flex;justify-content:space-between;margin-top:12px}
+.cal-link{border:0;background:transparent;color:#a9bdff;font-size:13px;font-weight:700;cursor:pointer;padding:6px}
+.proposal{border:1px solid var(--line);background:#0d172a;border-radius:16px;padding:16px;margin:12px 0}
+.proposal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.proposal-actions .btn{min-height:40px;padding:8px 13px;font-size:13px}
+.proposal-actions .chosen{border-color:#8ca5ff;background:#273a62}
+.manual-row{display:flex;gap:9px;margin-top:10px}
+.manual-row input{min-width:0;flex:1}
+@media(max-width:560px){body{padding:12px 10px 26px}.panel{border-radius:19px;padding:20px 16px}.options{grid-template-columns:1fr}.question-area{min-height:330px}.actions .btn{flex:1}.calendar-pop{width:100%}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Onboarding two-screen foundation + in-place branching */
+.identity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 15px;align-items:start}
+.identity-grid .wide{grid-column:1/-1}
+.branch-block{margin:18px 0 0;padding:17px;border:1px solid #34435f;border-radius:17px;background:linear-gradient(145deg,#111c30,#0d1729);animation:questionIn .25s ease both}
+.branch-title{font-size:14px;font-weight:800;color:#b9c8ff;margin:0 0 11px}
+.branch-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px}
+.branch-choice{min-height:47px;padding:10px 12px;border:1px solid #3b4b69;border-radius:12px;background:#101c31;color:#eaf0ff;font-weight:650;cursor:pointer;text-align:center;transition:.18s}
+.branch-choice:hover{border-color:#829aff;transform:translateY(-1px)}
+.branch-choice.active{border-color:#92a8ff;background:linear-gradient(120deg,#293e68,#332b59);box-shadow:0 0 0 3px #7895ff18}
+.branch-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.branch-fields .wide{grid-column:1/-1}
+.field input,.field select{user-select:text;min-height:64px}
+.time-picker{display:flex;align-items:center;justify-content:center;gap:14px;padding:15px;border:1px solid #405171;border-radius:17px;background:linear-gradient(145deg,#101b30,#0b1425);user-select:none;-webkit-user-select:none;}
+.time-wheel{width:104px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.time-wheel button{width:100%;height:31px;border:0;border-radius:9px;background:#1d2b46;color:#aebfff;font-size:18px;cursor:pointer}
+.time-wheel button:disabled{opacity:.25;cursor:default}
+.time-wheel output{width:100%;height:53px;display:grid;place-items:center;border:1px solid #8098ff80;border-radius:12px;background:linear-gradient(135deg,#293e68,#302b58);font-size:27px;font-weight:850;font-variant-numeric:tabular-nums;color:#fff;box-shadow:0 6px 20px #0004}
+.time-separator{font-size:28px;font-weight:900;color:#aebfff;margin-top:12px}
+.time-caption{font-size:11px;color:#8f9fbd;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
+.time-help{font-size:12px;color:#8f9fbd;text-align:center;margin-top:9px}
+.time-wheel *{user-select:none;-webkit-user-select:none}
+
+.time-picker-wrap{position:relative}
+.time-trigger{width:100%;min-height:62px;padding:13px 16px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#101a2e,#0b1426);color:#f1f4ff;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-weight:750}
+.time-trigger strong{font-size:21px;font-variant-numeric:tabular-nums;letter-spacing:.08em}
+.time-picker{display:block;position:absolute;z-index:25;left:0;top:calc(100% + 9px);width:min(100%,390px);padding:15px;border:1px solid #7189d855;border-radius:18px;background:#111c31;box-shadow:0 22px 65px #0009;animation:calendarIn .2s ease-out}
+.time-columns{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.time-column-title{text-align:center;color:#9eafff;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-bottom:7px}
+.time-scroll{height:172px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;border:1px solid #344563;border-radius:12px;background:#0b1528;padding:56px 8px;scrollbar-width:none}
+.time-scroll::-webkit-scrollbar{display:none}
+.time-number{display:block;width:100%;height:38px;border:0;border-radius:9px;background:transparent;color:#8999b8;font-size:16px;font-variant-numeric:tabular-nums;scroll-snap-align:center;cursor:pointer}
+.time-number.active{background:linear-gradient(110deg,#718fff,#9b79e8);color:#fff;font-size:20px;font-weight:900;box-shadow:0 5px 15px #718fff40}
+.time-done{display:block;width:100%;margin-top:12px;min-height:42px;border:0;border-radius:11px;background:linear-gradient(110deg,#718fff,#9b79e8);color:white;font-weight:800;cursor:pointer}
+
+@media(max-width:560px){.identity-grid,.branch-fields{grid-template-columns:1fr}.identity-grid .wide,.branch-fields .wide{grid-column:auto}.branch-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Perbaikan pemilih waktu dan tata letak onboarding */
+.topline .pill{display:inline-flex!important;align-items:center}
+.question-area{min-height:0;justify-content:flex-start}
+.time-picker{position:relative!important;left:auto!important;top:auto!important;width:100%!important;max-width:390px;margin:10px auto 0!important;display:block;z-index:2}
+.time-picker[hidden]{display:none!important}
+.time-scroll{height:132px!important;padding:0 8px!important;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory}
+.time-number{height:38px}
+.time-done{position:relative;z-index:3;margin-top:10px}
+</style>
+</head>
+<body>
+<main class="shell">
+<section class="panel" aria-labelledby="title">
+<div class="eyebrow">Fukoria · Personal Setup</div>
+<div class="topline"><h1 id="title">Mari kenali kebutuhanmu</h1><span id="stepbadge" class="pill">Tahap 1/7</span></div>
+<p id="intro" class="intro">Jawabanmu membantu Fukoria menyesuaikan pengalaman, fokus, dan waktu istirahat.</p>
+<div class="progress"><i id="progress"></i></div>
+<div id="content" class="question-area" aria-live="polite"></div>
+<p id="error" class="error" role="alert"></p>
 <div class="actions"><button id="back" class="btn" type="button">Kembali</button><button id="next" class="btn primary" type="button">Lanjutkan</button></div>
-</section><p class="muted text-center text-xs mt-5">Profil dapat diperbarui nanti. Jawaban digunakan untuk personalisasi Fukoria, bukan diagnosis kepribadian atau kesehatan.</p></main>
+</section>
+<p class="footer-note">Profil dapat diperbarui nanti. Jawaban digunakan untuk personalisasi Fukoria, bukan diagnosis kepribadian atau kesehatan.</p>
+</main>
 <script>
-(function(){'use strict';
-var brain=window.FukoriaWebBrain, stages=['Identitas & informasi dasar','Pendidikan & pekerjaan','Rutinitas harian','Tujuan & kebutuhan','Kepribadian & karakteristik','Gaya belajar & bekerja','Istirahat & keseimbangan','Rekomendasi tugas'];
-var p={identity:{},education:{},work:{},routine:{},goals:[],challenges:[],personality:{},learning:{},restPreference:[]},step=0,proposals=[],accepted={},manual=[];
-var $=function(id){return document.getElementById(id)}, content=$('content');
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+var stages=['Identitas & informasi dasar','Pendidikan & pekerjaan','Rutinitas dan aktivitas harian','Tujuan dan kebutuhan','Kepribadian dan karakteristik','Gaya belajar dan bekerja','Istirahat dan keseimbangan'];
+var p={identity:{},education:{},work:{},routine:{},personality:{},learning:{},goals:[],challenges:[],restPreference:[]};
+var step=0,question=0,queue=[],proposals=[],accepted={},manual=[],calendarDate=new Date(),calendarOpen=false;
+var monthNames=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+function setPath(path,value){var bits=path.split('.'),obj=p;for(var i=0;i<bits.length-1;i++){if(!obj[bits[i]]||typeof obj[bits[i]]!=='object')obj[bits[i]]={};obj=obj[bits[i]];}obj[bits[bits.length-1]]=value;}
+function getPath(path){return path.split('.').reduce(function(o,k){return o&&o[k]!==undefined?o[k]:'';},p);}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function field(name,label,type,opts,optional,group){var value=group?((p[group]||{})[name]):p[name]; if(value===undefined||value===null)value='';var id='f_'+name;var s='<div class="field"><label for="'+id+'">'+label+(optional?' <small>(opsional)</small>':'')+'</label>';
- if(type==='radio'||type==='check'){s+='<div class="qgrid">'+opts.map(function(o){var val=Array.isArray(o)?o[0]:o,txt=Array.isArray(o)?o[1]:o,checked=type==='check'?(Array.isArray(value)&&value.indexOf(val)>=0):value===val;return '<label class="choice"><input type="'+(type==='check'?'checkbox':'radio')+'" name="'+id+'" value="'+val+'" '+(checked?'checked':'')+'><span>'+txt+'</span></label>';}).join('')+'</div>';}
- else if(type==='select'){s+='<select id="'+id+'"><option value="">Pilih…</option>'+opts.map(function(o){var val=Array.isArray(o)?o[0]:o,txt=Array.isArray(o)?o[1]:o;return '<option value="'+val+'" '+(value===val?'selected':'')+'>'+txt+'</option>';}).join('')+'</select>';}
- else{s+='<input id="'+id+'" type="'+type+'" value="'+String(value).replace(/"/g,'&quot;')+'" '+(optional?'':'required')+'>';}return s+'</div>';}
-function capture(){content.querySelectorAll('[id^="f_"]').forEach(function(el){var key=el.id.slice(2),group=el.dataset.group||null;if(el.type==='radio'){if(!el.checked)return; if(group)p[group][key]=el.value;else p[key]=el.value;}else if(el.type==='checkbox'){var arr=content.querySelectorAll('input[name="'+el.name+'"]:checked');var vals=[].map.call(arr,function(x){return x.value});if(group)p[group][key]=vals;else p[key]=vals;}else{if(group)p[group][key]=el.value;else p[key]=el.value;}});}
-function renderFields(items){content.innerHTML=items.map(function(x){var h=field(x[0],x[1],x[2],x[3]||[],!!x[4],x[5]);return h.replace('class="field"','class="field" data-key="'+x[0]+'"'+(x[5]?' data-group="'+x[5]+'"':''));}).join('');}
-function stageFields(){if(step===0)return [
- ['nickname','Nama panggilan','text',[],false,'identity'],['age','Usia','number',[],true,'identity'],['birthDate','Tanggal lahir','date',[],true,'identity'],['location','Domisili umum (kota/provinsi)','text',[],true,'identity'],['language','Bahasa utama','select',['Bahasa Indonesia','English','Lainnya'],false,'identity'],['timezone','Zona waktu','select',[['Asia/Jakarta','WIB — Asia/Jakarta'],['Asia/Makassar','WITA — Asia/Makassar'],['Asia/Jayapura','WIT — Asia/Jayapura'],['other','Lainnya']],false,'identity'],['activityStatus','Aktivitas utama','radio',[['school','Pelajar'],['college','Mahasiswa'],['employee','Pekerja'],['freelance','Freelancer'],['business','Wirausaha'],['jobseeker','Sedang mencari pekerjaan'],['other','Lainnya']],false,null]];
- if(step===1){var a=p.activityStatus||'other',f=[];if(a==='school'){f=[['level','Jenjang pendidikan','select',['SD','SMP','SMA','SMK','Lainnya'],false,'education']];var l=p.education.level||'';if(l)f.push(['grade','Kelas','select',(l==='SD'?['1','2','3','4','5','6']:l==='SMP'?['7','8','9']:['10','11','12','13']),false,'education']);f.push(['major','Jurusan/program keahlian','text',[],true,'education'],['activities','Kegiatan tambahan','check',[['organization','Organisasi'],['extracurricular','Ekstrakurikuler'],['course','Kursus/les'],['none','Tidak ada']],true,'education'],['studySchedule','Jadwal belajar','radio',['Pagi','Siang','Sore','Bergantian','Tidak menentu'],true,'education']);}
- else if(a==='college'){f=[['level','Jenjang kuliah','select',['D1','D2','D3','D4','S1','S2','S3'],false,'education'],['semester','Semester','number',[],false,'education'],['major','Program studi','text',[],false,'education'],['institution','Universitas','text',[],true,'education'],['workingWhileStudying','Apakah kamu juga bekerja?','radio',[['yes','Ya'],['no','Tidak']],true,'education'],['classMode','Sistem perkuliahan','radio',['Tatap muka','Online','Hybrid'],true,'education']];}
- else if(a==='employee'){f=[['field','Bidang pekerjaan','text',[],false,'work'],['position','Jabatan/posisi','text',[],true,'work'],['system','Sistem kerja','radio',['Kantor','Remote','Hybrid','Lapangan','Shift'],false,'work'],['experience','Lama pengalaman kerja','select',['Kurang dari 1 tahun','1–3 tahun','4–6 tahun','Lebih dari 6 tahun'],true,'work'],['schedule','Pola jadwal','radio',['Tetap','Fleksibel','Shift','Tidak menentu'],false,'work'],['additional','Pekerjaan tambahan?','radio',[['yes','Ya'],['no','Tidak']],true,'work']];}
- else if(a==='freelance'){f=[['projects','Jenis proyek','text',[],false,'work'],['skills','Bidang keahlian','text',[],false,'work'],['clients','Pola klien','radio',['Klien tetap','Klien berbeda-beda','Campuran'],true,'work'],['planning','Cara mengatur proyek','radio',['Kalender/jadwal','Daftar prioritas','Mengikuti tenggat','Spontan'],true,'work'],['parallel','Jumlah proyek bersamaan','select',['1','2–3','4–5','Lebih dari 5','Berubah-ubah'],true,'work']];}
- else if(a==='business'){f=[['type','Jenis usaha','text',[],false,'work'],['field','Bidang usaha','text',[],false,'work'],['team','Menjalankan usaha','radio',['Sendiri','Bersama tim'],false,'work'],['hours','Jam operasional','radio',['Pagi','Siang','Sore','Malam','Fleksibel','Tidak menentu'],true,'work'],['otherActivity','Aktivitas lain','text',[],true,'work']];}
- else f=[['otherActivity','Ceritakan aktivitas utamamu','text',[],true,'work']];return f;}
- if(step===2)return [['startTime','Jam mulai beraktivitas','time',[],false,'routine'],['wakeTime','Jam bangun','time',[],true,'routine'],['sleepTime','Jam tidur','time',[],true,'routine'],['busyTime','Waktu paling sibuk','radio',['Pagi','Siang','Sore','Malam','Tidak menentu'],false,'routine'],['busyDays','Hari paling padat','check',['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'],true,'routine'],['activities','Aktivitas rutin','check',[['study','Belajar/kuliah'],['work','Bekerja'],['exercise','Olahraga'],['organization','Organisasi'],['family','Urusan keluarga'],['other','Lainnya']],true,'routine'],['freeTime','Waktu luang','radio',[['morning','Pagi'],['afternoon','Sore'],['evening','Malam'],['flexible','Berubah-ubah']],false,'routine'],['screenTime','Durasi penggunaan perangkat digital','select',['Kurang dari 2 jam','2–4 jam','4–6 jam','6–8 jam','Lebih dari 8 jam'],true,'routine'],['digitalUse','Aktivitas digital','check',['Belajar','Bekerja','Media sosial','Hiburan','Game','Lainnya'],true,'routine']];
- if(step===3)return [['goals','Apa tujuan utama menggunakan Fukoria?','check',[['time','Mengatur waktu'],['focus','Meningkatkan fokus'],['productivity','Meningkatkan produktivitas'],['habits','Membangun kebiasaan'],['balance','Menjaga keseimbangan aktivitas'],['tasks','Mengelola tugas']],false,null],['improve','Hal yang ingin ditingkatkan','text',[],true,'routine'],['shortGoal','Target jangka pendek','text',[],true,'routine'],['longGoal','Target jangka panjang','text',[],true,'routine'],['challenges','Kesulitan mengatur waktu/konsistensi','check',[['procrastination','Sering menunda'],['schedule','Jadwal tidak teratur'],['overload','Terlalu banyak aktivitas'],['priority','Sulit menentukan prioritas'],['consistency','Sulit konsisten']],true,null],['obstacle','Hal yang paling menghambat','text',[],true,'routine'],['priorities','Tiga prioritas terpenting','text',[],true,'routine']];
- if(step===4)return [['planningStyle','Lebih suka terencana atau spontan?','radio',[['planned','Terencana'],['balanced','Gabungan'],['spontaneous','Spontan']],false,'personality'],['socialStyle','Lebih nyaman bekerja…','radio',[['alone','Sendiri'],['team','Bersama orang lain'],['both','Keduanya']],false,'personality'],['decisionStyle','Cara mengambil keputusan','radio',[['quick','Cepat'],['considered','Mempertimbangkan banyak hal'],['slow','Butuh waktu lama']],false,'personality'],['challengeStyle','Lebih menyukai…','radio',[['challenge','Tantangan baru'],['stable','Situasi stabil'],['both','Keduanya']],false,'personality'],['hardTask','Saat menghadapi tugas sulit','radio',['Langsung mencoba','Mencari panduan','Membagi jadi langkah kecil','Cenderung menunda','Meminta bantuan'],false,'personality'],['pressure','Saat menghadapi tekanan','radio',['Makin fokus','Mudah terdistraksi','Butuh jeda','Mencari bantuan','Berbeda-beda'],false,'personality'],['motivation','Motivasi yang paling membantu','check',['Target/progres','Apresiasi','Dukungan orang lain','Kompetisi','Tantangan pribadi'],true,'personality'],['changeComfort','Kenyamanan menghadapi perubahan (1–5)','select',['1','2','3','4','5'],false,'personality']];
- if(step===5)return [['learningStyle','Cara memahami sesuatu','check',['Visual/gambar','Membaca','Mendengar','Praktik langsung'],false,'learning'],['focusPreference','Durasi fokus yang nyaman','radio',[['short','10–15 menit'],['medium','20–30 menit'],['long','45–60 menit'],['flexible','Fleksibel']],false,'learning'],['taskMode','Cara mengerjakan tugas','radio',['Satu per satu','Bergantian beberapa tugas'],false,'learning'],['instructionStyle','Instruksi yang disukai','radio',['Singkat dan langsung','Terperinci dan bertahap'],false,'learning'],['targetStyle','Target yang disukai','radio',['Kecil dan bertahap','Besar sekaligus','Gabungan'],false,'learning'],['reminderNeed','Kebutuhan pengingat','radio',['Sering','Sesekali','Hanya hal penting','Tidak perlu'],false,'learning']];
- if(step===6)return [['restPreference','Jenis istirahat yang disukai','check',[['sleep','Tidur/pejamkan mata'],['walk','Berjalan ringan'],['music','Mendengarkan musik'],['read','Membaca'],['social','Berbincang'],['quiet','Suasana tenang'],['stretch','Peregangan']],false,null],['relaxActivity','Aktivitas yang membuat rileks','text',[],true,'routine'],['restDuration','Durasi istirahat','select',['5','10','15','20','30','Fleksibel'],false,'routine'],['restSound','Suasana istirahat','check',['Musik tenang','Musik energik','Suara alam','Hening'],true,'routine'],['reminderStyle','Pengingat istirahat','radio',['Terjadwal','Setelah sesi fokus','Sesuai kebutuhan','Tidak perlu'],false,'routine'],['refocus','Hal yang membantu kembali fokus','check',['Bergerak','Minum air','Musik','Suasana tenang','Merapikan gangguan','Lainnya'],true,'routine']];
- return [];
+function q(path,label,type,opts,optional,help){return {path:path,label:label,type:type,opts:opts||[],optional:!!optional,help:help||''};}
+function getQuestions(){
+var a=[
+q('identity.nickname','Siapa nama panggilan yang ingin kamu gunakan?','text',[],false,'Nama ini akan digunakan Fukoria saat berinteraksi denganmu.'),
+q('identity.age','Berapa usia kamu?','number',[],true,'Boleh dilewati. Jika usia diisi, tanggal lahir tidak perlu ditanyakan.'),
+q('identity.birthDate','Kapan tanggal lahir kamu?','date',[],true,'Opsional. Lewati jika usia sudah kamu isi.'),
+q('identity.country','Di negara mana kamu tinggal saat ini?','select',['Indonesia','Malaysia','Singapura','Brunei Darussalam','Lainnya'],true,'Cukup negara, tidak perlu alamat rumah.'),
+q('identity.province','Di provinsi/wilayah mana kamu tinggal?','text',[],true,'Opsional.'),
+q('identity.city','Kota/kabupaten tempat tinggalmu?','text',[],true,'Opsional.'),
+q('identity.language','Bahasa apa yang paling nyaman kamu gunakan?','radio',['Bahasa Indonesia','English','Lainnya'],false),
+q('identity.timezone','Zona waktu kamu?','select',[],false,'Terdeteksi dari perangkat dan dapat kamu ubah.'),
+q('activityStatus','Apa aktivitas utama kamu saat ini?','radio',[['school','Pelajar'],['college','Mahasiswa'],['employee','Pekerja'],['freelance','Freelancer'],['business','Wirausaha'],['jobseeker','Sedang mencari pekerjaan'],['unemployed','Tidak bekerja saat ini'],['other','Lainnya']],false)
+];
+var b=[],role=p.activityStatus;
+if(role==='school'){
+b=[q('education.level','Kamu sedang menempuh pendidikan jenjang apa?','radio',['SD','SMP','SMA','SMK','Lainnya'],false)];
+var level=p.education.level;
+if(level==='SD')b.push(q('education.grade','Kamu sekarang kelas berapa?','radio',['1','2','3','4','5','6'],false));
+else if(level==='SMP')b.push(q('education.grade','Kamu sekarang kelas berapa?','radio',['7','8','9'],false));
+else if(level==='SMA'||level==='SMK')b.push(q('education.grade','Kamu sekarang kelas berapa?','radio',['10','11','12'],false));
+else if(level==='Lainnya')b.push(q('education.grade','Apa tingkat/kelas pendidikanmu?','text',[],true));
+b.push(q('education.track','Apa peminatanmu?','radio',['IPA','IPS','Lainnya'],true,'Khusus SMA.'));
+b.push(q('education.activities','Apakah kamu mengikuti kegiatan tambahan?','multi',[['organization','Organisasi'],['extracurricular','Ekstrakurikuler'],['course','Kursus/les'],['none','Tidak ada']],true));
+b.push(q('education.studySchedule','Bagaimana jadwal sekolahmu?','radio',['Masuk pagi','Masuk siang','Bergantian','Tidak tetap'],true));
+}else if(role==='college'){
+b=[q('education.level','Apa jenjang pendidikanmu?','radio',['D1','D2','D3','D4','S1','S2','S3'],false),q('education.semester','Semester berapa kamu sekarang?','number',[],false),q('education.major','Apa jurusan atau program studimu?','text',[],false),q('education.institution','Di universitas mana kamu belajar?','text',[],true),q('education.workingWhileStudying','Apakah kamu juga bekerja sambil kuliah?','radio',[['yes','Ya'],['no','Tidak']],true),q('education.classMode','Bagaimana sistem perkuliahanmu?','radio',['Tatap muka','Online','Hybrid'],true)];
+}else if(role==='employee'){
+b=[q('work.field','Apa bidang pekerjaanmu?','text',[],false),q('work.position','Apa jabatan atau posisimu?','text',[],true),q('work.system','Bagaimana sistem kerjamu?','radio',['Kantor','Remote','Hybrid','Lapangan','Shift'],false),q('work.experience','Sudah berapa lama kamu bekerja?','radio',['Kurang dari 1 tahun','1–3 tahun','4–6 tahun','Lebih dari 6 tahun'],true),q('work.schedule','Bagaimana jadwal kerjamu?','radio',['Tetap','Fleksibel','Shift','Tidak menentu'],false),q('work.additional','Apakah kamu memiliki pekerjaan tambahan?','radio',[['yes','Ya'],['no','Tidak']],true)];
+}else if(role==='freelance'){
+b=[q('work.projects','Jenis proyek apa yang biasanya kamu kerjakan?','text',[],false),q('work.skills','Apa bidang keahlianmu?','text',[],false),q('work.clients','Apakah kamu bekerja dengan klien tetap atau berbeda-beda?','radio',['Klien tetap','Berbeda-beda','Campuran'],true),q('work.planning','Bagaimana kamu mengatur jadwal proyek?','radio',['Kalender/jadwal','Daftar prioritas','Mengikuti tenggat','Spontan'],true),q('work.parallel','Berapa banyak proyek yang biasanya kamu tangani bersamaan?','radio',['1','2–3','4–5','Lebih dari 5','Berubah-ubah'],true)];
+}else if(role==='business'){
+b=[q('work.type','Apa jenis usaha yang kamu jalankan?','text',[],false),q('work.field','Bergerak di bidang apa usahamu?','text',[],false),q('work.team','Kamu menjalankan usaha sendiri atau bersama tim?','radio',['Sendiri','Bersama tim'],false),q('work.hours','Bagaimana pola jam operasionalmu?','radio',['Pagi','Siang','Sore','Malam','Fleksibel','Tidak menentu'],true),q('work.otherActivity','Apakah kamu juga memiliki aktivitas lain seperti sekolah atau kuliah?','text',[],true)];
+}else{
+b=[q('work.otherActivity','Apa aktivitas utama yang paling banyak mengisi waktumu?','text',[],true)];
 }
-function validate(){if(step===0){if(!p.identity.nickname||!p.activityStatus){$('error').textContent='Isi nama panggilan dan pilih aktivitas utama.';return false;}}if(step===1){var a=p.activityStatus;if(a==='school'&&!p.education.level){$('error').textContent='Pilih jenjang pendidikan.';return false;}if(a==='college'&&!p.education.level){$('error').textContent='Pilih jenjang kuliah.';return false;}}$('error').textContent='';return true;}
-function showProposal(){capture();var summary=brain.profileSummary(p),list=brain.buildRecommendations(p);proposals=list;accepted={};content.innerHTML='<p class="muted">Otak Web menyusun rekomendasi dari jawabanmu. Ini bukan tugas wajib. Pilih yang ingin kamu terima, tolak yang tidak cocok, atau tambahkan tugas sendiri.</p>'+list.map(function(x,i){accepted[x.id]=true;return '<article class="proposal" data-proposal="'+x.id+'"><div class="flex justify-between gap-3"><strong>'+esc(x.text)+'</strong><span class="pill">'+x.durationMin+' menit</span></div><p class="muted text-sm mt-1">'+esc(x.reason)+'</p><p class="text-sm mt-2">Perkiraan waktu: '+esc(x.time)+'</p><div class="proposal-actions"><button class="btn primary" data-accept="'+x.id+'" type="button">✓ Diterima</button><button class="btn" data-reject="'+x.id+'" type="button">Tolak</button></div></article>';}).join('')+'<div class="field"><label for="manualTask">Tambahkan tugas sendiri</label><div class="flex gap-2"><input id="manualTask" placeholder="Contoh: Baca materi Biologi"><button class="btn" id="addManual" type="button">Tambah</button></div></div><div id="manualList"></div><label class="choice mt-4"><input type="checkbox" id="remindersEnabled" checked><span>Aktifkan pengingat berdasarkan jadwal tugas yang diterima (izin notifikasi diminta saat diperlukan)</span></label>';
- content.querySelectorAll('[data-accept]').forEach(function(b){b.onclick=function(){accepted[b.dataset.accept]=true;b.textContent='✓ Diterima';b.classList.add('primary');var other=b.parentElement.querySelector('[data-reject]');other.classList.remove('primary');};});content.querySelectorAll('[data-reject]').forEach(function(b){b.onclick=function(){accepted[b.dataset.reject]=false;b.textContent='Ditolak';b.classList.add('primary');b.parentElement.querySelector('[data-accept]').classList.remove('primary');};});$('addManual').onclick=function(){var inp=$('manualTask'),v=inp.value.trim();if(!v)return;manual.push({id:'manual_'+Date.now()+'_'+manual.length,text:v,time:'',durationMin:25,category:'manual',reason:'Ditambahkan langsung oleh pengguna.'});inp.value='';renderManual();};$('stepbadge').textContent='Rekomendasi';$('progress').style.width='100%';$('title').textContent='Pilih tugas yang cocok';$('intro').textContent='Tugas yang kamu terima akan menjadi tugas aktif di Fukoria. Kamu tetap memegang kendali.';$('back').disabled=false;$('next').textContent='Simpan & buka Dashboard';step=7;}
-function renderManual(){var el=$('manualList');el.innerHTML=manual.map(function(x,i){return '<div class="proposal flex items-center justify-between gap-3"><span>'+esc(x.text)+'</span><button class="btn" data-remove-manual="'+i+'">Hapus</button></div>';}).join('');el.querySelectorAll('[data-remove-manual]').forEach(function(b){b.onclick=function(){manual.splice(+b.dataset.removeManual,1);renderManual();};});}
-function render(){if(step===7)return;var fs=stageFields();renderFields(fs);if(step===1){var level=$('f_level');if(level)level.addEventListener('change',function(){capture();render();});}$('title').textContent=stages[step];$('stepbadge').textContent='Tahap '+(step+1)+'/7';$('intro').textContent=step===0?'Informasi dasar membantu Fukoria menyesuaikan konteks pengguna.': 'Jawab yang relevan. Pertanyaan lanjutan akan menyesuaikan jawabanmu.';$('progress').style.width=((step+1)/7*100)+'%';$('back').disabled=step===0;$('next').textContent=step===6?'Buat rekomendasi tugas':'Lanjutkan';}
-$('back').onclick=function(){if(step===7){step=6;render();return;}if(step>0){capture();step--;render();}};
-$('next').onclick=function(){if(step===7){var selected=proposals.filter(function(x){return accepted[x.id]!==false;}).concat(manual);var rem={enabled:$('remindersEnabled').checked,rules:selected.filter(function(x){return x.time;}).map(function(x){return {taskText:x.text,time:x.time,enabled:true};}),quietHours:null};var profile=Object.assign({},p,{completedAt:Date.now(),schemaVersion:1});brain.commitProfile(profile,selected,rem);var auth=window.FukoriaAuth;if(auth&&auth.setOnboarded)auth.setOnboarded(true);location.href='01-workspace-utama-idle-state.html';return;}capture();if(!validate())return;if(step===6){showProposal();return;}step++;render();};
-render();
+var c=[
+q('routine.startTime','Biasanya pukul berapa kamu mulai beraktivitas?','time',[],false),
+q('routine.wakeTime','Pukul berapa kamu biasanya bangun tidur?','time',[],true),
+q('routine.sleepTime','Pukul berapa kamu biasanya tidur?','time',[],true),
+q('routine.busyTime','Kapan waktu paling sibuk dalam sehari?','radio',['Pagi','Siang','Sore','Malam','Tidak menentu'],false),
+q('routine.busyDays','Hari apa yang biasanya paling padat?','multi',['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'],true),
+q('routine.activities','Apa saja aktivitas rutin yang kamu lakukan?','multi',['Sekolah','Kuliah','Bekerja','Olahraga','Ibadah','Organisasi','Urusan keluarga','Lainnya'],true),
+q('routine.freeTime','Kapan biasanya kamu memiliki waktu luang?','radio',[['morning','Pagi'],['afternoon','Sore'],['evening','Malam'],['flexible','Berubah-ubah']],false),
+q('routine.screenTime','Berapa lama rata-rata kamu menggunakan perangkat digital setiap hari?','radio',['Kurang dari 2 jam','2–4 jam','4–6 jam','6–8 jam','Lebih dari 8 jam'],true),
+q('routine.screenLimitHours','Berapa batas aman waktu layar untuk belajar atau bekerja per hari?','range',[],true,'Batas awal yang disarankan: 8 jam. Kamu bisa mengubahnya kapan saja.'),
+q('routine.productiveTime','Kapan waktu yang biasanya paling produktif untukmu?','radio',[['morning','Pagi'],['afternoon','Siang'],['evening','Malam']],true),
+q('routine.digitalUse','Apa kegiatan digital yang paling sering kamu lakukan?','multi',['Belajar','Bekerja','Hiburan','Media sosial','Bermain game','Lainnya'],true)
+];
+var d=[
+q('goals','Apa alasan utama kamu menggunakan Fukoria?','multi',[['time','Mengatur waktu'],['focus','Fokus belajar / meningkatkan fokus'],['eye_rest','Mengurangi lelah mata'],['burnout_prevention','Mencegah burnout'],['regular_sleep','Tidur lebih teratur'],['tasks','Mengelola tugas'],['habits','Membangun kebiasaan'],['balance','Menjaga keseimbangan aktivitas'],['productivity','Meningkatkan produktivitas']],false),
+q('routine.improve','Hal apa yang paling ingin kamu tingkatkan saat ini?','text',[],true),
+q('routine.shortGoal','Apa target terpenting yang ingin kamu capai dalam waktu dekat?','text',[],true),
+q('routine.longGoal','Apa tujuan jangka panjang yang sedang kamu perjuangkan?','text',[],true),
+q('challenges','Apa kesulitan terbesar kamu dalam mengatur waktu?','multi',[['procrastination','Sering menunda'],['schedule','Jadwal berantakan'],['overload','Terlalu banyak aktivitas'],['priority','Sulit menentukan prioritas']],true),
+q('personality.consistencyBarrier','Apa kesulitan terbesar dalam menjaga konsistensi?','text',[],true),
+q('routine.priorities','Apa tiga prioritas terpenting dalam kehidupanmu saat ini?','textarea',[],true),
+q('routine.obstacle','Apa yang paling sering menghambat kamu menyelesaikan sesuatu?','text',[],true)
+];
+var e=[
+q('personality.planningStyle','Kamu lebih suka merencanakan sesuatu atau menjalankannya secara spontan?','scale',['Sangat terencana','Terencana','Seimbang','Spontan','Sangat spontan'],false),
+q('personality.socialStyle','Kamu lebih nyaman bekerja sendiri atau bersama orang lain?','scale',['Sendiri','Cenderung sendiri','Keduanya','Cenderung bersama','Bersama orang lain'],false),
+q('personality.decisionStyle','Ketika mengambil keputusan, bagaimana biasanya kamu melakukannya?','radio',['Cepat','Mempertimbangkan beberapa pilihan','Membutuhkan waktu lama'],false),
+q('personality.challengeStyle','Kamu lebih menyukai tantangan baru atau situasi yang stabil?','scale',['Sangat stabil','Cenderung stabil','Seimbang','Cenderung tantangan','Tantangan baru'],false),
+q('personality.hardTask','Ketika menghadapi tugas sulit, apa yang biasanya kamu lakukan?','radio',['Langsung mencoba','Mencari panduan','Membaginya menjadi bagian kecil','Menunda','Meminta bantuan'],false),
+q('personality.pressure','Bagaimana biasanya kamu merespons tekanan atau tenggat waktu?','radio',['Menjadi lebih fokus','Mudah terdistraksi','Membutuhkan jeda','Mencari bantuan','Berbeda-beda'],false),
+q('personality.motivation','Motivasi seperti apa yang paling membuatmu bersemangat?','multi',['Target','Penghargaan','Dukungan orang lain','Kompetisi','Progres pribadi'],true),
+q('personality.changeComfort','Seberapa nyaman kamu menghadapi perubahan mendadak?','scale',['1 · Sangat tidak nyaman','2 · Kurang nyaman','3 · Biasa saja','4 · Nyaman','5 · Sangat nyaman'],false)
+];
+var f=[
+q('learning.learningStyle','Bagaimana cara paling nyaman bagimu untuk memahami sesuatu?','multi',['Melihat gambar atau diagram','Membaca','Mendengarkan','Praktik langsung'],false),
+q('learning.focusPreference','Kamu lebih nyaman fokus dalam sesi pendek atau panjang?','radio',[['short','10–15 menit'],['medium','20–30 menit'],['long','45–60 menit'],['flexible','Fleksibel']],false),
+q('learning.taskMode','Kamu lebih suka mengerjakan satu tugas sampai selesai atau beberapa tugas bergantian?','radio',['Satu tugas sampai selesai','Beberapa tugas bergantian'],false),
+q('learning.instructionStyle','Instruksi seperti apa yang paling mudah kamu ikuti?','radio',['Singkat dan langsung','Terperinci dan bertahap'],false),
+q('learning.targetStyle','Kamu lebih nyaman dengan target kecil yang bertahap atau target besar?','radio',['Kecil dan bertahap','Target besar','Gabungan'],false),
+q('learning.reminderNeed','Apakah kamu membutuhkan pengingat untuk menyelesaikan aktivitas?','radio',['Sering','Sesekali','Hanya untuk hal penting','Tidak membutuhkan'],false)
+];
+var g=[
+q('restPreference','Jenis istirahat apa yang paling kamu sukai?','multi',[['sleep','Tidur/pejamkan mata'],['walk','Berjalan ringan'],['music','Mendengarkan musik'],['read','Membaca'],['social','Berbincang'],['quiet','Suasana tenang'],['stretch','Peregangan']],false),
+q('routine.relaxActivity','Aktivitas apa yang membuatmu rileks?','text',[],true),
+q('routine.restDuration','Berapa lama durasi istirahat yang nyaman bagimu?','radio',['5 menit','10 menit','15 menit','20 menit','30 menit','Fleksibel'],false),
+q('routine.restSound','Suasana seperti apa yang kamu sukai saat istirahat?','multi',['Musik tenang','Musik energik','Suara alam','Hening'],true),
+q('routine.reminderStyle','Kapan kamu ingin diingatkan untuk beristirahat?','radio',['Terjadwal','Setelah sesi fokus','Sesuai kebutuhan','Tidak perlu'],false),
+q('routine.refocus','Apa yang membantumu kembali fokus setelah istirahat?','multi',['Bergerak ringan','Minum air','Musik','Suasana tenang','Merapikan gangguan','Lainnya'],true)
+];
+return [a,b,c,d,e,f,g];
+}
+function timezoneOptions(){var detected='Asia/Jakarta';try{detected=Intl.DateTimeFormat().resolvedOptions().timeZone||detected;}catch(e){}return [[detected,'Terdeteksi: '+detected],['Asia/Jakarta','WIB — Asia/Jakarta'],['Asia/Makassar','WITA — Asia/Makassar'],['Asia/Jayapura','WIT — Asia/Jayapura'],['other','Zona waktu lainnya']];}
+function allQuestions(){var arr=getQuestions();if(p.identity.age)arr[0]=arr[0].filter(function(x){return x.path!=='identity.birthDate';});arr[0]=arr[0].filter(function(x){return !(x.path==='identity.birthDate'&&p.identity.age);});arr[0]=arr[0].map(function(x){if(x.path==='identity.timezone'&&!x.opts.length)x.opts=timezoneOptions();return x;});return arr;}
+function currentQ(){return queue[question];}
+function optionGroup(title,path,options,selected,callback){
+ return '<section class="branch-block"><h3 class="branch-title">'+esc(title)+'</h3><div class="branch-options">'+options.map(function(o){var v=Array.isArray(o)?o[0]:o,t=Array.isArray(o)?o[1]:o;return '<button type="button" class="branch-choice '+(selected===v?'active':'')+'" data-branch="'+esc(path)+'" data-value="'+esc(v)+'">'+esc(t)+'</button>';}).join('')+'</div></section>';
+}
+function branchInput(title,path,value,optional,wide,placeholder,inputType){
+ inputType=inputType||'text';
+ title=String(title||'').replace(/\s*·\s*opsional\s*$/i,'');
+ return '<div class="field '+(value?'filled ':'')+(wide?'wide':'')+'"><label for="br_'+esc(path.replace(/\./g,'_'))+'">'+esc(title)+(optional?' · opsional':'')+'</label><input id="br_'+esc(path.replace(/\./g,'_'))+'" data-branch-input="'+esc(path)+'" type="'+inputType+'" value="'+esc(value)+'" '+(inputType==='number'?'min="1" max="120" step="1"':'')+'></div>';
+}
+function renderIdentity(){
+ var tz=timezoneOptions(),countryOpts=['Indonesia','Malaysia','Singapura','Brunei Darussalam','Lainnya'];
+ var html='<div class="question-kicker">Tahap 1 · Informasi dasar</div><h2 class="question-title">Kenali dirimu terlebih dahulu</h2><p class="question-help">Isi informasi dasar dalam satu halaman. Bagian bertanda opsional boleh dilewati.</p><div class="identity-grid">';
+ html+=branchInput('Nama panggilan','identity.nickname',p.identity.nickname||'',false,true,'');
+ html+=branchInput('Usia','identity.age',p.identity.age||'',true,false,'','number');
+ html+='<div class="wide"><div class="question-help" style="margin:0 0 7px">Tanggal lahir · opsional</div>'+renderDate(p.identity.birthDate||'')+'</div>';
+ html+='<div class="field select-field"><label for="identity_country">Negara · opsional</label><select id="identity_country"><option value="">Pilih negara</option>'+countryOpts.map(function(x){return '<option '+(p.identity.country===x?'selected':'')+'>'+x+'</option>';}).join('')+'</select></div>';
+ html+=branchInput('Provinsi/wilayah','identity.province',p.identity.province||'',true,false,'');
+ html+=branchInput('Kota/kabupaten','identity.city',p.identity.city||'',true,false,'');
+ html+='<div class="field select-field"><label for="identity_language">Bahasa utama</label><select id="identity_language"><option value="">Pilih bahasa</option>'+['Bahasa Indonesia','English','Lainnya'].map(function(x){return '<option '+(p.identity.language===x?'selected':'')+'>'+x+'</option>';}).join('')+'</select></div>';
+ html+='<div class="field select-field"><label for="identity_timezone">Zona waktu · otomatis terdeteksi</label><select id="identity_timezone">'+tz.map(function(o){return '<option value="'+esc(o[0])+'" '+((p.identity.timezone||tz[0][0])===o[0]?'selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select></div>';
+ html+='</div>';
+ $('content').innerHTML=html;
+ $('identity_country').onchange=function(){setPath('identity.country',this.value);saveDraft();};
+ $('identity_language').onchange=function(){setPath('identity.language',this.value);saveDraft();};
+ $('identity_timezone').onchange=function(){setPath('identity.timezone',this.value);saveDraft();};
+ $('content').querySelectorAll('[data-branch-input]').forEach(function(el){el.oninput=function(){setPath(el.dataset.branchInput,el.value);el.parentElement.classList.toggle('filled',!!el.value);saveDraft();};});
+ wireCalendar();
+}
+function renderActivity(){
+ var role=p.activityStatus||'',html='<div class="question-kicker">Tahap 2 · Pilihan aktivitas bertingkat</div><h2 class="question-title">Apa aktivitas utamamu saat ini?</h2><p class="question-help">Pilih kategori. Pertanyaan lanjutan akan muncul di bawahnya, tanpa pindah halaman.</p>';
+ var roles=[['school','Pelajar'],['college','Mahasiswa'],['employee','Pekerja'],['freelance','Freelancer'],['business','Wirausaha'],['jobseeker','Sedang mencari pekerjaan'],['unemployed','Tidak bekerja saat ini'],['other','Lainnya']];
+ html+=optionGroup('Pilih aktivitas utama','activityStatus',roles,role);
+ if(role==='school'){
+  var level=p.education.level||'';html+=optionGroup('Kamu menempuh jenjang apa?','education.level',['SD','SMP','SMA','SMK','Paket A','Paket B','Paket C','Lainnya'],level);
+  if(level){var grades=level==='SD'||level==='Paket A'?['1','2','3','4','5','6']:level==='SMP'||level==='Paket B'?['7','8','9']:(level==='SMA'||level==='SMK'||level==='Paket C')?['10','11','12']:[];if(grades.length)html+=optionGroup('Kamu sekarang kelas berapa?','education.grade',grades,p.education.grade||'');else html+='<section class="branch-block"><div class="branch-fields">'+branchInput('Jelaskan tingkat/kelas pendidikanmu','education.grade',p.education.grade||'',false,true,'Contoh: kelas persiapan atau tingkat lainnya')+'</div></section>';}
+  if(level==='SMA')html+=optionGroup('Peminatanmu apa?','education.track',[['ipa','IPA'],['ips','IPS'],['other','Lainnya / belum memilih']],p.education.track||'');
+  if(level==='SMK')html+='<section class="branch-block"><h3 class="branch-title">Program keahlian SMK</h3><div class="branch-fields">'+branchInput('Apa jurusan atau program keahlianmu?','education.major',p.education.major||'',true,true,'Contoh: Teknik Komputer dan Jaringan')+'</div></section>';
+  if(level)html+=optionGroup('Pola jadwal sekolah','education.studySchedule',['Masuk pagi','Masuk siang','Bergantian','Tidak tetap'],p.education.studySchedule||'');
+  if(level && level!=='Lainnya')html+='<section class="branch-block"><h3 class="branch-title">Kegiatan tambahan · opsional</h3><div class="branch-options">'+[['organization','Organisasi'],['extracurricular','Ekstrakurikuler'],['course','Kursus/les'],['none','Tidak ada']].map(function(o){var active=(p.education.activities||[]).indexOf(o[0])>=0;return '<button type="button" class="branch-choice '+(active?'active':'')+'" data-multi="education.activities" data-value="'+o[0]+'">'+o[1]+'</button>';}).join('')+'</div></section>';
+ }else if(role==='college'){
+  html+=optionGroup('Jenjang pendidikan','education.level',['D1','D2','D3','D4','S1','S2','S3'],p.education.level||'');
+  if(p.education.level)html+='<section class="branch-block"><h3 class="branch-title">Informasi perkuliahan</h3><div class="branch-fields">'+branchInput('Program studi atau jurusan','education.major',p.education.major||'',false,false,'Contoh: Teknik Informatika')+branchInput('Universitas/perguruan tinggi','education.institution',p.education.institution||'',true,false,'Nama kampus')+branchInput('Semester saat ini','education.semester',p.education.semester||'',false,false,'Contoh: 3','number')+'</div></section>';
+ }else if(role==='freelance'){
+  var fields=['Desain grafis','Penulisan dan penerjemahan','Pemrograman dan teknologi','Video/fotografi','Pemasaran digital','Administrasi/virtual assistant','Konsultasi','Pendidikan/tutor','Audio dan musik','Kerajinan/produk kreatif','Lainnya'];
+  html+=optionGroup('Bidang freelance yang kamu tekuni','work.field',fields,p.work.field||'');
+  if(p.work.field)html+='<section class="branch-block"><h3 class="branch-title">Detail pekerjaan freelance</h3><div class="branch-fields">'+branchInput('Proyek atau layanan yang biasa dikerjakan','work.projects',p.work.projects||'',true,true,'Contoh: membuat website, desain logo, menulis artikel')+'</div>'+optionGroup('Pola klien','work.clients',['Klien tetap','Berbeda-beda','Campuran'],p.work.clients||'')+optionGroup('Cara mengatur proyek','work.planning',['Kalender/jadwal','Daftar prioritas','Mengikuti tenggat','Spontan'],p.work.planning||'')+optionGroup('Jumlah proyek bersamaan','work.parallel',['1','2–3','4–5','Lebih dari 5','Berubah-ubah'],p.work.parallel||'')+'</section>';
+ }else if(role==='employee'){
+  var jobs=['Administrasi/perkantoran','Pendidikan/guru/dosen','Kesehatan/dokter/perawat','Teknik/engineering','Teknologi informasi','Keuangan/akuntansi','Penjualan/marketing','Pelayanan pelanggan','Manufaktur/produksi','Transportasi/logistik','Keamanan/tentara/polisi','Pemerintahan/ASN','Hukum','Konstruksi','Perhotelan/kuliner','Media/kreatif','Pertanian/perikanan','Lainnya'];
+  html+=optionGroup('Bidang atau profesi pekerjaan','work.field',jobs,p.work.field||'');
+  if(p.work.field)html+='<section class="branch-block"><h3 class="branch-title">Detail pekerjaan</h3><div class="branch-fields">'+branchInput('Jabatan atau posisi','work.position',p.work.position||'',true,false,'Contoh: Dokter umum, guru matematika, staf IT')+'</div>'+optionGroup('Sistem kerjamu','work.system',['Kantor','Remote','Hybrid','Lapangan','Shift'],p.work.system||'')+optionGroup('Pola jadwal kerja','work.schedule',['Tetap','Fleksibel','Shift','Tidak menentu'],p.work.schedule||'')+optionGroup('Lama pengalaman kerja','work.experience',['Kurang dari 1 tahun','1–3 tahun','4–6 tahun','Lebih dari 6 tahun'],p.work.experience||'')+'</section>';
+ }else if(role==='business'){
+  var biz=['Kuliner/makanan dan minuman','Perdagangan/retail','Jasa profesional','Teknologi/digital','Pendidikan/kursus','Kesehatan/kecantikan','Fashion/kerajinan','Pertanian/peternakan','Transportasi/logistik','Konstruksi/properti','Lainnya'];
+  html+=optionGroup('Bidang usaha','work.field',biz,p.work.field||'');
+  if(p.work.field)html+='<section class="branch-block"><h3 class="branch-title">Detail usahamu</h3><div class="branch-fields">'+branchInput('Jenis atau nama usaha','work.type',p.work.type||'',true,false,'Contoh: toko pakaian, kedai kopi')+'</div>'+optionGroup('Kamu menjalankan usaha','work.team',['Sendiri','Bersama tim'],p.work.team||'')+optionGroup('Jam operasional utama','work.hours',['Pagi','Siang','Sore','Malam','Fleksibel','Tidak menentu'],p.work.hours||'')+'</section>';
+ }else if(role==='jobseeker'){
+  var targets=['Administrasi/perkantoran','Pendidikan','Kesehatan','Teknik/engineering','Teknologi informasi','Keuangan/akuntansi','Penjualan/marketing','Pelayanan pelanggan','Manufaktur/produksi','Transportasi/logistik','Keamanan','Pemerintahan/ASN','Hukum','Konstruksi','Perhotelan/kuliner','Media/kreatif','Pertanian/perikanan','Apa saja yang sesuai','Lainnya'];
+  html+=optionGroup('Bidang pekerjaan yang sedang kamu cari','work.targetField',targets,p.work.targetField||'');
+  if(p.work.targetField)html+='<section class="branch-block"><h3 class="branch-title">Pekerjaan yang diharapkan</h3><div class="branch-fields">'+branchInput('Posisi yang ingin dilamar','work.targetPosition',p.work.targetPosition||'',true,false,'Contoh: staf administrasi')+'</div>'+optionGroup('Jenis pekerjaan','work.targetType',['Penuh waktu','Paruh waktu','Kontrak','Magang','Freelance','Apa saja'],p.work.targetType||'')+'</section>';
+ }else if(role==='unemployed'||role==='other'){
+  html+='<section class="branch-block"><h3 class="branch-title">Ceritakan aktivitasmu</h3><div class="branch-fields">'+branchInput(role==='unemployed'?'Apa yang sedang menjadi fokus kegiatanmu?':'Aktivitas utama kamu','work.otherActivity',p.work.otherActivity||'',true,true,'Boleh dikosongkan')+'</div></section>';
+ }
+ $('content').innerHTML=html;
+ $('content').querySelectorAll('[data-branch]').forEach(function(b){b.onclick=function(){var path=b.dataset.branch,old=getPath(path),val=b.dataset.value;setPath(path,val);if(path==='activityStatus'){p.education={};p.work={};}if(path==='education.level'){p.education.grade='';p.education.track='';p.education.major='';p.education.activities=[];p.education.semester='';p.education.institution='';}if(path==='work.field'){p.work.position='';p.work.projects='';p.work.skills='';p.work.targetPosition='';p.work.targetType='';p.work.jobType='';}saveDraft();renderActivity();};});
+ $('content').querySelectorAll('[data-multi]').forEach(function(b){b.onclick=function(){var path=b.dataset.multi,arr=getPath(path);arr=Array.isArray(arr)?arr.slice():[];var v=b.dataset.value;if(v==='none')arr=['none'];else{arr=arr.filter(function(x){return x!=='none';});var i=arr.indexOf(v);if(i>=0)arr.splice(i,1);else arr.push(v);}setPath(path,arr);saveDraft();renderActivity();};});
+ $('content').querySelectorAll('[data-branch-input]').forEach(function(el){el.oninput=function(){setPath(el.dataset.branchInput,el.value);el.parentElement.classList.toggle('filled',!!el.value);saveDraft();};});
+}
+function renderTimePicker(path,value){
+ var hasSaved=/^\d{2}:\d{2}$/.test(String(value||''));
+ var parts=hasSaved?String(value).split(':'):['00','00'];
+ var h=Number(parts[0]),m=Number(parts[1]);
+ if(!Number.isInteger(h)||h<0||h>23)h=0;
+ if(!Number.isInteger(m)||m<0||m>59)m=0;
+ var shown=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+ return '<div class="time-picker-wrap" data-time-path="'+path+'"><button type="button" id="timeTrigger" class="time-trigger"><span>Atur waktu</span><strong id="timeSummary">'+shown+'</strong><span>◷</span></button><div class="time-picker" id="timePicker" hidden><div class="time-columns"><div><div class="time-column-title">Jam · 24–00</div><div class="time-scroll" id="hourScroll" aria-label="Pilih jam">'+Array.from({length:25},function(_,i){var n=24-i;return '<button type="button" class="time-number '+(hasSaved&&n===h?'active':'')+'" data-time-choice="h" data-value="'+n+'">'+String(n).padStart(2,'0')+'</button>';}).join('')+'</div></div><div><div class="time-column-title">Menit · 60–00</div><div class="time-scroll" id="minuteScroll" aria-label="Pilih menit">'+Array.from({length:61},function(_,i){var n=60-i;return '<button type="button" class="time-number '+(hasSaved&&n===m?'active':'')+'" data-time-choice="m" data-value="'+n+'">'+String(n).padStart(2,'0')+'</button>';}).join('')+'</div></div></div><button type="button" class="time-done" id="timeDone">Selesai</button></div></div><p class="time-help">Pilih jam dan menit. Format 24 jam.</p>';
+}
+
+function wireTimePicker(){
+ var trigger=$('timeTrigger'),pop=$('timePicker');
+ if(!trigger||!pop)return;
+
+ var wrap=trigger.parentElement;
+ var path=wrap.dataset.timePath||'routine.startTime';
+ var saved=String(getPath(path)||'');
+ var hasSaved=/^\d{2}:\d{2}$/.test(saved);
+ var parts=hasSaved?saved.split(':'):['00','00'];
+ var h=Number(parts[0]),m=Number(parts[1]);
+ var hourChosen=hasSaved,minuteChosen=hasSaved;
+
+ function paint(){
+  pop.querySelectorAll('[data-time-choice]').forEach(function(b){
+   var type=b.dataset.timeChoice;
+   var chosen=type==='h'?hourChosen:minuteChosen;
+   var selected=Number(b.dataset.value)===(type==='h'?h:m);
+   b.classList.toggle('active',chosen&&selected);
+  });
+ }
+
+ function centerSelected(){
+  [['hourScroll','h',hourChosen],['minuteScroll','m',minuteChosen]].forEach(function(item){
+   if(!item[2])return;
+   var scroller=$(item[0]);
+   var selected=pop.querySelector('[data-time-choice="'+item[1]+'"].active');
+   if(scroller&&selected){
+    scroller.scrollTop=selected.offsetTop-(scroller.clientHeight-selected.offsetHeight)/2;
+   }
+  });
+ }
+
+ trigger.onclick=function(){
+  pop.hidden=!pop.hidden;
+  if(!pop.hidden){
+   paint();
+   if(hasSaved)setTimeout(centerSelected,20);
+  }
+ };
+
+ pop.querySelectorAll('[data-time-choice]').forEach(function(b){
+  b.onclick=function(){
+   if(b.dataset.timeChoice==='h'){
+    h=Number(b.dataset.value);
+    hourChosen=true;
+   }else{
+    m=Number(b.dataset.value);
+    minuteChosen=true;
+   }
+   paint();
+  };
+ });
+
+ $('timeDone').onclick=function(){
+  if(!hourChosen||!minuteChosen){$('error').textContent='Pilih jam dan menit terlebih dahulu.';return;}
+  h=h===24?0:h; m=m===60?0:m;
+  var val=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+  setPath(path,val);
+  $('timeSummary').textContent=val;
+  hasSaved=true;
+  hourChosen=true;
+  minuteChosen=true;
+  saveDraft();
+  pop.hidden=true;
+ };
+}
+function render(){
+var stagesQ=allQuestions();queue=stagesQ[step]||[];if(question>=queue.length)question=Math.max(0,queue.length-1);
+var qx=currentQ(),content=$('content');
+$('title').textContent=stages[step];$('stepbadge').textContent=step<2?'Layar '+(step+1)+'/2':'Tahap '+(step+1)+'/7';$('progress').style.width=(step===0?14.2857:step===1?28.5714:((step+(queue.length?question/queue.length:0))/7*100))+'%';
+$('intro').textContent=step===0?'Informasi dasar diisi dalam satu halaman. Pertanyaan opsional boleh dilewati.':step===1?'Pilih aktivitas dan lanjutkan pilihan turunannya di halaman yang sama.':'Pertanyaan berikutnya menyesuaikan jawaban yang kamu pilih.';
+$('back').disabled=step===0;$('next').textContent=step===6&&question===queue.length-1?'Lihat rekomendasi tugas':'Lanjutkan';$('error').textContent='';
+if(step===0){renderIdentity();return;}if(step===1){renderActivity();return;}
+if(!qx){content.innerHTML='<p>Bagian ini selesai.</p>';return;}
+var value=getPath(qx.path);
+var numberingTotal=0,questionNumber=question+1;
+for(var ni=2;ni<stagesQ.length;ni++){
+ numberingTotal+=(stagesQ[ni]||[]).length;
+ if(ni<step)questionNumber+=(stagesQ[ni]||[]).length;
+}
+var heading='<div class="question-kicker">Pertanyaan '+questionNumber+' dari '+numberingTotal+'</div><h2 class="question-title">'+esc(qx.label)+'</h2><p class="question-help">'+esc(qx.help||(qx.optional?'Pertanyaan ini opsional. Kamu bisa melewatinya.':'Pilih atau isi jawaban yang paling sesuai.'))+'</p>';
+var control='';
+if(qx.type==='date'){control=renderDate(value);}
+else if(qx.type==='range'){var rv=value===''?8:Number(value);if(value==='')setPath(qx.path,8);control='<div class="field filled"><label for="answer">Batas waktu layar harian</label><input id="answer" type="range" min="4" max="12" step="1" value="'+rv+'"><div style="display:flex;justify-content:space-between;color:#9caecc;font-size:12px;margin-top:8px"><span>4 jam</span><strong id="rangeValue" style="color:#c6d2ff;font-size:18px">'+rv+' jam</strong><span>12 jam</span></div></div>'; }
+else if(qx.type==='time'){control=renderTimePicker(qx.path,value);}
+else if(qx.type==='radio'||qx.type==='multi'||qx.type==='scale'){
+var vals=qx.type==='multi'?(Array.isArray(value)?value:[]):[value];
+control='<div class="options">'+qx.opts.map(function(o,i){var v=Array.isArray(o)?o[0]:o,t=Array.isArray(o)?o[1]:o,selected=vals.indexOf(v)>=0;return '<label class="option '+(selected?'selected':'')+'"><input type="'+(qx.type==='multi'?'checkbox':'radio')+'" name="answer" value="'+esc(v)+'" '+(selected?'checked':'')+'><span>'+esc(t)+'</span><b class="tick">✓</b></label>';}).join('')+'</div>';
+}else if(qx.type==='select'){
+control='<div class="field select-field filled"><label for="answer">Pilih jawaban</label><select id="answer"><option value="">Pilih…</option>'+qx.opts.map(function(o){var v=Array.isArray(o)?o[0]:o,t=Array.isArray(o)?o[1]:o;return '<option value="'+esc(v)+'" '+(value===v?'selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select></div>';
+}else{
+var inputType=qx.type==='number'?'number':qx.type==='time'?'time':'text',tag=qx.type==='textarea'?'textarea':'input',attrs=qx.type==='textarea'?' rows="4"':' type="'+inputType+'"';
+control='<div class="field '+(value!==''?'filled':'')+'"><label for="answer">'+esc(qx.label)+(qx.optional?' · opsional':'')+'</label><'+tag+' id="answer"'+attrs+' value="'+(tag==='input'?esc(value):'')+'" '+(qx.type==='number'?'min="1" max="120"':'')+'>'+(tag==='textarea'?esc(value)+'</textarea>':'')+'</div>';
+}
+content.innerHTML=heading+control;
+content.querySelectorAll('.option input').forEach(function(el){el.addEventListener('change',function(){if(qx.type==='multi'){var vals=[].map.call(content.querySelectorAll('input:checked'),function(x){return x.value;});setPath(qx.path,vals);}else setPath(qx.path,el.value);content.querySelectorAll('.option').forEach(function(n){n.classList.toggle('selected',!!n.querySelector('input').checked);});saveDraft();});});
+var input=$('answer');if(input){input.addEventListener('input',function(){content.querySelector('.field').classList.toggle('filled',!!input.value);setPath(qx.path,input.type==='range'?Number(input.value):input.value);var out=$('rangeValue');if(out)out.textContent=input.value+' jam';saveDraft();});input.addEventListener('change',function(){setPath(qx.path,input.value);saveDraft();});}
+if(qx.type==='date')wireCalendar();if(qx.type==='time')wireTimePicker();
+}
+function renderDate(value){var label=value?new Date(value+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'Pilih tanggal lahir';return '<div class="calendar-wrap"><button type="button" id="dateTrigger" class="calendar-trigger"><strong>'+esc(label)+'</strong><span>▦</span></button><div id="calendar" class="calendar-pop" hidden></div></div>';}
+function drawCalendar(){
+var el=$('calendar');if(!el)return;var y=calendarDate.getFullYear(),m=calendarDate.getMonth(),first=new Date(y,m,1),start=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),prevDays=new Date(y,m,0).getDate(),chosen=getPath('identity.birthDate'),today=new Date();
+var cells='';for(var i=0;i<42;i++){var n=i-start+1,day,dt,muted=false;if(n<1){day=prevDays+n;dt=new Date(y,m-1,day);muted=true;}else if(n>days){day=n-days;dt=new Date(y,m+1,day);muted=true;}else{day=n;dt=new Date(y,m,day);}var iso=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');cells+='<button type="button" class="cal-day '+(muted?'muted ':'')+(dt.toDateString()===today.toDateString()?'today ':'')+(iso===chosen?'chosen':'')+'" data-date="'+iso+'">'+day+'</button>';}
+el.innerHTML='<div class="cal-head"><button type="button" class="cal-nav" id="calPrev" aria-label="Bulan sebelumnya">‹</button><strong class="cal-month">'+monthNames[m]+' '+y+'</strong><button type="button" class="cal-nav" id="calNext" aria-label="Bulan berikutnya">›</button></div><div class="cal-week">'+['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(function(x){return '<span>'+x+'</span>';}).join('')+'</div><div class="cal-days">'+cells+'</div><div class="cal-bottom"><button type="button" class="cal-link" id="calClear">Hapus tanggal</button><button type="button" class="cal-link" id="calToday">Hari ini</button></div>';
+$('calPrev').onclick=function(){calendarDate.setMonth(calendarDate.getMonth()-1);drawCalendar();};$('calNext').onclick=function(){calendarDate.setMonth(calendarDate.getMonth()+1);drawCalendar();};
+el.querySelectorAll('[data-date]').forEach(function(b){var future=b.dataset.date>today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');b.disabled=!!future;b.setAttribute('aria-disabled',future?'true':'false');b.onclick=function(){if(b.disabled)return;setPath('identity.birthDate',b.dataset.date);calendarOpen=false;render();saveDraft();};});
+$('calClear').onclick=function(){setPath('identity.birthDate','');calendarOpen=false;render();saveDraft();};
+$('calToday').onclick=function(){calendarDate=new Date();drawCalendar();};
+}
+function wireCalendar(){var trigger=$('dateTrigger'),pop=$('calendar');trigger.onclick=function(){calendarOpen=!calendarOpen;pop.hidden=!calendarOpen;if(calendarOpen){var v=getPath('identity.birthDate');calendarDate=v?new Date(v+'T00:00:00'):new Date();drawCalendar();}};}
+function saveDraft(){try{if(window.FukoriaData)FukoriaData.save('onboarding_draft',p);else localStorage.setItem('fk_onboarding_draft',JSON.stringify(p));}catch(e){}}
+function restoreDraft(){try{var old=window.FukoriaData?FukoriaData.load('onboarding_draft',null):JSON.parse(localStorage.getItem('fk_onboarding_draft')||'null');if(old&&typeof old==='object')p=old;}catch(e){}}
+function requiredMissing(qx){var v=getPath(qx.path);if(qx.optional)return false;if(Array.isArray(v))return !v.length;return v===undefined||v===null||String(v).trim()==='';}
+function next(){
+if(step===0){
+var age=String(p.identity.age||'').trim();if(age&&(!/^\d{1,3}$/.test(age)||Number(age)<1||Number(age)>120)){$('error').textContent='Usia harus berupa angka antara 1 sampai 120 tahun.';return;}if(p.identity.birthDate&&p.identity.birthDate>new Date().toISOString().slice(0,10)){$('error').textContent='Tanggal lahir tidak boleh berada di masa depan.';return;}if(!String(p.identity.nickname||'').trim()){ $('error').textContent='Nama panggilan perlu diisi terlebih dahulu.';return;}if(!p.identity.language){$('error').textContent='Pilih bahasa yang paling nyaman kamu gunakan.';return;}if(!p.identity.timezone){var tz=timezoneOptions();p.identity.timezone=tz[0][0];}saveDraft();step=1;question=0;render();return;}
+if(step===1){if(p.activityStatus==='school'&&p.education.level==='Lainnya'&&!String(p.education.grade||'').trim()){$('error').textContent='Jelaskan tingkat pendidikanmu terlebih dahulu.';return;}if(!p.activityStatus){$('error').textContent='Pilih aktivitas utama kamu terlebih dahulu.';return;}if(p.activityStatus==='school'&&(!p.education.level||!p.education.grade)){ $('error').textContent='Pilih jenjang pendidikan dan kelasmu terlebih dahulu.';return;}if(p.activityStatus==='college'&&(!p.education.level||!String(p.education.major||'').trim()||!String(p.education.semester||'').trim()||Number(p.education.semester)<1||Number(p.education.semester)>14)){$('error').textContent='Pilih jenjang, isi program studi, dan masukkan semester antara 1 sampai 14.';return;}if(p.activityStatus==='freelance'&&!p.work.field){$('error').textContent='Pilih bidang freelance kamu.';return;}if(p.activityStatus==='employee'&&!p.work.field){$('error').textContent='Pilih bidang pekerjaan kamu.';return;}if(p.activityStatus==='business'&&!p.work.field){$('error').textContent='Pilih bidang usaha kamu.';return;}if(p.activityStatus==='jobseeker'&&!p.work.targetField){$('error').textContent='Pilih bidang pekerjaan yang sedang kamu cari.';return;}saveDraft();step=2;question=0;render();return;}
+var qx=currentQ();if(qx){var el=$('answer');if(el)setPath(qx.path,el.value);if(qx.type==='date'){}if(requiredMissing(qx)){ $('error').textContent='Bagian ini perlu dijawab sebelum melanjutkan.';return;}}
+saveDraft();if(!qx){$('error').textContent='Pertanyaan tidak ditemukan. Muat ulang halaman untuk melanjutkan.';return;}var refreshed=allQuestions()[step]||[],currentIndex=refreshed.findIndex(function(item){return item.path===qx.path;});if(currentIndex>=0&&currentIndex<refreshed.length-1){question=currentIndex+1;render();return;}
+if(step<6){step++;question=0;render();return;}showRecommendations();
+}
+function back(){if(step===0)return;if(step===1){step=0;question=0;render();return;}if(question>0){question--;render();return;}step--;question=0;render();}
+function showRecommendations(){
+var brain=window.FukoriaWebBrain;if(!brain){$('error').textContent='Mesin personalisasi belum termuat. Muat ulang halaman lalu coba lagi.';return;}
+proposals=brain.buildRecommendations(p);accepted={};proposals.forEach(function(x){accepted[x.id]=true;});
+$('title').textContent='Rekomendasi aktivitasmu';$('stepbadge').textContent='Siap ditinjau';$('progress').style.width='100%';$('intro').textContent='Ini masih berupa rekomendasi. Hanya tugas yang kamu terima yang akan disimpan sebagai tugas aktif.';
+var c=$('content');c.className='question-area';c.innerHTML='<div class="question-kicker">Disusun oleh Otak Web Fukoria</div><h2 class="question-title">Pilih yang cocok untukmu</h2><p class="question-help">Terima rekomendasi, tolak yang tidak sesuai, atau tambahkan tugas sendiri.</p>'+proposals.map(function(x){return '<article class="proposal" data-proposal="'+esc(x.id)+'"><div style="display:flex;justify-content:space-between;gap:12px"><strong>'+esc(x.text)+'</strong><span class="pill">'+Number(x.durationMin)+' menit</span></div><p class="question-help" style="margin:6px 0">'+esc(x.reason)+'</p><p class="question-help" style="margin:0">Perkiraan waktu: '+esc(x.time)+'</p><div class="proposal-actions"><button type="button" class="btn primary chosen" data-accept="'+esc(x.id)+'">✓ Terima</button><button type="button" class="btn" data-reject="'+esc(x.id)+'">Tolak</button></div></article>';}).join('')+'<div class="proposal"><strong>Tambahkan tugas sendiri</strong><div class="manual-row"><input id="manualTask" placeholder="Contoh: Membaca materi Biologi"><button id="addManual" class="btn" type="button">Tambah</button></div><div id="manualList"></div></div><label class="option" style="margin-top:12px"><input id="remindersEnabled" type="checkbox" checked><span>Simpan preferensi pengingat (notifikasi otomatis belum aktif)</span></label>';
+c.querySelectorAll('[data-accept]').forEach(function(b){b.onclick=function(){accepted[b.dataset.accept]=true;updateProposalButtons(b);};});
+c.querySelectorAll('[data-reject]').forEach(function(b){b.onclick=function(){accepted[b.dataset.reject]=false;updateProposalButtons(b);};});
+$('addManual').onclick=function(){var v=$('manualTask').value.trim();if(!v)return;manual.push({id:'manual_'+Date.now()+'_'+manual.length,text:v,time:'',durationMin:25,category:'manual',reason:'Ditambahkan oleh pengguna.'});$('manualTask').value='';renderManual();};
+$('back').disabled=false;$('next').textContent='Simpan & buka Dashboard';$('next').onclick=commit;
+}
+function updateProposalButtons(btn){var card=btn.closest('.proposal'),id=card.dataset.proposal,yes=accepted[id];card.querySelector('[data-accept]').classList.toggle('chosen',yes);card.querySelector('[data-reject]').classList.toggle('chosen',!yes);card.querySelector('[data-accept]').textContent=yes?'✓ Terima':'Terima';card.querySelector('[data-reject]').textContent=yes?'Tolak':'✓ Ditolak';}
+function renderManual(){var el=$('manualList');el.innerHTML=manual.map(function(x,i){return '<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #34415c"><span>'+esc(x.text)+'</span><button type="button" class="cal-link" data-remove="'+i+'">Hapus</button></div>';}).join('');el.querySelectorAll('[data-remove]').forEach(function(b){b.onclick=function(){manual.splice(Number(b.dataset.remove),1);renderManual();};});}
+async function commit(){
+var brain=window.FukoriaWebBrain,selected=proposals.filter(function(x){return accepted[x.id]!==false;}).concat(manual);
+if(!selected.length){$('error').textContent='Terima setidaknya satu rekomendasi atau tambahkan tugas sendiri sebelum membuka Dashboard.';return;}
+var rem={enabled:false,requested:$('remindersEnabled').checked,rules:selected.filter(function(x){return x.time;}).map(function(x){return {taskText:x.text,time:x.time,enabled:false};}),quietHours:null,availability:'preference-only'};
+var profile=Object.assign({},p,{completedAt:Date.now(),schemaVersion:2});
+try{
+var result=brain.commitProfile(profile,selected,rem);if(!result||!result.ok)throw new Error('Sebagian data belum berhasil disimpan ke penyimpanan lokal.');
+if(window.FukoriaData){FukoriaData.save('profile',profile);FukoriaData.save('limit',Number(p.routine.screenLimitHours||8));FukoriaData.save('goals',p.goals||[]);}else{localStorage.setItem('fk_profile',JSON.stringify(profile));localStorage.setItem('fk_limit',JSON.stringify(Number(p.routine.screenLimitHours||8)));localStorage.setItem('fk_goals',JSON.stringify(p.goals||[]));}
+  var draftSnapshot=null;
+  try{draftSnapshot=localStorage.getItem('fk_onboarding_draft');}catch(e){}
+  if(window.FukoriaData&&FukoriaData.uid){
+   if(!FukoriaData.synced)throw new Error('Akun terdeteksi, tetapi sinkronisasi cloud belum siap. Draft tetap dipertahankan. Periksa koneksi lalu coba lagi.');
+   if(typeof FukoriaData.flush==='function'){
+    var syncResults=await FukoriaData.flush();
+    if(Array.isArray(syncResults)&&syncResults.some(function(ok){return ok===false;}))throw new Error('Profil belum berhasil disinkronkan ke cloud. Draft tetap dipertahankan.');
+   }
+  }
+  if(window.FukoriaAuth&&FukoriaAuth.setOnboarded)FukoriaAuth.setOnboarded(true);
+  if(window.FukoriaData){
+   FukoriaData.save('onboarding_draft',null);
+   if(FukoriaData.uid&&FukoriaData.synced&&typeof FukoriaData.flush==='function'){
+    try{
+     var cleanupResults=await FukoriaData.flush();
+     if(Array.isArray(cleanupResults)&&cleanupResults.some(function(ok){return ok===false;}))throw new Error('Pembersihan draft cloud belum berhasil.');
+    }catch(cleanupError){
+     if(draftSnapshot!==null)try{localStorage.setItem('fk_onboarding_draft',draftSnapshot);}catch(e){}
+     throw new Error('Profil sudah disimpan, tetapi pembersihan draft cloud gagal. Draft lokal dipulihkan. '+cleanupError.message);
+    }
+   }
+  }else{
+   localStorage.removeItem('fk_onboarding_draft');
+  }
+  try{localStorage.removeItem('fk_onboarding_draft');}catch(e){}
+location.href='01-workspace-utama-idle-state.html';
+}catch(err){$('error').textContent='Profil belum berhasil disimpan: '+(err&&err.message?err.message:'coba lagi.');}
+}
+$('next').onclick=next;$('back').onclick=back;restoreDraft();render();
 })();
-</script></body></html>
+</script>
+<style id="fix-teks-dobel">
+  input::placeholder { color: transparent !important; }
+  select:not(.dipilih) { color: transparent !important; -webkit-text-fill-color: transparent !important; }
+  select option { color: #fff !important; -webkit-text-fill-color: #fff !important; background: #151d33; }
+</style>
+<script>
+  document.addEventListener('change', function (e) {
+    if (e.target.matches('select')) e.target.classList.add('dipilih');
+  });
+</script></body>
+</html>

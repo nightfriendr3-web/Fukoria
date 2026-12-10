@@ -1,0 +1,347 @@
+FUKORIA FOCUSED SOURCE CHECK
+
+===== halaman\20-quick-onboarding-3-langkah.html =====
+
+--- Baris 3-23 ---
+3: <head>
+4: <meta charset="utf-8">
+5: <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+6: <meta name="theme-color" content="#0D1321">
+7: <title>Kenali Kebutuhanmu — Fukoria</title>
+8: <link rel="manifest" href="../manifest.webmanifest">
+9: <script src="../aset/firebase-config.js?v=3"></script>
+10: <script src="../aset/auth.js?v=5"></script>
+11: <script defer src="../aset/firestore-sync.js?v=7"></script>
+12: <script defer src="../aset/web-brain.js?v=2"></script>
+13: <script defer src="../aset/fukoria.js?v=9"></script>
+14: <style>
+15: :root{color-scheme:dark;--bg:#0d1321;--panel:#151e31;--field:#0c1528;--line:#35445f;--muted:#aab7d1;--text:#f1f4ff;--accent:#7895ff;--purple:#a78bfa;--teal:#62d5c5}
+16: *{box-sizing:border-box}
+17: body{margin:0;min-height:100vh;padding:24px 16px 36px;background:radial-gradient(ellipse at 10% 8%,#26365d 0,transparent 38%),radial-gradient(ellipse at 92% 90%,#38284f 0,transparent 34%),var(--bg);color:var(--text);font:16px/1.55 Inter,system-ui,sans-serif}
+18: button,input,select,textarea{font:inherit}
+19: .shell{width:min(100%,790px);margin:0 auto}
+20: .panel{position:relative;overflow:visible;background:linear-gradient(145deg,#172239f5,#111a2df5);border:1px solid #ffffff20;border-radius:25px;padding:clamp(20px,4vw,38px);box-shadow:0 28px 90px #0007;backdrop-filter:blur(20px)}
+21: .panel:before{content:"";position:absolute;inset:0 auto auto 0;width:100%;height:2px;background:linear-gradient(90deg,transparent,var(--accent),var(--purple),transparent);opacity:.9}
+22: .eyebrow{font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:#a9bcff;font-weight:800}
+23: .topline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+
+--- Baris 420-441 ---
+420: var cells='';for(var i=0;i<42;i++){var n=i-start+1,day,dt,muted=false;if(n<1){day=prevDays+n;dt=new Date(y,m-1,day);muted=true;}else if(n>days){day=n-days;dt=new Date(y,m+1,day);muted=true;}else{day=n;dt=new Date(y,m,day);}var iso=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');cells+='<button type="button" class="cal-day '+(muted?'muted ':'')+(dt.toDateString()===today.toDateString()?'today ':'')+(iso===chosen?'chosen':'')+'" data-date="'+iso+'">'+day+'</button>';}
+421: el.innerHTML='<div class="cal-head"><button type="button" class="cal-nav" id="calPrev" aria-label="Bulan sebelumnya">‹</button><strong class="cal-month">'+monthNames[m]+' '+y+'</strong><button type="button" class="cal-nav" id="calNext" aria-label="Bulan berikutnya">›</button></div><div class="cal-week">'+['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(function(x){return '<span>'+x+'</span>';}).join('')+'</div><div class="cal-days">'+cells+'</div><div class="cal-bottom"><button type="button" class="cal-link" id="calClear">Hapus tanggal</button><button type="button" class="cal-link" id="calToday">Hari ini</button></div>';
+422: $('calPrev').onclick=function(){calendarDate.setMonth(calendarDate.getMonth()-1);drawCalendar();};$('calNext').onclick=function(){calendarDate.setMonth(calendarDate.getMonth()+1);drawCalendar();};
+423: el.querySelectorAll('[data-date]').forEach(function(b){var future=b.dataset.date>today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');b.disabled=!!future;b.setAttribute('aria-disabled',future?'true':'false');b.onclick=function(){if(b.disabled)return;setPath('identity.birthDate',b.dataset.date);calendarOpen=false;render();saveDraft();};});
+424: $('calClear').onclick=function(){setPath('identity.birthDate','');calendarOpen=false;render();saveDraft();};
+425: $('calToday').onclick=function(){calendarDate=new Date();drawCalendar();};
+426: }
+427: function wireCalendar(){var trigger=$('dateTrigger'),pop=$('calendar');trigger.onclick=function(){calendarOpen=!calendarOpen;pop.hidden=!calendarOpen;if(calendarOpen){var v=getPath('identity.birthDate');calendarDate=v?new Date(v+'T00:00:00'):new Date();drawCalendar();}};}
+428: function saveDraft(){try{if(window.FukoriaData)FukoriaData.save('onboarding_draft',p);else localStorage.setItem('fk_onboarding_draft',JSON.stringify(p));}catch(e){}}
+429: function restoreDraft(){try{var old=window.FukoriaData?FukoriaData.load('onboarding_draft',null):JSON.parse(localStorage.getItem('fk_onboarding_draft')||'null');if(old&&typeof old==='object')p=old;}catch(e){}}
+430: function requiredMissing(qx){var v=getPath(qx.path);if(qx.optional)return false;if(Array.isArray(v))return !v.length;return v===undefined||v===null||String(v).trim()==='';}
+431: function next(){
+432: if(step===0){
+433: var age=String(p.identity.age||'').trim();if(age&&(!/^\d{1,3}$/.test(age)||Number(age)<1||Number(age)>120)){$('error').textContent='Usia harus berupa angka antara 1 sampai 120 tahun.';return;}if(p.identity.birthDate&&p.identity.birthDate>new Date().toISOString().slice(0,10)){$('error').textContent='Tanggal lahir tidak boleh berada di masa depan.';return;}if(!String(p.identity.nickname||'').trim()){ $('error').textContent='Nama panggilan perlu diisi terlebih dahulu.';return;}if(!p.identity.language){$('error').textContent='Pilih bahasa yang paling nyaman kamu gunakan.';return;}if(!p.identity.timezone){var tz=timezoneOptions();p.identity.timezone=tz[0][0];}saveDraft();step=1;question=0;render();return;}
+434: if(step===1){if(p.activityStatus==='school'&&p.education.level==='Lainnya'&&!String(p.education.grade||'').trim()){$('error').textContent='Jelaskan tingkat pendidikanmu terlebih dahulu.';return;}if(!p.activityStatus){$('error').textContent='Pilih aktivitas utama kamu terlebih dahulu.';return;}if(p.activityStatus==='school'&&(!p.education.level||!p.education.grade)){ $('error').textContent='Pilih jenjang pendidikan dan kelasmu terlebih dahulu.';return;}if(p.activityStatus==='college'&&(!p.education.level||!String(p.education.major||'').trim()||!String(p.education.semester||'').trim()||Number(p.education.semester)<1||Number(p.education.semester)>14)){$('error').textContent='Pilih jenjang, isi program studi, dan masukkan semester antara 1 sampai 14.';return;}if(p.activityStatus==='freelance'&&!p.work.field){$('error').textContent='Pilih bidang freelance kamu.';return;}if(p.activityStatus==='employee'&&!p.work.field){$('error').textContent='Pilih bidang pekerjaan kamu.';return;}if(p.activityStatus==='business'&&!p.work.field){$('error').textContent='Pilih bidang usaha kamu.';return;}if(p.activityStatus==='jobseeker'&&!p.work.targetField){$('error').textContent='Pilih bidang pekerjaan yang sedang kamu cari.';return;}saveDraft();step=2;question=0;render();return;}
+435: var qx=currentQ();if(qx){var el=$('answer');if(el)setPath(qx.path,el.value);if(qx.type==='date'){}if(requiredMissing(qx)){ $('error').textContent='Bagian ini perlu dijawab sebelum melanjutkan.';return;}}
+436: saveDraft();if(!qx){$('error').textContent='Pertanyaan tidak ditemukan. Muat ulang halaman untuk melanjutkan.';return;}var refreshed=allQuestions()[step]||[],currentIndex=refreshed.findIndex(function(item){return item.path===qx.path;});if(currentIndex>=0&&currentIndex<refreshed.length-1){question=currentIndex+1;render();return;}
+437: if(step<6){step++;question=0;render();return;}showRecommendations();
+438: }
+439: function back(){if(step===0)return;if(step===1){step=0;question=0;render();return;}if(question>0){question--;render();return;}step--;question=0;render();}
+440: function showRecommendations(){
+441: var brain=window.FukoriaWebBrain;if(!brain){$('error').textContent='Mesin personalisasi belum termuat. Muat ulang halaman lalu coba lagi.';return;}
+
+--- Baris 451-471 ---
+451: function renderManual(){var el=$('manualList');el.innerHTML=manual.map(function(x,i){return '<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #34415c"><span>'+esc(x.text)+'</span><button type="button" class="cal-link" data-remove="'+i+'">Hapus</button></div>';}).join('');el.querySelectorAll('[data-remove]').forEach(function(b){b.onclick=function(){manual.splice(Number(b.dataset.remove),1);renderManual();};});}
+452: async function commit(){
+453: var brain=window.FukoriaWebBrain,selected=proposals.filter(function(x){return accepted[x.id]!==false;}).concat(manual);
+454: if(!selected.length){$('error').textContent='Terima setidaknya satu rekomendasi atau tambahkan tugas sendiri sebelum membuka Dashboard.';return;}
+455: var rem={enabled:false,requested:$('remindersEnabled').checked,rules:selected.filter(function(x){return x.time;}).map(function(x){return {taskText:x.text,time:x.time,enabled:false};}),quietHours:null,availability:'preference-only'};
+456: var profile=Object.assign({},p,{completedAt:Date.now(),schemaVersion:2});
+457: try{
+458: var result=brain.commitProfile(profile,selected,rem);if(!result||!result.ok)throw new Error('Sebagian data belum berhasil disimpan ke penyimpanan lokal.');
+459: if(window.FukoriaData){FukoriaData.save('profile',profile);FukoriaData.save('limit',Number(p.routine.screenLimitHours||8));FukoriaData.save('goals',p.goals||[]);}else{localStorage.setItem('fk_profile',JSON.stringify(profile));localStorage.setItem('fk_limit',JSON.stringify(Number(p.routine.screenLimitHours||8)));localStorage.setItem('fk_goals',JSON.stringify(p.goals||[]));}
+460: if(window.FukoriaData)FukoriaData.save('onboarding_draft',null);else localStorage.removeItem('fk_onboarding_draft');
+461: if(window.FukoriaData&&FukoriaData.synced&&typeof FukoriaData.flush==='function'){var syncResults=await FukoriaData.flush();if(Array.isArray(syncResults)&&syncResults.some(function(ok){return ok===false;}))throw new Error('Data tersimpan di perangkat, tetapi sinkronisasi cloud belum berhasil. Periksa koneksi lalu coba simpan lagi.');}
+462: if(window.FukoriaAuth&&FukoriaAuth.setOnboarded)FukoriaAuth.setOnboarded(true);
+463: try{localStorage.removeItem('fk_onboarding_draft');}catch(e){}
+464: location.href='01-workspace-utama-idle-state.html';
+465: }catch(err){$('error').textContent='Profil belum berhasil disimpan: '+(err&&err.message?err.message:'coba lagi.');}
+466: }
+467: $('next').onclick=next;$('back').onclick=back;restoreDraft();render();
+468: })();
+469: </script>
+470: </body>
+471: </html>
+
+===== aset\firestore-sync.js =====
+
+--- Baris 1-63 ---
+1: // Fukoria Cloud Sync â€” Firebase Auth + Firestore + Tigris melalui Worker.
+2: // Data lokal dipertahankan; antrean offline dan pergantian akun dipisahkan per UID.
+3: (function () {
+4:   "use strict";
+5:   var SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
+6:   var STORAGE_API = "https://fukoria-storage-api.nightfriendr.workers.dev";
+7:   var MAX_ACCOUNT_SOUND_BYTES = 4 * 1024 * 1024 * 1024;
+8:   var LOCAL_KEYS = ["fk_day", "fk_dur", "fk_run", "fk_goals", "fk_limit", "fk_vol", "fk_active", "fk_tasks", "fk_wellness", "fk_history", "fk_settings", "fk_profile", "fk_brain_analysis", "fk_reminders", "fk_onboarding_draft"];
+9:   var db = null, uid = null, remoteReady = false, activating = null, authGeneration = 0;
+10:   var listeners = [], writeTimers = {}, flushingData = false, flushingSessions = false;
+11:   var queuePrefix = "fk_sync_queue_", sessionPrefix = "fk_focus_queue_";
+12: 
+13:   function sdkReady() { return !!(window.firebase && firebase.firestore); }
+14:   function loadScript(src) {
+15:     return new Promise(function (resolve, reject) {
+16:       if (sdkReady()) return resolve();
+17:       var existing = [].some.call(document.scripts, function (s) { return s.src === src; });
+18:       if (existing) {
+19:         var check = setInterval(function () { if (sdkReady()) { clearInterval(check); resolve(); } }, 50);
+20:         setTimeout(function () { clearInterval(check); reject(new Error("Firebase SDK timeout: " + src)); }, 15000);
+21:         return;
+22:       }
+23:       var s = document.createElement("script"); s.src = src; s.async = false;
+24:       s.onload = function () { sdkReady() ? resolve() : reject(new Error("SDK Firestore tidak tersedia")); };
+25:       s.onerror = function () { reject(new Error("Gagal memuat " + src)); };
+26:       document.head.appendChild(s);
+27:     });
+28:   }
+29:   function rawGet(key) { try { var v = localStorage.getItem(key); return v === null ? undefined : JSON.parse(v); } catch (_) { return undefined; } }
+30:   function rawSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (_) { return false; } }
+31:   function rawRemove(key) { try { localStorage.removeItem(key); } catch (_) {} }
+32:   function userRef(targetUid) { return db.collection("users").doc(targetUid || uid); }
+33:   function soundscapeRef() { return userRef().collection("soundscapes"); }
+34:   function isOwnerReady() { return !!(uid && db && remoteReady); }
+35:   function stopListeners() { listeners.forEach(function (off) { try { off(); } catch (_) {} }); listeners = []; }
+36:   function localDataKeys(userId) { return LOCAL_KEYS.concat(["fk_prof_" + userId]); }
+37:   function queueKey(userId) { return queuePrefix + userId; }
+38:   function sessionKey(userId) { return sessionPrefix + userId; }
+39:   function profileQueueKey(userId) { return "fk_profile_queue_" + userId; }
+40:   function readObject(key) { var v = rawGet(key); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; }
+41: 
+42:   function migrateLocal(uidNow, remoteDocs) {
+43:     var ownerKey = "fk_data_owner_uid", previous = null, guestMarker = false;
+44:     try { previous = localStorage.getItem(ownerKey); guestMarker = localStorage.getItem("fk_guest_data") === "1"; } catch (_) {}
+45:     var keys = localDataKeys(uidNow), carry = {};
+46:     var mayCarry = guestMarker || !previous || previous === uidNow;
+47:     if (mayCarry) keys.forEach(function (key) { var value = rawGet(key); if (value !== undefined) carry[key] = value; });
+48:     var jobs = [];
+49:     Object.keys(carry).forEach(function (key) {
+50:       if (!Object.prototype.hasOwnProperty.call(remoteDocs, key)) {
+51:         jobs.push(userRef(uidNow).collection("appData").doc(key).set({ value: carry[key], updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }));
+52:       }
+53:     });
+54:     return Promise.all(jobs).then(function () {
+55:       if (!mayCarry && previous && previous !== uidNow) LOCAL_KEYS.forEach(rawRemove);
+56:       Object.keys(remoteDocs).forEach(function (key) { rawSet(key, remoteDocs[key]); });
+57:       try {
+58:         localStorage.setItem(ownerKey, uidNow);
+59:         if (guestMarker) {
+60:           var guestSession = localStorage.getItem("fk_guest_data_session") || "";
+61:           localStorage.setItem("fk_guest_audio_migration_session", guestSession);
+62:           if (guestSession) {
+63:             var guestQueueKey = sessionKey("guest:" + guestSession);
+
+--- Baris 65-87 ---
+65:             if (Array.isArray(guestSessions) && guestSessions.length) {
+66:               if (!Array.isArray(accountSessions)) accountSessions = [];
+67:               var known = {}; accountSessions.forEach(function (item) { known[item.id] = true; });
+68:               guestSessions.forEach(function (item) { if (!known[item.id]) accountSessions.push(item); });
+69:               rawSet(sessionKey(uidNow), accountSessions.slice(-500));
+70:               rawRemove(guestQueueKey);
+71:             }
+72:           }
+73:           localStorage.removeItem("fk_guest_data");
+74:           localStorage.removeItem("fk_guest_data_session");
+75:           localStorage.removeItem("fk_guest_session");
+76:         }
+77:       } catch (_) {}
+78:     });
+79:   }
+80: 
+81:   function enqueueData(storageKey, value) {
+82:     if (!uid) return;
+83:     var queue = readObject(queueKey(uid)); queue[storageKey] = { value: value, at: Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 9) };
+84:     rawSet(queueKey(uid), queue);
+85:     if (remoteReady) scheduleFlush(storageKey);
+86:   }
+87:   function scheduleFlush(key) {
+
+--- Baris 92-130 ---
+92:     if (!isOwnerReady() || flushingData || !navigator.onLine) return Promise.resolve(false);
+93:     var targetUid = uid, queue = readObject(queueKey(targetUid)), keys = Object.keys(queue);
+94:     if (!keys.length) return Promise.resolve(true);
+95:     flushingData = true;
+96:     return keys.reduce(function (chain, key) {
+97:       return chain.then(function () {
+98:         if (uid !== targetUid || !remoteReady) return;
+99:         var item = queue[key];
+100:         return userRef(targetUid).collection("appData").doc(key).set({ value: item.value, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+101:           .then(function () {
+102:             var latest = readObject(queueKey(targetUid));
+103:             if (latest[key] && latest[key].at === item.at) { delete latest[key]; rawSet(queueKey(targetUid), latest); }
+104:           });
+105:       });
+106:     }, Promise.resolve()).then(function () { flushingData = false; return true; }, function (err) {
+107:       flushingData = false; console.warn("Antrean sinkronisasi Fukoria ditahan sampai koneksi pulih:", err); return false;
+108:     });
+109:   }
+110: 
+111:   function sessionPayload(session) {
+112:     return {
+113:       startedAt: firebase.firestore.Timestamp.fromMillis(Number(session.startedAt) || Date.now()),
+114:       endedAt: firebase.firestore.Timestamp.fromMillis(Number(session.endedAt) || Date.now()),
+115:       plannedSeconds: Math.max(0, Number(session.plannedSeconds) || 0),
+116:       focusedSeconds: Math.max(0, Number(session.focusedSeconds) || 0),
+117:       completed: !!session.completed,
+118:       createdAt: firebase.firestore.FieldValue.serverTimestamp()
+119:     };
+120:   }
+121:   function flushSessionQueue() {
+122:     if (!isOwnerReady() || flushingSessions || !navigator.onLine) return Promise.resolve(false);
+123:     var targetUid = uid, queue = rawGet(sessionKey(targetUid));
+124:     if (!Array.isArray(queue) || !queue.length) return Promise.resolve(true);
+125:     flushingSessions = true;
+126:     return queue.reduce(function (chain, item) {
+127:       return chain.then(function () {
+128:         if (uid !== targetUid || !remoteReady) return;
+129:         return userRef(targetUid).collection("focusSessions").doc(item.id).set(sessionPayload(item), { merge: true }).then(function () {
+130:           var latest = rawGet(sessionKey(targetUid));
+
+--- Baris 134-154 ---
+134:     }, Promise.resolve()).then(function () { flushingSessions = false; return true; }, function (err) {
+135:       flushingSessions = false; console.warn("Antrean riwayat fokus menunggu koneksi:", err); return false;
+136:     });
+137:   }
+138:   function flushProfileQueue() {
+139:     if (!isOwnerReady() || !navigator.onLine) return Promise.resolve(false);
+140:     var targetUid = uid, queued = rawGet(profileQueueKey(targetUid));
+141:     if (!queued || !queued.patch) return Promise.resolve(true);
+142:     return userRef(targetUid).set(Object.assign({}, queued.patch, { updatedAt: firebase.firestore.FieldValue.serverTimestamp() }), { merge: true }).then(function () {
+143:       var latest = rawGet(profileQueueKey(targetUid));
+144:       if (latest && latest.at === queued.at) rawRemove(profileQueueKey(targetUid));
+145:       return true;
+146:     }).catch(function (err) { console.warn("Antrean profil menunggu koneksi:", err); return false; });
+147:   }
+148:   function flushAll() { return Promise.all([flushDataQueue(), flushSessionQueue(), flushProfileQueue()]); }
+149: 
+150:   function attachListeners(targetUid) {
+151:     var appRef = userRef(targetUid).collection("appData");
+152:     listeners.push(appRef.onSnapshot(function (snap) {
+153:       snap.docChanges().forEach(function (change) {
+154:         var key = change.doc.id, data = change.doc.data();
+
+--- Baris 167-191 ---
+167:   }
+168: 
+169:   function activateUser(user) {
+170:     if (!user || !user.uid || user.emailVerified !== true) return Promise.resolve(false);
+171:     if (uid === user.uid && remoteReady) return Promise.resolve(true);
+172:     if (activating && uid === user.uid) return activating;
+173:     stopListeners(); remoteReady = false; uid = user.uid;
+174:     var generation = ++authGeneration;
+175:     activating = loadScript(SDK + "firebase-firestore-compat.js").then(function () {
+176:       if (!window.firebase || !window.FUKORIA_FIREBASE) throw new Error("Konfigurasi Firebase tidak tersedia");
+177:       if (!firebase.apps.length) firebase.initializeApp(window.FUKORIA_FIREBASE);
+178:       db = firebase.firestore();
+179:       var ref = userRef(user.uid), profile = { email: user.email || "", emailVerified: true, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+180:       if (user.displayName) profile.displayName = user.displayName;
+181:       return ref.set(profile, { merge: true }).then(function () { return ref.collection("appData").get(); }).then(function (snap) {
+182:         var remote = {};
+183:         snap.forEach(function (doc) { var d = doc.data(); if (d && Object.prototype.hasOwnProperty.call(d, "value")) remote[doc.id] = d.value; });
+184:         return migrateLocal(user.uid, remote);
+185:       }).then(function () {
+186:         if (uid !== user.uid || generation !== authGeneration) return false;
+187:         remoteReady = true; attachListeners(user.uid); flushAll(); return true;
+188:       });
+189:     }).catch(function (err) {
+190:       if (uid === user.uid && generation === authGeneration) remoteReady = false;
+191:       console.warn("Fukoria Cloud Sync belum tersambung; antrean lokal tetap disimpan:", err);
+
+--- Baris 210-230 ---
+210:       if (!window.firebase || !firebase.auth) return false;
+211:       firebase.auth().onAuthStateChanged(handleAuthChange);
+212:       var current = firebase.auth().currentUser;
+213:       if (current && current.emailVerified) return activateUser(current);
+214:       return false;
+215:     }).catch(function (err) { console.warn("Fukoria Cloud Sync tidak aktif:", err); return false; });
+216:   }
+217: 
+218:   function save(key, value) {
+219:     var storageKey = "fk_" + key;
+220:     rawSet(storageKey, value);
+221:     if (uid) enqueueData(storageKey, value);
+222:   }
+223:   function load(key, fallback) { var v = rawGet("fk_" + key); return v === undefined ? fallback : v; }
+224:   function recordFocusSession(session) {
+225:     var targetUid = uid || (window.firebase && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.uid);
+226:     if (!targetUid) {
+227:       try {
+228:         if (localStorage.getItem("fk_guest") === "1") {
+229:           var guestSession = localStorage.getItem("fk_guest_session");
+230:           if (guestSession) targetUid = "guest:" + guestSession;
+
+--- Baris 297-317 ---
+297:       return apiRequest("/v1/soundscapes/upload", {
+298:         method: "POST",
+299:         headers: { "Content-Type": contentType, "X-File-Name": encodeURIComponent(String(name).trim().slice(0, 40)), "X-File-Size": String(blob.size) },
+300:         body: blob
+301:       }).then(function (ticket) {
+302:         if (!ticket.id || !ticket.storagePath || ticket.size !== blob.size) throw new Error("Worker tidak mengembalikan metadata upload yang valid.");
+303:         var remoteDoc = soundscapeRef().doc(ticket.id);
+304:         var data = { name: String(name).trim().slice(0, 40), contentType: contentType, size: blob.size, storagePath: ticket.storagePath,
+305:           createdAt: firebase.firestore.FieldValue.serverTimestamp(), updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+306:         return remoteDoc.set(data).then(function () { return Object.assign({ id: ticket.id }, data); }).catch(function (err) {
+307:           return apiRequest("/v1/soundscapes/" + encodeURIComponent(ticket.id), { method: "DELETE" }).catch(function () {}).then(function () { throw err; });
+308:         });
+309:       });
+310:     });
+311:   }
+312:   function getSoundscapeUrl(path) {
+313:     if (!isOwnerReady()) return Promise.reject(new Error("Akun belum tersambung ke cloud."));
+314:     var prefix = "users/" + uid + "/soundscape/";
+315:     if (typeof path !== "string" || path.indexOf(prefix) !== 0) return Promise.reject(new Error("Lokasi file tidak valid."));
+316:     var id = path.slice(prefix.length);
+317:     if (!/^[0-9a-f-]{36}$/i.test(id)) return Promise.reject(new Error("ID file tidak valid."));
+
+--- Baris 330-346 ---
+330: 
+331:   function reconnect() {
+332:     var current = window.firebase && firebase.auth && firebase.auth().currentUser;
+333:     if (current && current.emailVerified && !remoteReady) activateUser(current);
+334:     else flushAll();
+335:   }
+336:   window.addEventListener("online", reconnect);
+337:   window.addEventListener("focus", reconnect);
+338:   window.FukoriaData = {
+339:     ready: boot(), load: load, save: save, recordFocusSession: recordFocusSession,
+340:     listFocusSessions: listFocusSessions, updateProfile: updateProfile,
+341:     listSoundscapes: listSoundscapes, uploadSoundscape: uploadSoundscape,
+342:     getSoundscapeUrl: getSoundscapeUrl, deleteSoundscape: deleteSoundscape,
+343:     flush: flushAll,
+344:     get uid() { return uid; }, get synced() { return !!(uid && db && remoteReady); }
+345:   };
+346: })();
+
+===== aset\web-brain.js =====
+
+--- Baris 1-22 ---
+1: /* Fukoria Web Brain — mesin personalisasi lokal berbasis profil, bukan AI Assistant. */
+2: (function (w) {
+3:   "use strict";
+4:   var VERSION = "1.0.0";
+5:   function read(key, fallback) {
+6:     try { if (w.FukoriaData) return w.FukoriaData.load(key, fallback); var v=JSON.parse(localStorage.getItem("fk_"+key)); return v===null?fallback:v; }
+7:     catch (_) { return fallback; }
+8:   }
+9:   function write(key, value) {
+10:     try { if (w.FukoriaData) w.FukoriaData.save(key,value); else localStorage.setItem("fk_"+key,JSON.stringify(value)); return true; }
+11:     catch (_) { return false; }
+12:   }
+13:   function id(prefix) { return prefix+"_"+(w.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,10)); }
+14:   function clean(v) { return String(v==null?"":v).trim(); }
+15:   function profileSummary(p) {
+16:     p=p||{};
+17:     var role=p.activityStatus||"other";
+18:     var education=(role==="school"||role==="college")?(p.education||{}):null;
+19:     var work=(role==="employee"||role==="freelance"||role==="business"||role==="jobseeker")?(p.work||{}):null;
+20:     return { activityStatus:role, age:(p.identity&&p.identity.age)||null, education:education, work:work,
+21:       goals:Array.isArray(p.goals)?p.goals:[], challenges:Array.isArray(p.challenges)?p.challenges:[],
+22:       focusPreference:(p.learning&&p.learning.focusPreference)||"flexible",

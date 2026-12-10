@@ -1,0 +1,22 @@
+/* Fukoria Assistant Foundation v1. Local keyword retrieval only. */
+(function(){
+  'use strict';
+  if(document.getElementById('fk-assistant')) return;
+  const main=document.querySelector('[data-fk-assistant-mount]')||document.querySelector('main'); if(!main) { console.warn('Fukoria Assistant: area pemasangan tidak ditemukan.'); return; }
+  const root=document.createElement('section'); root.id='fk-assistant';
+  root.innerHTML=`<div class="fk-a-shell"><div class="fk-a-head"><div class="fk-a-mark">F</div><div><h2>Fukoria Assistant</h2><p class="fk-a-sub">Asisten lokal untuk membantu memahami Fukoria dan aktivitas istirahat.</p></div></div><div class="fk-a-tools"><button type="button" data-prompt="Apa saja aktivitas di Perpustakaan Istirahat?">Aktivitas istirahat</button><button type="button" data-prompt="Bagaimana cara kerja Fukoria Assistant?">Cara kerja</button><button type="button" data-prompt="Bagaimana pengaturan privasinya?">Privasi</button><button type="button" id="fk-a-clear">Hapus percakapan</button></div><div class="fk-a-chat" id="fk-a-chat" aria-live="polite"></div><form class="fk-a-compose" id="fk-a-form"><textarea id="fk-a-input" rows="2" placeholder="Tanyakan sesuatu tentang Fukoria atau istirahat..." aria-label="Pesan"></textarea><button type="submit">Kirim</button></form><div class="fk-a-settings"><label for="fk-a-privacy">Penyimpanan percakapan:</label><select id="fk-a-privacy"><option value="session">Sementara (sesi ini)</option><option value="local">Perangkat ini</option></select><span id="fk-a-status">Tidak tersinkron ke akun.</span></div><p class="fk-a-note">Foundation v1 menggunakan basis pengetahuan lokal. Jawaban umum di luar pengetahuan yang tersedia mungkin belum dapat dijawab. Local LLM dan Hybrid AI belum aktif.</p></div>`;
+  main.appendChild(root);
+  const chat=root.querySelector('#fk-a-chat'), input=root.querySelector('#fk-a-input'), privacy=root.querySelector('#fk-a-privacy');
+  const key='fk_assistant_history_v1'; let history=[];
+  try{privacy.value=localStorage.getItem('fk_assistant_privacy_v1')||'session';}catch(e){}
+  function load(){try{const raw=privacy.value==='local'?localStorage.getItem(key):sessionStorage.getItem(key);history=raw?JSON.parse(raw):[];}catch(e){history=[];}render();}
+  function save(){try{const raw=JSON.stringify(history.slice(-60));if(privacy.value==='local'){localStorage.setItem(key,raw);sessionStorage.removeItem(key);}else{sessionStorage.setItem(key,raw);localStorage.removeItem(key);}localStorage.setItem('fk_assistant_privacy_v1',privacy.value);}catch(e){root.querySelector('#fk-a-status').textContent='Penyimpanan tidak tersedia di browser ini.';}}
+  function render(){chat.replaceChildren();history.forEach(m=>{const el=document.createElement('div');el.className='fk-a-msg '+(m.role==='user'?'fk-a-user':'fk-a-bot');el.textContent=m.text;chat.appendChild(el);});chat.scrollTop=chat.scrollHeight;}
+  function answer(q){const data=window.FukoriaAssistantKnowledge||[];const terms=q.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu,' ').split(/\s+/).filter(x=>x.length>2);let best=null,score=0;for(const item of data){let s=0;const hay=(item.title+' '+item.tags.join(' ')+' '+item.answer).toLowerCase();terms.forEach(t=>{if(hay.includes(t))s+=item.title.toLowerCase().includes(t)?3:item.tags.some(x=>x.toLowerCase().includes(t))?2:1;});if(s>score){score=s;best=item;}}return best&&score>0?best.answer:'Aku belum menemukan jawaban yang cukup akurat di basis pengetahuan lokal. Coba tanyakan tentang aktivitas istirahat, fokus, privasi, atau cara kerja Fukoria. Versi ini belum memakai Local LLM maupun AI umum, jadi aku tidak akan mengarang jawaban.';}
+  function send(q){q=(q||'').trim();if(!q)return;history.push({role:'user',text:q});history.push({role:'assistant',text:answer(q)});save();render();input.value='';input.focus();}
+  root.querySelector('#fk-a-form').addEventListener('submit',e=>{e.preventDefault();send(input.value);});
+  root.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>send(b.dataset.prompt)));
+  root.querySelector('#fk-a-clear').addEventListener('click',()=>{history=[];save();render();});
+  privacy.addEventListener('change',()=>{history=[];save();load();root.querySelector('#fk-a-status').textContent='Mode penyimpanan diperbarui. Tidak tersinkron ke akun.';});
+  load(); if(!history.length){history=[{role:'assistant',text:'Halo! Aku Fukoria Assistant. Aku bisa membantu menjelaskan fitur Perpustakaan Istirahat dan informasi dasar Fukoria. Apa yang ingin kamu ketahui?'}];save();render();}
+})();
