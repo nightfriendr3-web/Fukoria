@@ -2,12 +2,14 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function verifiedOwner(userId) {
-      return request.auth != null
-        && request.auth.uid == userId
-        && request.auth.token.email_verified == true;
+      return request.auth != null && request.auth.uid == userId && request.auth.token.email_verified == true;
+    }
+    function trustedAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
     }
     match /users/{userId} {
-      allow read, create, update, delete: if verifiedOwner(userId);
+      allow get, list: if trustedAdmin() || verifiedOwner(userId);
+      allow create, update, delete: if verifiedOwner(userId);
       match /appData/{dataKey} {
         allow read, create, update, delete: if verifiedOwner(userId);
       }
@@ -29,9 +31,9 @@ service cloud.firestore {
           && request.resource.data.storagePath == 'users/' + userId + '/soundscape/' + trackId;
       }
       match /assistantChats/{chatId} {
-        allow get, list: if verifiedOwner(userId) && resource.data.userDeleted == false;
+        allow get, list: if trustedAdmin() || (verifiedOwner(userId) && resource.data.userDeleted == false);
         allow create: if verifiedOwner(userId)
-          && request.resource.data.keys().hasOnly(['title','messages','createdAt','updatedAt','userDeleted','userDeletedAt'])
+          && request.resource.data.keys().hasOnly(['title','messages','createdAt','updatedAt','userDeleted'])
           && request.resource.data.title is string
           && request.resource.data.title.size() <= 100
           && request.resource.data.messages is list
@@ -39,12 +41,13 @@ service cloud.firestore {
           && request.resource.data.userDeleted == false;
         allow update: if verifiedOwner(userId)
           && resource.data.userDeleted == false
-          && request.resource.data.keys().hasOnly(['title','messages','createdAt','updatedAt','userDeleted','userDeletedAt'])
+          && request.resource.data.keys().hasOnly(['title','messages','createdAt','updatedAt','userDeleted'])
           && request.resource.data.title is string
           && request.resource.data.title.size() <= 100
           && request.resource.data.messages is list
           && request.resource.data.messages.size() <= 80
-          && request.resource.data.userDeleted in [true, false];
+          && request.resource.data.userDeleted in [true, false]
+          && (request.resource.data.userDeleted == false || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['userDeleted','updatedAt']));
         allow delete: if false;
       }
     }
