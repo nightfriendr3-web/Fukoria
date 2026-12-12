@@ -45,6 +45,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['title','customTitle','messages','createdAt','updatedAt','userDeleted'])
           && request.resource.data.title is string
           && request.resource.data.title.size() <= 100
+          && request.resource.data.customTitle is bool
           && request.resource.data.messages is list
           && request.resource.data.messages.size() <= 80
           && request.resource.data.userDeleted in [true, false]
