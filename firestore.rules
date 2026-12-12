@@ -28,6 +28,25 @@ service cloud.firestore {
           && request.resource.data.size <= 80 * 1024 * 1024
           && request.resource.data.storagePath == 'users/' + userId + '/soundscape/' + trackId;
       }
+      match /assistantChats/{chatId} {
+        allow get, list: if verifiedOwner(userId) && resource.data.userDeleted == false;
+        allow create: if verifiedOwner(userId)
+          && request.resource.data.keys().hasOnly(['title','messages','createdAt','updatedAt','userDeleted','userDeletedAt'])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() <= 100
+          && request.resource.data.messages is list
+          && request.resource.data.messages.size() <= 80
+          && request.resource.data.userDeleted == false;
+        allow update: if verifiedOwner(userId)
+          && resource.data.userDeleted == false
+          && request.resource.data.keys().hasOnly(['title','messages','createdAt','updatedAt','userDeleted','userDeletedAt'])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() <= 100
+          && request.resource.data.messages is list
+          && request.resource.data.messages.size() <= 80
+          && request.resource.data.userDeleted in [true, false];
+        allow delete: if false;
+      }
     }
   }
 }
