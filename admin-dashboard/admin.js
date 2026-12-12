@@ -1,0 +1,13 @@
+(function(){
+"use strict";var $=function(x){return document.getElementById(x)},users=[];
+function esc(v){return String(v||"").replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function status(v){$("status").textContent=v;}
+firebase.initializeApp(window.FUKORIA_FIREBASE);var auth=firebase.auth(),db=firebase.firestore();
+$("loginBtn").onclick=async function(){try{status("Memeriksa hak administrator...");var c=await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value);var t=await c.user.getIdTokenResult(true);if(t.claims.admin!==true){await auth.signOut();throw new Error("Akun tidak memiliki hak administrator.");}}catch(e){status(e.message||"Login gagal.");}};
+$("logout").onclick=function(){auth.signOut();};
+auth.onAuthStateChanged(async function(u){$("login").hidden=!!u;$("app").hidden=!u;$("logout").hidden=!u;if(!u)return;try{var t=await u.getIdTokenResult(true);if(t.claims.admin!==true)throw new Error("Akses admin ditolak.");await loadUsers();}catch(e){status(e.message);await auth.signOut();}});
+async function loadUsers(){status("Memuat akun...");var s=await db.collection("users").limit(500).get();users=[];s.forEach(function(d){users.push(Object.assign({uid:d.id},d.data()));});drawUsers();status(users.length+" akun ditemukan.");}
+function drawUsers(){var q=$("search").value.toLowerCase();$("users").innerHTML="";users.filter(function(u){return String(u.displayName||"").toLowerCase().includes(q)||String(u.email||"").toLowerCase().includes(q);}).forEach(function(u){var b=document.createElement("button");b.className="user";b.innerHTML="<b>"+esc(u.displayName||"Nama belum diisi")+"</b><small>"+esc(u.email||u.uid)+"</small>";b.onclick=function(){showUser(u);};$("users").appendChild(b);});}
+$("search").oninput=drawUsers;
+async function showUser(u){$("detail").innerHTML="<h2>"+esc(u.displayName||"Pengguna")+"</h2><p>"+esc(u.email)+" • UID "+esc(u.uid)+"</p><p>Memuat seluruh arsip...</p>";var s=await db.collection("users").doc(u.uid).collection("assistantChats").orderBy("updatedAt","desc").limit(200).get();var h="<h2>"+esc(u.displayName||"Pengguna")+"</h2><p>"+esc(u.email)+"</p><p>UID: "+esc(u.uid)+"</p><h3>Arsip percakapan ("+s.size+")</h3>";if(s.empty)h+="<p>Belum ada percakapan.</p>";s.forEach(function(d){var c=d.data();h+='<section class="chat"><b>'+esc(c.title||"Percakapan")+'</b><div class="deleted">'+(c.userDeleted?"Disembunyikan oleh pengguna • arsip tetap tersimpan":"Aktif di akun pengguna")+'</div>';(Array.isArray(c.messages)?c.messages:[]).forEach(function(m){h+='<div class="bubble"><b>'+esc(m.role==="user"?"Pengguna":"Assistant")+'</b><br>'+esc(m.text)+'</div>';});h+="</section>";});$("detail").innerHTML=h;}
+})();
