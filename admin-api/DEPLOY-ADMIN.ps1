@@ -59,7 +59,7 @@ $firebaseApiKey=$Matches[1]
 $saPath=Read-Host "Path file JSON Service Account Google Cloud (file privat)"
 if(!(Test-Path $saPath)){ throw "File Service Account tidak ditemukan." }
 $sa=Get-Content $saPath -Raw | ConvertFrom-Json
-if(!$sa.client_email -or !$sa.private_key){ throw "JSON Service Account tidak memiliki client_email/private_key." }
+if(!$sa.client_email -or !$sa.private_key -or $sa.project_id -ne "fukoria"){ throw "JSON harus Service Account project fukoria dan memiliki client_email/private_key." }
 $adminUid=Read-Host "Firebase UID administrator (bukan email)"
 if($adminUid -notmatch '^[A-Za-z0-9:_-]{10,128}$'){ throw "Format UID tidak valid." }
 
@@ -69,7 +69,7 @@ if($LASTEXITCODE -ne 0){ throw "Cloudflare belum login. Jalankan npx.cmd wrangle
 function Set-WorkerSecret([string]$name,[string]$value){
   $temp=Join-Path $env:TEMP ("fk-secret-"+[guid]::NewGuid().ToString("N")+".txt")
   try{
-    [IO.File]::WriteAllText($temp,$value,(New-Object System.Text.UTF8Encoding($false)))
+    [IO.File]::WriteAllText($temp,$value,([System.Text.UTF8Encoding]::new($false)))
     $configPath=Join-Path $root "admin-api/wrangler.toml"
     $cmd='npx.cmd wrangler secret put '+$name+' --config "'+$configPath+'" < "'+$temp+'"'
     cmd.exe /d /c $cmd
