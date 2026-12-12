@@ -48,6 +48,10 @@ foreach($name in $parity){
   if($h1 -ne $h2){ throw "SHA256 Web/Android tidak cocok: $name" }
   Write-Host "SHA256 cocok: $name $h1" -ForegroundColor Green
 }
+$htmlWeb=Join-Path $root "halaman/33-fukoria-assistant.html"
+$htmlAndroid=Join-Path $root "Fukoria-Android/www/halaman/33-fukoria-assistant.html"
+if((Get-FileHash $htmlWeb -Algorithm SHA256).Hash -ne (Get-FileHash $htmlAndroid -Algorithm SHA256).Hash){ throw "SHA256 HTML Assistant Web/Android tidak cocok." }
+Write-Host "SHA256 cocok: halaman/33-fukoria-assistant.html" -ForegroundColor Green
 
 $config = Get-Content (Join-Path $root "aset/firebase-config.js") -Raw
 if($config -notmatch 'apiKey:\s*"([^"]+)"'){ throw "Firebase apiKey tidak ditemukan." }
