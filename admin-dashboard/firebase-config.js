@@ -1,3 +1,4 @@
+// Firebase Web App config is public; server credentials are never stored here.
 window.FUKORIA_FIREBASE = {
   apiKey: "AIzaSyCM91BYQk6OUXUaFgJY64ZSrcuwJn_-Dnc",
   authDomain: "fukoria.firebaseapp.com",
