@@ -5,6 +5,14 @@ $branch = (& git branch --show-current).Trim()
 if ($branch -ne "feature/assistant-cloud-archive-admin") {
   throw "Checkout branch feature/assistant-cloud-archive-admin terlebih dahulu. Branch aktif: $branch"
 }
+& git fetch origin
+if($LASTEXITCODE -ne 0){ throw "Gagal mengambil status remote GitHub." }
+$countText=(& git rev-list --left-right --count HEAD...origin/main).Trim()
+if($LASTEXITCODE -ne 0){ throw "Gagal membandingkan branch dengan origin/main." }
+$countParts=$countText -split '\s+'
+if($countParts.Count -ge 2 -and [int]$countParts[1] -gt 0){
+  throw "Branch fitur masih tertinggal dari origin/main sebanyak $($countParts[1]) commit. Rekonsiliasi dahulu sebelum deployment agar perubahan Fukoria terbaru tidak tertinggal."
+}
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $backup = Join-Path $root "_backup-assistant-admin-$stamp"
 New-Item -ItemType Directory -Path $backup -Force | Out-Null
