@@ -12,7 +12,7 @@
 1. Checkout branch `feature/assistant-cloud-archive-admin` dan pull perubahan terbaru.
 2. Node.js/npm, Git, Wrangler, dan login Cloudflare:
    `npx.cmd wrangler login`.
-3. Buat Google Cloud Service Account untuk project Firebase `fukoria`, aktifkan Firestore API, dan beri role **Cloud Datastore User**. Unduh JSON key secara lokal; jangan commit atau kirim file itu ke chat.
+3. Buat Google Cloud Service Account untuk project Firebase `fukoria`, aktifkan Firestore API, dan beri role **Cloud Datastore Viewer**. Unduh JSON key secara lokal; jangan commit atau kirim file itu ke chat.
 4. Ambil UID Firebase akun admin dari Firebase Authentication. Akun harus memakai Email/Password dan email sudah terverifikasi.
 5. Firebase Authentication > Settings > Authorized domains: tambahkan `fukoria-admin.pages.dev`.
 
