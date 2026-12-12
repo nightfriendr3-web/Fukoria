@@ -24,12 +24,20 @@ foreach($rel in $targets){
 }
 Write-Host "Backup dibuat: $backup" -ForegroundColor Green
 
-$nodeFiles = @("aset/assistant.js","aset/assistant-cloud.js","Fukoria-Android/www/aset/assistant.js","Fukoria-Android/www/aset/assistant-cloud.js","admin-api/src/index.js","admin-dashboard/admin.js")
+$nodeFiles = @("aset/assistant.js","aset/assistant-cloud.js","Fukoria-Android/www/aset/assistant.js","Fukoria-Android/www/aset/assistant-cloud.js","admin-dashboard/admin.js")
 foreach($rel in $nodeFiles){
   & node --check (Join-Path $root $rel)
   if($LASTEXITCODE -ne 0){ throw "Pemeriksaan sintaks gagal: $rel" }
   Write-Host "Node syntax OK: $rel" -ForegroundColor Green
 }
+$workerSource=Join-Path $root "admin-api/src/index.js"
+$tempModule=Join-Path $env:TEMP ("fk-admin-worker-"+[guid]::NewGuid().ToString("N")+".mjs")
+try {
+  Copy-Item $workerSource $tempModule -Force
+  & node --check $tempModule
+  if($LASTEXITCODE -ne 0){ throw "Pemeriksaan sintaks Worker gagal." }
+  Write-Host "Node ES module syntax OK: admin-api/src/index.js" -ForegroundColor Green
+} finally { Remove-Item $tempModule -Force -ErrorAction SilentlyContinue }
 $parity = @("assistant.js","assistant.css","assistant-cloud.js")
 foreach($name in $parity){
   $web=Join-Path $root "aset/$name"
