@@ -17,11 +17,12 @@
         <div class="fk-a-mark">F</div>
         <div><h2>Fukoria Assistant</h2><p class="fk-a-sub">Asisten AI Fukoria untuk pertanyaan umum, informasi Fukoria, dan pendamping aktivitas istirahat.</p></div>
       </div>
+      <aside class="fk-a-history" aria-label="Riwayat percakapan"><div class="fk-a-history-head"><strong>Chat dan tugas</strong><button type="button" id="fk-a-new-chat">+ Chat baru</button></div><div id="fk-a-chat-list" class="fk-a-chat-list"></div></aside>
       <div class="fk-a-tools">
         <button type="button" data-prompt="Apa saja aktivitas di Perpustakaan Istirahat?">Aktivitas istirahat</button>
         <button type="button" data-prompt="Bagaimana cara kerja Fukoria Assistant?">Cara kerja</button>
         <button type="button" data-prompt="Bagaimana pengaturan privasinya?">Privasi</button>
-        <button type="button" id="fk-a-clear">Hapus percakapan</button>
+        <button type="button" id="fk-a-clear">Arsipkan chat ini</button>
       </div>
       <div class="fk-a-chat" id="fk-a-chat" aria-live="polite" aria-label="Percakapan Fukoria Assistant"></div>
       <form class="fk-a-compose" id="fk-a-form">
@@ -30,16 +31,15 @@
       </form>
       <div class="fk-a-settings">
         <label for="fk-a-privacy">Penyimpanan percakapan:</label>
-        <select id="fk-a-privacy"><option value="session">Sementara (sesi ini)</option><option value="local">Perangkat ini</option></select>
-        <span id="fk-a-status">Tidak tersinkron ke akun.</span>
+        <span id="fk-a-status">Menghubungkan penyimpanan akun...</span>
       </div>
-      <p class="fk-a-note">Akun dengan email terverifikasi dapat menggunakan Cloudflare AI jika layanan telah dikonfigurasi dan tersedia. Maksimal 12 pesan percakapan terakhir dikirim ke Worker Fukoria di Cloudflare. Token Firebase digunakan Worker untuk verifikasi akun dan tidak diteruskan ke model AI. Pengguna tamu, mode offline, atau saat AI gagal akan menggunakan jawaban lokal. Riwayat percakapan disimpan sesuai pilihan penyimpanan di perangkat dan tidak disinkronkan ke akun.</p>
+      <p class="fk-a-note">Riwayat percakapan akun tersimpan di cloud Firestore dan terikat pada UID Firebase. Mengarsipkan chat hanya menyembunyikannya dari daftar milikmu; admin resmi yang terotorisasi tetap dapat mengakses arsip.</p>
     </div>`;
   main.appendChild(root);
 
   const chat = root.querySelector('#fk-a-chat');
   const input = root.querySelector('#fk-a-input');
-  const privacy = root.querySelector('#fk-a-privacy');
+  const privacy = { value: 'cloud' };
   const sendButton = root.querySelector('#fk-a-send');
   const historyKey = 'fk_assistant_history_v1';
 
@@ -50,40 +50,42 @@
   let history = [];
   let editingIndex = -1;
   let sending = false;
+  let cloudReady = false;
+  let cloudChats = [];
+  let cloudSaveChain = Promise.resolve();
+  const chatList = root.querySelector('#fk-a-chat-list');
 
   const copySvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h2"></path></svg>';
   const editSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg>';
 
-  try {
-    const savedMode = localStorage.getItem('fk_assistant_privacy_v1');
-    if (savedMode === 'local' || savedMode === 'session') privacy.value = savedMode;
-  } catch (_) { }
-
-  function readHistory() {
-    try {
-      const raw = privacy.value === 'local'
-        ? localStorage.getItem(historyKey)
-        : sessionStorage.getItem(historyKey);
-      const parsed = raw ? JSON.parse(raw) : [];
-      history = Array.isArray(parsed) ? parsed.filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string') : [];
-    } catch (_) { history = []; }
-    render();
-  }
-
+  function readHistory() { history = []; render(); }
   function saveHistory() {
+    if (!cloudReady || !window.FukoriaChatStore) return;
+    const snapshot = history.slice(-80);
+    cloudSaveChain = cloudSaveChain.then(() => window.FukoriaChatStore.save(snapshot)).then(() => { showStatus('Riwayat tersimpan di akun.'); return refreshChatList(); }).catch(error => { console.error('Fukoria cloud chat save:', error); showStatus('Gagal menyimpan chat ke cloud: ' + (error.message || 'kesalahan jaringan')); });
+  }
+  async function refreshChatList() {
+    if (!cloudReady || !chatList) return;
     try {
-      const raw = JSON.stringify(history.slice(-80));
-      if (privacy.value === 'local') {
-        localStorage.setItem(historyKey, raw);
-        sessionStorage.removeItem(historyKey);
-      } else {
-        sessionStorage.setItem(historyKey, raw);
-        localStorage.removeItem(historyKey);
-      }
-      localStorage.setItem('fk_assistant_privacy_v1', privacy.value);
-    } catch (_) {
-      root.querySelector('#fk-a-status').textContent = 'Penyimpanan tidak tersedia di browser ini.';
-    }
+      cloudChats = await window.FukoriaChatStore.list(); chatList.replaceChildren();
+      cloudChats.forEach(item => {
+        const wrap=document.createElement('div');wrap.className='fk-a-chat-item';
+        const open=document.createElement('button');open.type='button';open.className='fk-a-chat-open';open.textContent=item.title||'Percakapan baru';
+        open.addEventListener('click',async()=>{try{const doc=await window.FukoriaChatStore.open(item.id);history=Array.isArray(doc.messages)?doc.messages:[];render();await refreshChatList();}catch(e){showStatus(e.message||'Gagal membuka percakapan.');}});
+        const rename=document.createElement('button');rename.type='button';rename.className='fk-a-chat-rename';rename.textContent='⋯';rename.title='Ganti nama';
+        rename.addEventListener('click',async()=>{const value=window.prompt('Nama percakapan:',item.title||'Percakapan baru');if(value===null)return;try{await window.FukoriaChatStore.rename(item.id,value);await refreshChatList();}catch(e){showStatus(e.message||'Gagal mengganti nama.');}});
+        wrap.append(open,rename);chatList.appendChild(wrap);
+      });
+    } catch(e){showStatus('Gagal memuat daftar chat: '+(e.message||'kesalahan jaringan'));}
+  }
+  async function initializeCloudHistory() {
+    try {
+      if(!window.FukoriaChatStore)throw new Error('Modul penyimpanan chat belum dimuat.');
+      await window.FukoriaChatStore.ready();const rows=await window.FukoriaChatStore.list();
+      if(rows.length){const current=await window.FukoriaChatStore.open(rows[0].id);history=Array.isArray(current.messages)?current.messages:[];}
+      else{await window.FukoriaChatStore.create();history=[{role:'assistant',text:'Halo! Aku Fukoria Assistant. 👋 Apa yang ingin kamu ketahui?'}];await window.FukoriaChatStore.save(history);}
+      cloudReady=true;render();await refreshChatList();showStatus('Riwayat terhubung ke akun Firebase.');
+    }catch(e){cloudReady=false;showStatus('Penyimpanan cloud tidak tersedia: '+(e.message||'login terverifikasi diperlukan'));}
   }
 
   function showStatus(message) {
@@ -91,7 +93,7 @@
     status.textContent = message;
     window.clearTimeout(showStatus.timer);
     showStatus.timer = window.setTimeout(() => {
-      status.textContent = privacy.value === 'local' ? 'Tersimpan di perangkat ini.' : 'Tidak tersinkron ke akun.';
+      status.textContent = cloudReady ? 'Riwayat tersimpan di akun.' : 'Cloud belum terhubung.';
     }, 1800);
   }
 
@@ -478,31 +480,13 @@
     button.addEventListener('click', () => send(button.dataset.prompt));
   });
 
-  root.querySelector('#fk-a-clear').addEventListener('click', () => {
-    history = [];
-    editingIndex = -1;
-    sendButton.textContent = 'Kirim';
-    saveHistory();
-    render();
-    showStatus('Percakapan dihapus.');
+  root.querySelector('#fk-a-clear').addEventListener('click', async () => {
+    if(!cloudReady){showStatus('Login dengan email terverifikasi diperlukan untuk mengarsipkan chat.');return;}
+    try{await window.FukoriaChatStore.softDelete();history=[{role:'assistant',text:'Percakapan baru dimulai. Apa yang ingin kamu bahas?'}];editingIndex=-1;sendButton.textContent='Kirim';render();await window.FukoriaChatStore.save(history);await refreshChatList();showStatus('Chat diarsipkan. Isinya tetap tersimpan untuk arsip admin.');}catch(e){showStatus('Gagal mengarsipkan chat: '+(e.message||'kesalahan'));}
   });
-
-  privacy.addEventListener('change', () => {
-    const oldHistory = history.slice();
-    try {
-      if (privacy.value === 'local') localStorage.setItem(historyKey, JSON.stringify(oldHistory));
-      else sessionStorage.setItem(historyKey, JSON.stringify(oldHistory));
-      localStorage.setItem('fk_assistant_privacy_v1', privacy.value);
-      if (privacy.value === 'local') sessionStorage.removeItem(historyKey);
-      else localStorage.removeItem(historyKey);
-    } catch (_) { }
-    showStatus(privacy.value === 'local' ? 'Mode perangkat ini aktif.' : 'Mode sementara aktif.');
+  root.querySelector('#fk-a-new-chat').addEventListener('click',async()=>{
+    if(!cloudReady){showStatus('Login dengan email terverifikasi diperlukan.');return;}
+    try{await window.FukoriaChatStore.create();history=[{role:'assistant',text:'Halo! Percakapan baru dimulai.'}];render();await window.FukoriaChatStore.save(history);await refreshChatList();}catch(e){showStatus('Gagal membuat chat: '+(e.message||'kesalahan'));}
   });
-
-  readHistory();
-  if (!history.length) {
-    history = [{ role: 'assistant', text: 'Halo! Aku Fukoria Assistant. 👋 Aku bisa membantu menjelaskan fitur Fukoria, aktivitas istirahat, fokus, dan privasi. Apa yang ingin kamu ketahui?' }];
-    saveHistory();
-    render();
-  }
+  readHistory(); initializeCloudHistory();
 })();
