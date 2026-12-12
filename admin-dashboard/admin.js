@@ -1,6 +1,6 @@
 (() => {
 "use strict";
-const API = "https://fukoria-admin-api.<SUBDOMAIN>.workers.dev";
+const API = "https://fukoria-admin-api.nightfriendr.workers.dev";
 const $ = id => document.getElementById(id);
 let auth;
 function status(message){$("global-status").textContent=message||"";}
