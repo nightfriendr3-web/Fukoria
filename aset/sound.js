@@ -40,7 +40,7 @@
       if (!Number.isFinite(savedMaster) || savedMaster < 0) { savedMaster = 0.6; save("vol", savedMaster); }
 
       master.gain.value = Math.max(0, Math.min(1, savedMaster));
-      master.connect(ctx.destination);
+      var fkLimit = ctx.createDynamicsCompressor(); fkLimit.threshold.value = -3; fkLimit.knee.value = 0; fkLimit.ratio.value = 20; fkLimit.attack.value = 0.003; fkLimit.release.value = 0.25; master.connect(fkLimit); fkLimit.connect(ctx.destination);
     }
 
     if (ctx.state === "suspended") {
@@ -1106,7 +1106,129 @@ function fkMixerWire() {
     setVol = function (v) { v = Math.max(0, Math.min(1, Number(v) || 0)); save("vol", v); fkHost.setVol(v); };
     setChannelVol = function (id, v) { v = Math.max(0, Math.min(1, Number(v) || 0)); save("sound_channel_" + id, v); fkHost.setChannelVol(id, v); };
   }
-  function init() { fkSambung(); if (fkUI) { build(); fkMixerWire(); refresh(); if (location.hash === "#tambah") setTimeout(openUp, 300); } if (!fkHost) fkLanjutkan(); }
+  // FUKORIA-PRESET-V1
+  function fkPreset() {
+    if (page !== 14) return;
+    var panel = $("#fk-up"); if (panel) panel.style.display = "block";
+    var bawaan = { "Mode Nulis Skripsi": { rain: 60, brown: 40 }, "Mode Coding Malam": { lofi: 50, fire: 30 } };
+    var kanal = [["rain", "hujan"], ["lofi", "lo-fi"], ["brown", "brown noise"], ["fire", "perapian"], ["cafe", "suasana kafe"]];
+    var tambah = $$("button").filter(function (b) { return /Tambah Preset Baru/.test(b.textContent); })[0];
+    if (!tambah) return;
+    var wadah = tambah.parentElement;
+    function judul(c) { var h = c.querySelector("h2"); return h ? h.textContent.trim() : ""; }
+    function kartu() { return $$("button", wadah).filter(function (c) { return c !== tambah && judul(c); }); }
+    var contoh = kartu();
+    if (!contoh.length) return;
+    var aktifCls = contoh[0].className, biasaCls = (contoh[1] || contoh[0]).className;
+    var labelAktif = contoh[0].querySelector("span").className, labelBiasa = (contoh[1] || contoh[0]).querySelector("span").className;
+    function milik() { var a = load("sound_presets", []); return Array.isArray(a) ? a : []; }
+    function tandai(nama) {
+      kartu().forEach(function (c) {
+        var on = judul(c) === nama, s = c.querySelector("span");
+        c.className = on ? aktifCls : biasaCls;
+        c.setAttribute("aria-pressed", on ? "true" : "false");
+        s.className = on ? labelAktif : labelBiasa;
+        s.textContent = on ? "Aktif" : "Preset";
+      });
+    }
+    function baris() {
+      var hasil = {};
+      $$("article label").forEach(function (l) {
+        var r = l.querySelector('input[type="range"]'); if (!r) return;
+        var t = l.textContent.toLowerCase();
+        kanal.forEach(function (k) { if (t.indexOf(k[1]) >= 0) hasil[k[0]] = r; });
+      });
+      return hasil;
+    }
+    function terapkan(nama, campuran) {
+      var r = baris();
+      kanal.forEach(function (k) {
+        var id = k[0], v = Number(campuran[id]) || 0;
+        setChannelVol(id, v / 100);
+        if (r[id]) {
+          r[id].value = v;
+          var out = $$("span", r[id].parentElement).filter(function (s) { return /^\s*\d+\s*%\s*$/.test(s.textContent); })[0];
+          if (out) out.textContent = v + "%";
+        }
+        if (v > 0) fkMixerStart(id); else fkMixerStop(id);
+      });
+      save("sound_preset_active", nama);
+      tandai(nama);
+      toast(nama + " diputar.");
+    }
+    function gambar() {
+      $$("[data-fk-milik]", wadah).forEach(function (x) { x.remove(); });
+      milik().forEach(function (p) {
+        var c = document.createElement("button");
+        c.type = "button"; c.className = biasaCls; c.setAttribute("data-fk-milik", "1");
+        c.innerHTML = "<span></span><h2></h2><p></p><small>Hapus preset</small>";
+        var asal = (contoh[1] || contoh[0]);
+        ["span", "h2", "p"].forEach(function (s) { c.querySelector(s).className = asal.querySelector(s).className; });
+        c.querySelector("small").style.cssText = "opacity:.6;font-size:11px;text-decoration:underline";
+        c.querySelector("h2").textContent = p.nama;
+        c.querySelector("p").textContent = kanal.filter(function (k) { return p.campuran[k[0]] > 0; }).map(function (k) { return k[1] + " " + p.campuran[k[0]] + "%"; }).join(" + ") || "Semua 0%";
+        wadah.insertBefore(c, tambah);
+      });
+      tandai(load("sound_preset_active", ""));
+    }
+    window.addEventListener("click", function (e) {
+      var t = e.target;
+      // Jangan batalkan klik input file, agar jendela pilih file bisa terbuka
+      if (t.id === "fk-file") { e.stopImmediatePropagation(); return; }
+      var c = t.closest ? t.closest("button") : null;
+      if (!c || c.parentElement !== wadah) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (c === tambah) {
+        var nama = (window.prompt("Nama preset baru (menyimpan posisi slider saat ini):") || "").trim().slice(0, 30);
+        if (!nama) return;
+        if (bawaan[nama]) { toast("Nama itu sudah dipakai preset bawaan."); return; }
+        var campuran = {}, r = baris();
+        Object.keys(r).forEach(function (id) { campuran[id] = Number(r[id].value); });
+        var daftar = milik().filter(function (p) { return p.nama !== nama; });
+        daftar.push({ nama: nama, campuran: campuran });
+        save("sound_presets", daftar.slice(-6)); save("sound_preset_active", nama);
+        gambar(); toast("Preset " + nama + " disimpan.");
+        return;
+      }
+      var n = judul(c);
+      if (t.closest("small")) { save("sound_presets", milik().filter(function (p) { return p.nama !== n; })); gambar(); return; }
+      var p = bawaan[n] || (milik().filter(function (x) { return x.nama === n; })[0] || {}).campuran;
+      if (p) terapkan(n, p);
+    }, true);
+    gambar();
+  }
+  // FUKORIA-VOLUME-V1
+  function fkVolume() {
+    // Kalibrasi suara bawaan agar tidak tertutup lagu
+    CHANNEL_CALIBRATION.rain = 1.7;
+    CHANNEL_CALIBRATION.lofi = 2.2;
+    CHANNEL_CALIBRATION.brown = 0.56;
+    CHANNEL_CALIBRATION.fire = 2.4;
+    CHANNEL_CALIBRATION.cafe = 4;
+
+    var paintLama = paint;
+    paint = function () {
+      paintLama();
+      $$("#fk-ml [data-play]").forEach(function (tombol) {
+        var id = "u" + tombol.getAttribute("data-play"), row = tombol.parentElement;
+        var v = Math.round(Number(load("sound_channel_" + id, 1)) * 100);
+        var kotak = document.createElement("span");
+        kotak.style.cssText = "display:flex;align-items:center;gap:6px";
+        kotak.innerHTML = '<input type="range" min="0" max="100" data-fk-vol="1" aria-label="Volume lagu" style="width:110px"><small style="width:34px;text-align:right"></small>';
+        var geser = kotak.querySelector("input"), angka = kotak.querySelector("small");
+        geser.value = v; angka.textContent = v + "%";
+        geser.addEventListener("input", function () {
+          angka.textContent = geser.value + "%";
+          setChannelVol(id, Number(geser.value) / 100);
+        });
+        row.insertBefore(kotak, tombol);
+      });
+    };
+    window.addEventListener("click", function (e) {
+      if (e.target.getAttribute && e.target.getAttribute("data-fk-vol")) e.stopImmediatePropagation();
+    }, true);
+  }
+  function init() { fkVolume(); fkSambung(); if (fkUI) { build(); fkMixerWire(); refresh(); if (location.hash === "#tambah") setTimeout(openUp, 300); } if (!fkHost) fkLanjutkan(); fkPreset(); }
   window.addEventListener("fukoria:soundscapeschange", function () { if (fkUI) refresh(); });
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", init) : init();
   }
