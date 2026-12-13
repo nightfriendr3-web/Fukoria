@@ -149,3 +149,7 @@ dist
 .wrangler/
 
 .vscode/
+
+_backup-*/
+backup-*/
+*.backup-*

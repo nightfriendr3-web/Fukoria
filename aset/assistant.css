@@ -1,4 +1,4 @@
-#fk-assistant{--fk-a-bg:#0d1830;--fk-a-panel:#132342;--fk-a-line:#29466f;--fk-a-text:#edf4ff;--fk-a-muted:#a9bdd9;color:var(--fk-a-text);margin:32px auto 24px;max-width:1100px;padding:0 18px;font:inherit}
+﻿#fk-assistant{--fk-a-bg:#0d1830;--fk-a-panel:#132342;--fk-a-line:#29466f;--fk-a-text:#edf4ff;--fk-a-muted:#a9bdd9;color:var(--fk-a-text);margin:32px auto 24px;max-width:1100px;padding:0 18px;font:inherit}
 #fk-assistant *{box-sizing:border-box}
 #fk-assistant .fk-a-shell{background:linear-gradient(145deg,#101d38,#0c1730);border:1px solid var(--fk-a-line);border-radius:20px;overflow:hidden;box-shadow:0 16px 40px #06112630}
 #fk-assistant .fk-a-head{padding:20px 22px;border-bottom:1px solid var(--fk-a-line);display:flex;gap:14px;align-items:center}
@@ -32,3 +32,113 @@
 #fk-assistant .fk-a-note{padding:0 18px 18px;color:var(--fk-a-muted);font-size:.8rem}
 @media(hover:none){#fk-assistant .fk-a-message-actions{opacity:1;visibility:visible;transform:none}}
 @media(max-width:600px){#fk-assistant .fk-a-chat{height:440px;padding:12px}#fk-assistant .fk-a-compose{flex-direction:column}#fk-assistant .fk-a-row{max-width:96%}#fk-assistant .fk-a-msg{max-width:100%}}
+
+#fk-assistant .fk-a-history{padding:14px 18px;border-bottom:1px solid var(--fk-a-line);background:#0c1730}
+#fk-assistant .fk-a-history-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+#fk-assistant .fk-a-chat-list{display:flex;gap:8px;overflow-x:auto;padding-bottom:3px}
+#fk-assistant .fk-a-chat-item{display:flex;align-items:center;gap:3px;min-width:0;max-width:260px}
+#fk-assistant .fk-a-chat-open{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px;text-align:left}
+#fk-assistant .fk-a-chat-rename{flex:0 0 auto;padding:7px 10px}
+#fk-assistant button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:600px){#fk-assistant .fk-a-history-head{align-items:flex-start}#fk-assistant .fk-a-chat-list{max-width:100%}#fk-assistant .fk-a-chat-item{max-width:220px}}
+
+/* FUKORIA ASSISTANT HISTORY UI REPAIR V1 */
+
+/* Panel riwayat */
+#fk-assistant .fk-a-history {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 12px;
+}
+
+/* Tombol chat baru */
+#fk-assistant #fk-a-new-chat {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 42px;
+    cursor: pointer;
+}
+
+/* Daftar percakapan: vertikal, bukan horizontal */
+#fk-assistant .fk-a-chat-list {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+    max-height: 420px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 4px;
+}
+
+/* Setiap percakapan memenuhi lebar panel */
+#fk-assistant .fk-a-chat-item {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+/* Tombol membuka percakapan */
+#fk-assistant .fk-a-chat-item button {
+    min-width: 0;
+    cursor: pointer;
+}
+
+/* Area judul percakapan */
+#fk-assistant .fk-a-chat-item button:first-child {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+}
+
+/* Area percakapan */
+#fk-assistant #fk-a-chat {
+    min-width: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* Form pesan */
+#fk-assistant form {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    min-width: 0;
+}
+
+#fk-assistant textarea {
+    flex: 1 1 auto;
+    min-width: 0;
+    resize: vertical;
+}
+
+/* Tampilan layar kecil */
+@media (max-width: 700px) {
+    #fk-assistant .fk-a-history {
+        width: 100%;
+    }
+
+    #fk-assistant .fk-a-chat-list {
+        max-height: 240px;
+    }
+
+    #fk-assistant .fk-a-chat-item {
+        max-width: 100%;
+    }
+
+    #fk-assistant #fk-a-chat {
+        max-height: 55vh;
+    }
+}
+
+/* END FUKORIA ASSISTANT HISTORY UI REPAIR V1 */
+
