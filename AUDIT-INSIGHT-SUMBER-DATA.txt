@@ -1,0 +1,1170 @@
+
+========================================
+TARGET: WEB
+========================================
+
+--- .\aset\fukoria.js | BARIS 1-125 ---
+    1: // Fukoria — navigasi prototipe, timer sesi, akun (Firebase Auth lewat auth.js), F11 layar penuh, kunci seleksi teks, dan logo.
+    2: // File ini dipakai oleh semua halaman di folder halaman/.
+    3: (function () {
+    4:   function start() {
+    5:   // Service worker: supaya bisa dipasang sebagai aplikasi & jalan offline (tidak dipakai di file:// atau Electron)
+    6:   try {
+    7:     if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    8:       navigator.serviceWorker.register(new URL("../sw.js", document.currentScript ? document.currentScript.src : location.href).href).catch(function () {});
+    9:     }
+   10:   } catch (e) {}
+   11: 
+   12:   var FILES = {"1": "01-workspace-utama-idle-state", "2": "02-pre-session-cognitive-check-in", "3": "03-active-focus-session-flow-mode", "4": "04-micro-break-overlay-20-20-20", "5": "05-post-session-check-in", "6": "06-insights-dan-burnout-radar", "7": "07-perpustakaan-istirahat-break-library", "8": "08-pengaturan-dan-wellness-guardrails", "9": "09-pengaturan-sesi-adaptif", "10": "10-pengaturan-mode-konteks", "11": "11-pengaturan-profil-dan-persona", "12": "12-pengaturan-tampilan", "13": "13-pengaturan-notifikasi", "14": "14-pengaturan-soundscape", "15": "15-pengaturan-posture-check", "16": "16-pengaturan-motivasi", "17": "17-pengaturan-data-dan-privasi", "18": "18-pengaturan-bantuan", "19": "19-landing-login-fukoria", "20": "20-quick-onboarding-3-langkah", "21": "21-edit-profil-modal", "22": "22-panduan-relaksasi-mata-20-20-20", "23": "23-panduan-peregangan-leher-dan-bahu", "24": "24-panduan-box-breathing-4-4-4-4", "25": "25-panduan-peregangan-pergelangan-tangan", "26": "26-panduan-peregangan-punggung-dan-bahu", "27": "27-panduan-palming-mata", "28": "28-daftar-akun", "29": "29-verifikasi-email", "30": "30-pilih-akun-google", "31": "31-onboarding-langkah-2", "32": "32-onboarding-langkah-3"}; // nomor halaman -> nama file
+   13:   var page = parseInt((location.pathname.split("/").pop() || "").slice(0, 2), 10) || 0;
+   14:   // Pertahankan mode preview saat berpindah halaman dalam tab yang sama.
+   15:   var fromScreenList = /(?:^|\/)daftar-layar\.html(?:$|[?#])/i.test(document.referrer || "");
+   16:   try { fromScreenList = fromScreenList || sessionStorage.getItem("fk_screen_preview") === "1"; } catch (e) {}
+   17:   var $ = function (s, r) { return (r || document).querySelector(s); };
+   18:   var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
+   19:   function go(n) { if (FILES[n]) location.href = FILES[n] + ".html"; }
+   20:   var cloudReloadTimer = null;
+   21:   window.addEventListener("fukoria:cloudchange", function () {
+   22:     // Jangan memuat ulang timer aktif atau membuang input yang sedang diketik.
+   23:     if (page === 3) return;
+   24:     var active = document.activeElement;
+   25:     if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) { toast("Data dari perangkat lain sudah diterima. Perubahan akan terlihat setelah halaman dimuat ulang."); return; }
+   26:     clearTimeout(cloudReloadTimer);
+   27:     cloudReloadTimer = setTimeout(function () { if (document.visibilityState !== "hidden") location.reload(); }, 450);
+   28:   });
+   29:   function toast(msg) {
+   30:     var t = document.getElementById("fg-toast");
+   31:     if (!t) { t = document.createElement("div"); t.id = "fg-toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+   32:     t.textContent = msg; t.className = "show";
+   33:     clearTimeout(t._h); t._h = setTimeout(function () { t.className = ""; }, 2600);
+   34:   }
+   35:   var SOON = "Fitur ini akan berfungsi setelah aplikasi dibangun dengan backend.";
+   36: 
+   37:   // ---------- Penyimpanan lokal ----------
+   38:   function load(k, d) { if (window.FukoriaData) return window.FukoriaData.load(k, d); try { var v = JSON.parse(localStorage.getItem("fk_" + k)); return v === null ? d : v; } catch (e) { return d; } }
+   39:   function save(k, v) { if (window.FukoriaData) { window.FukoriaData.save(k, v); return; } try { localStorage.setItem("fk_" + k, JSON.stringify(v)); } catch (e) {} }
+   40:   function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+   41:   function day() { // statistik harian, otomatis kembali 0 saat ganti hari
+   42:     var s = load("day", null);
+   43:     if (!s || s.date !== today()) { s = { date: today(), sessions: 0, focusSec: 0, snooze: 2 }; save("day", s); }
+   44:     return s;
+   45:   }
+   46:   function dur() { return load("dur", 25); }
+   47:   function pad(n) { return (n < 10 ? "0" : "") + n; }
+   48:   function mmss(sec) { sec = Math.max(0, Math.round(sec)); return pad(Math.floor(sec / 60)) + ":" + pad(sec % 60); }
+   49:   function hm(sec) { var m = Math.floor(sec / 60), h = Math.floor(m / 60); return h ? h + "j " + (m % 60) + "m" : m + "m"; }
+   50:   function setText(sel, t) { var el = $(sel); if (el) el.textContent = t; }
+   51:   // ---------- Data Insight: riwayat fokus, check-in, dan jeda ----------
+   52:   function wellnessData() {
+   53:     var w = load("wellness", null);
+   54:     if (!w || typeof w !== "object") w = { checkins: [], breaks: [] };
+   55:     if (!Array.isArray(w.checkins)) w.checkins = [];
+   56:     if (!Array.isArray(w.breaks)) w.breaks = [];
+   57:     return w;
+   58:   }
+   59:   function saveWellness(w) {
+   60:     w.checkins = (w.checkins || []).slice(-500);
+   61:     w.breaks = (w.breaks || []).slice(-500);
+   62:     save("wellness", w);
+   63:   }
+   64:   function selectedChoice(name) {
+   65:     var el = $('[data-fk-choice="' + name + '"][aria-pressed="true"]');
+   66:     return el ? { value: Number(el.getAttribute("data-fk-value")), label: (el.textContent || "").replace(/\s+/g, " ").trim() } : null;
+   67:   }
+   68:   function captureCheckin(phase) {
+   69:     var energy = selectedChoice("energy");
+   70:     var clarity = selectedChoice("clarity");
+   71:     var difficulty = selectedChoice("difficulty");
+   72:     if (!energy && !clarity && !difficulty) return;
+   73:     var symptoms = $$('[data-fk-symptom][aria-pressed="true"]').map(function (b) { return b.getAttribute("data-fk-symptom"); });
+   74:     var w = wellnessData();
+   75:     w.checkins.push({ id: "ci_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7), phase: phase, at: Date.now(), date: today(), energy: energy ? energy.value : null, clarity: clarity ? clarity.value : null, difficulty: difficulty ? difficulty.value : null, symptoms: symptoms });
+   76:     saveWellness(w);
+   77:   }
+   78:   function beginBreakLog() {
+   79:     var w = wellnessData(), id = "br_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+   80:     w.breaks.push({ id: id, startedAt: Date.now(), date: today(), completed: false });
+   81:     saveWellness(w);
+   82:     return id;
+   83:   }
+   84:   function finishBreakLog(id) {
+   85:     if (!id) return;
+   86:     var w = wellnessData();
+   87:     w.breaks.forEach(function (b) { if (b.id === id) { b.completed = true; b.completedAt = Date.now(); } });
+   88:     saveWellness(w);
+   89:   }
+   90:   function recordFocusHistory(seconds) {
+   91:     var rows = load("history", []);
+   92:     if (!Array.isArray(rows)) rows = [];
+   93:     var key = today(), row = rows.filter(function (x) { return x && x.date === key; })[0];
+   94:     if (!row) { row = { date: key, sessions: 0, focusSec: 0 }; rows.push(row); }
+   95:     row.sessions += 1; row.focusSec += Math.max(0, Math.round(seconds));
+   96:     rows.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+   97:     save("history", rows.slice(-90));
+   98:   }
+   99:   function ring(frac) { // frac 0..1 = sisa waktu
+  100:     var c = $('[data-fk="ring"]'); if (!c) return;
+  101:     var len = parseFloat(c.getAttribute("stroke-dasharray")) || 0;
+  102:     c.setAttribute("stroke-dashoffset", String(len * (1 - Math.max(0, Math.min(1, frac)))));
+  103:   }
+  104: 
+  105:   // ---------- Sesi fokus ----------
+  106:   function run() { return load("run", null); }
+  107:   function startRun(min, priorityTasks) { var d = day(); save("run", { total: min * 60, end: Date.now() + min * 60000, startedAt: Date.now(), paused: false, left: null, n: d.sessions + 1, priorityTasks: Array.isArray(priorityTasks) ? priorityTasks.slice(0, 3) : [] }); }
+  108:   function leftOf(r) { return r.paused ? r.left : (r.end - Date.now()) / 1000; }
+  109:   function stopRun(credit) { // hentikan sesi; credit = hitung waktu fokusnya
+  110:     var r = run(); if (!r) return;
+  111:     var used = Math.min(r.total, Math.max(0, r.total - leftOf(r)));
+  112:     if (credit && used >= 1) { var d = day(); d.sessions += 1; d.focusSec += used; save("day", d); recordFocusHistory(used); if (window.FukoriaData && window.FukoriaData.recordFocusSession) window.FukoriaData.recordFocusSession({ startedAt: r.startedAt || (Date.now() - used * 1000), endedAt: Date.now(), plannedSeconds: r.total, focusedSeconds: Math.round(used), completed: leftOf(r) <= 1 }); }
+  113:     save("run", null);
+  114:   }
+  115: 
+  116:   // [halaman (null = semua), pola teks tombol, tujuan (angka) atau fungsi]
+  117:   var RULES = [
+  118:     [null, /fukoria home/, 1],
+  119:     [null, /^home\s*home$/, 1],
+  120:     [null, /^bar_chart\s*insights$/, 6],
+  121:     [null, /^menu_book\s*istirahat$/, 7],
+  122:     [null, /^settings\s*pengaturan$/, 8],
+  123:     [null, /ganti tema/, 12],
+  124:     [null, /^notifikasi\s*notifications$/, 13],
+  125:     [null, /^music_note\s*preset/, 14],
+
+--- .\aset\fukoria.js | BARIS 760-970 ---
+  760:     var found = false;
+  761:     items.forEach(function (item) {
+  762:       if (item && item.id === id) { item.completed = !!checked; found = true; }
+  763:     });
+  764:     if (!found) return;
+  765:     saveTasks(items);
+  766:     renderTasks();
+  767:   }
+  768:   function initTasks() {
+  769:     var input = $("#fk-task-input"), list = $("#fk-task-list");
+  770:     if (!input || !list || input.getAttribute("data-fk-task-ready") === "1") return;
+  771:     input.setAttribute("data-fk-task-ready", "1");
+  772:     input.addEventListener("keydown", function (e) {
+  773:       if (e.key === "Enter") { e.preventDefault(); addTask(); }
+  774:     });
+  775:     list.addEventListener("change", function (e) {
+  776:       var target = e.target;
+  777:       if (target && target.hasAttribute("data-fk-task-toggle")) {
+  778:         toggleTask(target.getAttribute("data-fk-task-toggle"), target.checked);
+  779:       }
+  780:     });
+  781:     renderTasks();
+  782:   }
+  783: 
+  784:   // ---------- Insight & Burnout Radar ----------
+  785:   var insightRange = 7;
+  786:   function dateKey(d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  787:   function lastDays(n) {
+  788:     var out = [], now = new Date();
+  789:     for (var i = n - 1; i >= 0; i--) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); out.push(dateKey(d)); }
+  790:     return out;
+  791:   }
+  792:   function safePct(n) { return Math.max(0, Math.min(100, Math.round(n || 0))); }
+  793:   function drawInsightLineChart(container, labels, values, options) {
+  794:     if (!container) return;
+  795:     options = options || {};
+  796:     container.textContent = "";
+  797:     var valid = values.filter(function (v) { return v !== null && isFinite(v); });
+  798:     if (!valid.length) {
+  799:       var empty = document.createElement("p");
+  800:       empty.className = "text-sm text-slate-400 py-12 text-center";
+  801:       empty.textContent = options.emptyText || "Belum ada catatan pada periode ini.";
+  802:       container.appendChild(empty);
+  803:       return;
+  804:     }
+  805:     var ns = "http://www.w3.org/2000/svg", width = 720, height = 270;
+  806:     var left = 58, right = 18, top = 18, bottom = 48;
+  807:     var plotW = width - left - right, plotH = height - top - bottom;
+  808:     var max = options.maxValue || Math.max(1, Math.ceil(Math.max.apply(null, valid) * 1.18));
+  809:     var min = options.minValue || 0;
+  810:     function x(i) { return left + (labels.length <= 1 ? plotW / 2 : i * plotW / (labels.length - 1)); }
+  811:     function y(v) { return top + plotH - ((v - min) / Math.max(1, max - min)) * plotH; }
+  812:     function el(tag, attrs, text) {
+  813:       var node = document.createElementNS(ns, tag);
+  814:       Object.keys(attrs || {}).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+  815:       if (text !== undefined) node.textContent = text;
+  816:       return node;
+  817:     }
+  818:     var svg = el("svg", { viewBox: "0 0 " + width + " " + height, role: "img", "aria-label": options.ariaLabel || "Grafik garis Insight Fukoria", width: "100%", height: "auto", preserveAspectRatio: "xMidYMid meet" });
+  819:     for (var g = 0; g <= 4; g++) {
+  820:       var gy = top + plotH * g / 4, gv = max - (max - min) * g / 4;
+  821:       svg.appendChild(el("line", { x1: left, y1: gy, x2: width - right, y2: gy, stroke: "rgba(148,163,184,.18)", "stroke-width": 1 }));
+  822:       var tick = options.tickFormat ? options.tickFormat(gv) : String(Math.round(gv));
+  823:       svg.appendChild(el("text", { x: left - 10, y: gy + 4, fill: "#94a3b8", "font-size": 11, "text-anchor": "end" }, tick));
+  824:     }
+  825:     var path = "", started = false;
+  826:     values.forEach(function (v, i) {
+  827:       if (v === null || !isFinite(v)) { started = false; return; }
+  828:       path += (started ? " L " : " M ") + x(i).toFixed(1) + " " + y(v).toFixed(1);
+  829:       started = true;
+  830:     });
+  831:     svg.appendChild(el("path", { d: path, fill: "none", stroke: options.lineColor || "#38bdf8", "stroke-width": 4, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+  832:     values.forEach(function (v, i) {
+  833:       if (v === null || !isFinite(v)) return;
+  834:       var circle = el("circle", { cx: x(i), cy: y(v), r: 5, fill: options.lineColor || "#38bdf8", stroke: "#0f172a", "stroke-width": 2 });
+  835:       var title = el("title", {}, labels[i] + ": " + (options.valueFormat ? options.valueFormat(v) : v));
+  836:       circle.appendChild(title); svg.appendChild(circle);
+  837:       if (labels.length <= 10 || i % Math.ceil(labels.length / 7) === 0 || i === labels.length - 1) {
+  838:         svg.appendChild(el("text", { x: x(i), y: height - 17, fill: "#94a3b8", "font-size": 11, "text-anchor": "middle" }, labels[i]));
+  839:       }
+  840:     });
+  841:     container.appendChild(svg);
+  842:     var legend = document.createElement("p"); legend.className = "text-xs text-slate-400 mt-2";
+  843:     legend.textContent = options.legend || "Setiap titik mewakili catatan aktual pada tanggal/waktu tersebut.";
+  844:     container.appendChild(legend);
+  845:   }
+  846:   function renderInsights() {
+  847:     var days = lastDays(insightRange), daySet = {};
+  848:     days.forEach(function (d) { daySet[d] = true; });
+  849:     var history = load("history", []); if (!Array.isArray(history)) history = [];
+  850:     var todayStats = day();
+  851:     if (!history.some(function (r) { return r && r.date === today(); }) && todayStats.sessions) history.push({ date: today(), sessions: todayStats.sessions, focusSec: todayStats.focusSec });
+  852:     var hist = history.filter(function (r) { return r && daySet[r.date]; });
+  853:     var w = wellnessData();
+  854:     var checkins = w.checkins.filter(function (c) { return c && daySet[c.date]; });
+  855:     var breaks = w.breaks.filter(function (b) { return b && daySet[b.date]; });
+  856:     var totalFocus = hist.reduce(function (a, r) { return a + (Number(r.focusSec) || 0); }, 0);
+  857:     var totalSessions = hist.reduce(function (a, r) { return a + (Number(r.sessions) || 0); }, 0);
+  858:     var completedBreaks = breaks.filter(function (b) { return b.completed; }).length;
+  859:     var energyRows = checkins.filter(function (c) { return Number(c.energy) >= 1 && Number(c.energy) <= 5; });
+  860:     var avgEnergy = energyRows.length ? energyRows.reduce(function (a, c) { return a + Number(c.energy); }, 0) / energyRows.length : null;
+  861:     var avgClarityRows = checkins.filter(function (c) { return Number(c.clarity) >= 1 && Number(c.clarity) <= 3; });
+  862:     var avgClarity = avgClarityRows.length ? avgClarityRows.reduce(function (a, c) { return a + Number(c.clarity); }, 0) / avgClarityRows.length : null;
+  863:     var focusLimit = Number(load("limit", 8)) * 3600 * Math.max(1, days.length);
+  864:     var loadPct = safePct(totalFocus / Math.max(1, focusLimit) * 100);
+  865:     var missedPct = breaks.length ? safePct((breaks.length - completedBreaks) / breaks.length * 100) : null;
+  866:     var enough = energyRows.length >= 3 && breaks.length >= 2 && hist.length >= 2;
+  867:     var fatigue = enough ? safePct((5 - avgEnergy) / 4 * 45 + loadPct * 0.35 + (missedPct || 0) * 0.20) : null;
+  868:     var scoreEl = $('[data-insight="fatigue-score"]');
+  869:     if (scoreEl) scoreEl.textContent = fatigue === null ? "—" : fatigue + " / 100";
+  870:     var fill = $('[data-insight="fatigue-fill"]'); if (fill) fill.style.width = (fatigue === null ? 0 : fatigue) + "%";
+  871:     var status = $('[data-insight="fatigue-status"]');
+  872:     if (status) status.textContent = fatigue === null ? "MENUNGGU DATA" : fatigue >= 70 ? "BEBAN TINGGI" : fatigue >= 45 ? "PERLU DIPERHATIKAN" : "RELATIF TERKENDALI";
+  873:     setText('[data-insight="fatigue-explain"]', fatigue === null ? "Belum cukup catatan untuk menghitung indikator. Isi check-in energi dan selesaikan beberapa jeda agar tren mulai terbentuk." : fatigue >= 70 ? "Catatan menunjukkan kombinasi energi lebih rendah, beban fokus, atau jeda yang belum selesai. Pertimbangkan sesi lebih pendek dan istirahat." : fatigue >= 45 ? "Ada beberapa tanda beban. Periksa kembali energi setelah sesi dan jangan melewatkan jeda." : "Belum terlihat pola beban tinggi dari catatan yang tersedia. Tetap sesuaikan durasi dengan kondisi tubuh.");
+  874:     setText('[data-insight="focus-total"]', hm(totalFocus));
+  875:     setText('[data-insight="focus-sessions"]', String(totalSessions));
+  876:     setText('[data-insight="focus-average"]', totalSessions ? hm(totalFocus / totalSessions) : "—");
+  877:     setText('[data-insight="break-count"]', completedBreaks + " / " + breaks.length);
+  878:     setText('[data-insight="break-percent"]', breaks.length ? safePct(completedBreaks / breaks.length * 100) + "%" : "—");
+  879:     var breakBar = $('[data-insight="break-fill"]'); if (breakBar) breakBar.style.width = (breaks.length ? safePct(completedBreaks / breaks.length * 100) : 0) + "%";
+  880:     setText('[data-insight="break-explain"]', breaks.length ? "Dari " + breaks.length + " kali layar jeda 20 detik dibuka, " + completedBreaks + " selesai sampai timer habis." : "Belum ada jeda 20 detik yang tercatat pada periode ini.");
+  881:     setText('[data-insight="energy-average"]', avgEnergy === null ? "—" : avgEnergy.toFixed(1) + " / 5");
+  882:     setText('[data-insight="clarity-average"]', avgClarity === null ? "—" : avgClarity.toFixed(1) + " / 3");
+  883:     setText('[data-insight="checkin-count"]', String(checkins.length));
+  884:     var chart = $('[data-insight="daily-chart"]');
+  885:     var focusValues = days.map(function (date) {
+  886:       var row = hist.filter(function (r) { return r.date === date; })[0];
+  887:       return row ? (Number(row.focusSec) || 0) / 60 : 0;
+  888:     });
+  889:     var focusLabels = days.map(function (date) { return date.slice(-2) + "/" + date.split("-")[1]; });
+  890:     drawInsightLineChart(chart, focusLabels, focusValues, {
+  891:       lineColor: "#38bdf8", ariaLabel: "Grafik garis durasi fokus harian",
+  892:       tickFormat: function (v) { return Math.round(v) + "m"; },
+  893:       valueFormat: function (v) { return hm(v * 60); },
+  894:       legend: "Garis menunjukkan durasi fokus tercatat per hari; titik yang lebih tinggi berarti durasi lebih lama."
+  895:     });
+  896:     var energyChart = $('[data-insight="energy-chart"]');
+  897:     var buckets = [{label:"06–09",from:6,to:9},{label:"09–12",from:9,to:12},{label:"12–15",from:12,to:15},{label:"15–18",from:15,to:18},{label:"18–22",from:18,to:22}];
+  898:     var energyValues = buckets.map(function (bucket) {
+  899:       var values = energyRows.filter(function (c) {
+  900:         var h = new Date(c.at).getHours(); return h >= bucket.from && h < bucket.to;
+  901:       }).map(function (c) { return Number(c.energy); });
+  902:       return values.length ? values.reduce(function (a,b) { return a+b; },0)/values.length : null;
+  903:     });
+  904:     drawInsightLineChart(energyChart, buckets.map(function (b) { return b.label; }), energyValues, {
+  905:       maxValue: 5, minValue: 0, lineColor: "#34d399", ariaLabel: "Grafik garis rata-rata energi berdasarkan waktu",
+  906:       tickFormat: function (v) { return Number(v).toFixed(1); },
+  907:       valueFormat: function (v) { return v.toFixed(1) + " / 5"; },
+  908:       emptyText: "Belum ada check-in energi pada periode ini.",
+  909:       legend: "Rata-rata energi dari check-in aktual (skala 1–5); bagian kosong berarti belum ada catatan."
+  910:     });
+  911:     var note = $('[data-insight="data-note"]');
+  912:     if (note) note.textContent = "Sumber: timer fokus Fukoria, check-in sebelum/sesudah sesi, dan timer jeda mata 20 detik. Ini bukan total waktu layar perangkat. Data lama sebelum pencatatan Insight aktif tidak dapat direkonstruksi.";
+  913:   }
+  914:   function initInsights() {
+  915:     $$('[data-insight-range]').forEach(function (b) {
+  916:       b.setAttribute("aria-pressed", Number(b.getAttribute("data-insight-range")) === insightRange ? "true" : "false");
+  917:       b.addEventListener("click", function () {
+  918:         insightRange = Number(b.getAttribute("data-insight-range")) || 7;
+  919:         $$('[data-insight-range]').forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); x.classList.toggle("bg-indigo-500/20", x === b); x.classList.toggle("text-indigo-200", x === b); });
+  920:         renderInsights();
+  921:       });
+  922:     });
+  923:     renderInsights();
+  924:   }
+  925: 
+  926:   // ---------- Tampilan per halaman ----------
+  927:   function renderHome() {
+  928:     var d = day(), m = dur();
+  929:     setText('[data-fk="timer"]', mmss(m * 60));
+  930:     setText('[data-fk="timerlabel"]', "Siap — sesi fokus #" + (d.sessions + 1));
+  931:     setText('[data-fk="sessions"]', "Sesi Hari Ini: " + d.sessions);
+  932:     setText('[data-fk="screen"]', hm(d.focusSec) + " layar");
+  933:     ring(1);
+  934:     renderTasks();
+  935:     $$("[data-fk-dur]").forEach(function (b) {
+  936:       var on = +b.getAttribute("data-fk-dur") === m;
+  937:       b.style.borderColor = on ? "#6C8EEF" : ""; b.style.background = on ? "rgba(108,142,239,.22)" : "";
+  938:       b.setAttribute("aria-pressed", on ? "true" : "false");
+  939:     });
+  940:   }
+  941:   function togglePause(btn) {
+  942:     var r = run(); if (!r) return;
+  943:     if (r.paused) { r.end = Date.now() + r.left * 1000; r.paused = false; r.left = null; }
+  944:     else { r.left = leftOf(r); r.paused = true; }
+  945:     save("run", r); paintPause(btn || pauseBtn());
+  946:   }
+  947:   function pauseBtn() { return $$("button").filter(function (b) { return /^(pause|play_arrow)\s*(jeda|lanjut)$/.test(labelOf(b)); })[0]; }
+  948:   function paintPause(b) {
+  949:     var r = run(); if (!b || !r) return;
+  950:     var ic = b.querySelector(".material-symbols-outlined"), sp = $$("span", b).filter(function (s) { return s !== ic; })[0];
+  951:     if (ic) ic.textContent = r.paused ? "play_arrow" : "pause";
+  952:     if (sp) sp.textContent = r.paused ? "Lanjut" : "Jeda";
+  953:   }
+  954:   function tickFlow() {
+  955:     var r = run(); if (!r) return;
+  956:     var left = leftOf(r);
+  957:     setText('[data-fk="timer"]', mmss(left)); ring(left / r.total);
+  958:     if (!r.paused && left <= 0) { stopRun(true); go(4); }
+  959:   }
+  960:   function ready(sess) {
+  961:     if (sess) SESSION = sess;
+  962:     // Logo Fukoria menggantikan ikon perisai bawaan Stitch
+  963:     $$(".material-symbols-outlined").forEach(function (s) {
+  964:       if (s.textContent.trim() !== "shield") return;
+  965:       var p = s.parentElement, img = document.createElement("img");
+  966:       img.src = "../aset/logo-256.png"; img.alt = "Fukoria"; img.className = "fg-logo";
+  967:       if (p.matches('a[aria-label*="Fukoria"]')) {
+  968:         img.style.width = img.style.height = "36px";
+  969:         p.replaceChild(img, s);
+  970:         p.style.background = "transparent"; p.style.border = "0"; p.style.boxShadow = "none";
+
+--- .\aset\firestore-sync.js | BARIS 1-65 ---
+    1: // Fukoria Cloud Sync â€” Firebase Auth + Firestore + Tigris melalui Worker.
+    2: // Data lokal dipertahankan; antrean offline dan pergantian akun dipisahkan per UID.
+    3: (function () {
+    4:   "use strict";
+    5:   var SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
+    6:   var STORAGE_API = "https://fukoria-storage-api.nightfriendr.workers.dev";
+    7:   var MAX_ACCOUNT_SOUND_BYTES = 4 * 1024 * 1024 * 1024;
+    8:   var LOCAL_KEYS = ["fk_day", "fk_dur", "fk_run", "fk_goals", "fk_limit", "fk_vol", "fk_active", "fk_tasks", "fk_wellness", "fk_history", "fk_settings", "fk_profile", "fk_brain_analysis", "fk_reminders", "fk_onboarding_draft"];
+    9:   var db = null, uid = null, remoteReady = false, activating = null, authGeneration = 0;
+   10:   var listeners = [], writeTimers = {}, flushingData = false, flushingSessions = false;
+   11:   var queuePrefix = "fk_sync_queue_", sessionPrefix = "fk_focus_queue_";
+   12: 
+   13:   function sdkReady() { return !!(window.firebase && firebase.firestore); }
+   14:   function loadScript(src) {
+   15:     return new Promise(function (resolve, reject) {
+   16:       if (sdkReady()) return resolve();
+   17:       var existing = [].some.call(document.scripts, function (s) { return s.src === src; });
+   18:       if (existing) {
+   19:         var check = setInterval(function () { if (sdkReady()) { clearInterval(check); resolve(); } }, 50);
+   20:         setTimeout(function () { clearInterval(check); reject(new Error("Firebase SDK timeout: " + src)); }, 15000);
+   21:         return;
+   22:       }
+   23:       var s = document.createElement("script"); s.src = src; s.async = false;
+   24:       s.onload = function () { sdkReady() ? resolve() : reject(new Error("SDK Firestore tidak tersedia")); };
+   25:       s.onerror = function () { reject(new Error("Gagal memuat " + src)); };
+   26:       document.head.appendChild(s);
+   27:     });
+   28:   }
+   29:   function rawGet(key) { try { var v = localStorage.getItem(key); return v === null ? undefined : JSON.parse(v); } catch (_) { return undefined; } }
+   30:   function rawSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (_) { return false; } }
+   31:   function rawRemove(key) { try { localStorage.removeItem(key); } catch (_) {} }
+   32:   function userRef(targetUid) { return db.collection("users").doc(targetUid || uid); }
+   33:   function soundscapeRef() { return userRef().collection("soundscapes"); }
+   34:   function isOwnerReady() { return !!(uid && db && remoteReady); }
+   35:   function stopListeners() { listeners.forEach(function (off) { try { off(); } catch (_) {} }); listeners = []; }
+   36:   function localDataKeys(userId) { return LOCAL_KEYS.concat(["fk_prof_" + userId]); }
+   37:   function queueKey(userId) { return queuePrefix + userId; }
+   38:   function sessionKey(userId) { return sessionPrefix + userId; }
+   39:   function profileQueueKey(userId) { return "fk_profile_queue_" + userId; }
+   40:   function readObject(key) { var v = rawGet(key); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; }
+   41: 
+   42:   function migrateLocal(uidNow, remoteDocs) {
+   43:     var ownerKey = "fk_data_owner_uid", previous = null, guestMarker = false;
+   44:     try { previous = localStorage.getItem(ownerKey); guestMarker = localStorage.getItem("fk_guest_data") === "1"; } catch (_) {}
+   45:     var keys = localDataKeys(uidNow), carry = {};
+   46:     var mayCarry = guestMarker || !previous || previous === uidNow;
+   47:     if (mayCarry) keys.forEach(function (key) { var value = rawGet(key); if (value !== undefined) carry[key] = value; });
+   48:     var jobs = [];
+   49:     Object.keys(carry).forEach(function (key) {
+   50:       if (!Object.prototype.hasOwnProperty.call(remoteDocs, key)) {
+   51:         jobs.push(userRef(uidNow).collection("appData").doc(key).set({ value: carry[key], updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }));
+   52:       }
+   53:     });
+   54:     return Promise.all(jobs).then(function () {
+   55:       if (!mayCarry && previous && previous !== uidNow) LOCAL_KEYS.forEach(rawRemove);
+   56:       Object.keys(remoteDocs).forEach(function (key) { rawSet(key, remoteDocs[key]); });
+   57:       try {
+   58:         localStorage.setItem(ownerKey, uidNow);
+   59:         if (guestMarker) {
+   60:           var guestSession = localStorage.getItem("fk_guest_data_session") || "";
+   61:           localStorage.setItem("fk_guest_audio_migration_session", guestSession);
+   62:           if (guestSession) {
+   63:             var guestQueueKey = sessionKey("guest:" + guestSession);
+   64:             var guestSessions = rawGet(guestQueueKey), accountSessions = rawGet(sessionKey(uidNow));
+   65:             if (Array.isArray(guestSessions) && guestSessions.length) {
+
+--- .\aset\firestore-sync.js | BARIS 105-155 ---
+  105:       });
+  106:     }, Promise.resolve()).then(function () { flushingData = false; return true; }, function (err) {
+  107:       flushingData = false; console.warn("Antrean sinkronisasi Fukoria ditahan sampai koneksi pulih:", err); return false;
+  108:     });
+  109:   }
+  110: 
+  111:   function sessionPayload(session) {
+  112:     return {
+  113:       startedAt: firebase.firestore.Timestamp.fromMillis(Number(session.startedAt) || Date.now()),
+  114:       endedAt: firebase.firestore.Timestamp.fromMillis(Number(session.endedAt) || Date.now()),
+  115:       plannedSeconds: Math.max(0, Number(session.plannedSeconds) || 0),
+  116:       focusedSeconds: Math.max(0, Number(session.focusedSeconds) || 0),
+  117:       completed: !!session.completed,
+  118:       createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  119:     };
+  120:   }
+  121:   function flushSessionQueue() {
+  122:     if (!isOwnerReady() || flushingSessions || !navigator.onLine) return Promise.resolve(false);
+  123:     var targetUid = uid, queue = rawGet(sessionKey(targetUid));
+  124:     if (!Array.isArray(queue) || !queue.length) return Promise.resolve(true);
+  125:     flushingSessions = true;
+  126:     return queue.reduce(function (chain, item) {
+  127:       return chain.then(function () {
+  128:         if (uid !== targetUid || !remoteReady) return;
+  129:         return userRef(targetUid).collection("focusSessions").doc(item.id).set(sessionPayload(item), { merge: true }).then(function () {
+  130:           var latest = rawGet(sessionKey(targetUid));
+  131:           if (Array.isArray(latest)) rawSet(sessionKey(targetUid), latest.filter(function (x) { return x.id !== item.id; }));
+  132:         });
+  133:       });
+  134:     }, Promise.resolve()).then(function () { flushingSessions = false; return true; }, function (err) {
+  135:       flushingSessions = false; console.warn("Antrean riwayat fokus menunggu koneksi:", err); return false;
+  136:     });
+  137:   }
+  138:   function flushProfileQueue() {
+  139:     if (!isOwnerReady() || !navigator.onLine) return Promise.resolve(false);
+  140:     var targetUid = uid, queued = rawGet(profileQueueKey(targetUid));
+  141:     if (!queued || !queued.patch) return Promise.resolve(true);
+  142:     return userRef(targetUid).set(Object.assign({}, queued.patch, { updatedAt: firebase.firestore.FieldValue.serverTimestamp() }), { merge: true }).then(function () {
+  143:       var latest = rawGet(profileQueueKey(targetUid));
+  144:       if (latest && latest.at === queued.at) rawRemove(profileQueueKey(targetUid));
+  145:       return true;
+  146:     }).catch(function (err) { console.warn("Antrean profil menunggu koneksi:", err); return false; });
+  147:   }
+  148:   function flushAll() { return Promise.all([flushDataQueue(), flushSessionQueue(), flushProfileQueue()]); }
+  149: 
+  150:   function attachListeners(targetUid) {
+  151:     var appRef = userRef(targetUid).collection("appData");
+  152:     listeners.push(appRef.onSnapshot(function (snap) {
+  153:       snap.docChanges().forEach(function (change) {
+  154:         var key = change.doc.id, data = change.doc.data();
+  155:         if (change.type === "removed") { rawRemove(key); return; }
+
+--- .\aset\firestore-sync.js | BARIS 210-260 ---
+  210:       if (!window.firebase || !firebase.auth) return false;
+  211:       firebase.auth().onAuthStateChanged(handleAuthChange);
+  212:       var current = firebase.auth().currentUser;
+  213:       if (current && current.emailVerified) return activateUser(current);
+  214:       return false;
+  215:     }).catch(function (err) { console.warn("Fukoria Cloud Sync tidak aktif:", err); return false; });
+  216:   }
+  217: 
+  218:   function save(key, value) {
+  219:     var storageKey = "fk_" + key;
+  220:     rawSet(storageKey, value);
+  221:     if (uid) enqueueData(storageKey, value);
+  222:   }
+  223:   function load(key, fallback) { var v = rawGet("fk_" + key); return v === undefined ? fallback : v; }
+  224:   function recordFocusSession(session) {
+  225:     var targetUid = uid || (window.firebase && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.uid);
+  226:     if (!targetUid) {
+  227:       try {
+  228:         if (localStorage.getItem("fk_guest") === "1") {
+  229:           var guestSession = localStorage.getItem("fk_guest_session");
+  230:           if (guestSession) targetUid = "guest:" + guestSession;
+  231:         }
+  232:       } catch (_) {}
+  233:     }
+  234:     if (!targetUid || !session) return Promise.resolve(false);
+  235:     var queue = rawGet(sessionKey(targetUid)); if (!Array.isArray(queue)) queue = [];
+  236:     var id = "fs_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10);
+  237:     queue.push({ id: id, startedAt: Number(session.startedAt) || Date.now(), endedAt: Number(session.endedAt) || Date.now(), plannedSeconds: Number(session.plannedSeconds) || 0, focusedSeconds: Number(session.focusedSeconds) || 0, completed: !!session.completed });
+  238:     if (queue.length > 500) queue = queue.slice(-500);
+  239:     rawSet(sessionKey(targetUid), queue);
+  240:     if (remoteReady && targetUid === uid) flushSessionQueue();
+  241:     return Promise.resolve(true);
+  242:   }
+  243:   function listFocusSessions(limit) {
+  244:     if (!isOwnerReady()) return Promise.resolve([]);
+  245:     return userRef().collection("focusSessions").orderBy("endedAt", "desc").limit(Math.min(200, Math.max(1, Number(limit) || 100))).get().then(function (snap) {
+  246:       var rows = []; snap.forEach(function (doc) { rows.push(Object.assign({ id: doc.id }, doc.data())); }); return rows;
+  247:     });
+  248:   }
+  249:   function updateProfile(data) {
+  250:     if (!uid) return Promise.resolve(false);
+  251:     var patch = {};
+  252:     if (data && typeof data.displayName === "string") patch.displayName = data.displayName.slice(0, 60);
+  253:     if (data && typeof data.photoURL === "string") patch.photoURL = data.photoURL.slice(0, 2048);
+  254:     if (!Object.keys(patch).length) return Promise.resolve(false);
+  255:     rawSet(profileQueueKey(uid), { patch: patch, at: Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 9) });
+  256:     return flushProfileQueue();
+  257:   }
+  258: 
+  259:   function apiRequest(path, options) {
+  260:     var current = firebase.auth().currentUser;
+
+--- .\aset\firestore-sync.js | BARIS 320-350 ---
+  320:       if (!data.url) throw new Error("Worker tidak mengembalikan URL pemutaran.");
+  321:       return data.url;
+  322:     });
+  323:   }
+  324:   function deleteSoundscape(id, path) {
+  325:     if (!isOwnerReady()) return Promise.reject(new Error("Akun belum tersambung ke cloud."));
+  326:     var prefix = "users/" + uid + "/soundscape/";
+  327:     if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id) || typeof path !== "string" || path !== prefix + id) return Promise.reject(new Error("Data lagu tidak valid."));
+  328:     return apiRequest("/v1/soundscapes/" + encodeURIComponent(id), { method: "DELETE" }).then(function () { return soundscapeRef().doc(id).delete(); });
+  329:   }
+  330: 
+  331:   function reconnect() {
+  332:     var current = window.firebase && firebase.auth && firebase.auth().currentUser;
+  333:     if (current && current.emailVerified && !remoteReady) activateUser(current);
+  334:     else flushAll();
+  335:   }
+  336:   window.addEventListener("online", reconnect);
+  337:   window.addEventListener("focus", reconnect);
+  338:   window.FukoriaData = {
+  339:     ready: boot(), load: load, save: save, recordFocusSession: recordFocusSession,
+  340:     listFocusSessions: listFocusSessions, updateProfile: updateProfile,
+  341:     listSoundscapes: listSoundscapes, uploadSoundscape: uploadSoundscape,
+  342:     getSoundscapeUrl: getSoundscapeUrl, deleteSoundscape: deleteSoundscape,
+  343:     flush: flushAll,
+  344:     get uid() { return uid; }, get synced() { return !!(uid && db && remoteReady); }
+  345:   };
+  346: })();
+
+--- .\halaman\06-insights-dan-burnout-radar.html | BARIS 1-15 ---
+    1: <!DOCTYPE html><html lang="id" class="dark"><head>
+    2: <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    3: <title>Insight & Burnout Radar â€” Fukoria</title>
+    4: <link rel="icon" type="image/png" href="../aset/favicon.png"><link rel="stylesheet" href="../aset/fukoria.css">
+    5: <script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=5"></script><script defer src="../aset/firestore-sync.js?v=5"></script><script defer src="../aset/fukoria.js?v=6"></script>
+    6: <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    7: <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    8: <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+    9: <style>body{background:#0D1321;background-image:radial-gradient(ellipse 80% 50% at 20% 10%,rgba(108,142,239,.14),transparent 60%),radial-gradient(ellipse 60% 50% at 85% 25%,rgba(94,234,212,.08),transparent 55%),linear-gradient(160deg,#0D1321 0%,#1B2838 100%);font-family:Inter,sans-serif}.card{background:rgba(20,28,46,.78);border:1px solid rgba(232,230,227,.1);backdrop-filter:blur(16px);border-radius:16px}.metric{font-family:'JetBrains Mono',monospace}.material-symbols-outlined{vertical-align:middle}.range[aria-pressed=true]{background:rgba(108,142,239,.2);color:#DBE1FF;border-color:#6C8EEF}.insight-blue-accent{color:#6C8EEF;border-color:rgba(108,142,239,.4)}
+   10: </style>
+   11: <link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#0D1321"></head>
+   12: <body class="text-slate-100 min-h-screen">
+   13: <div class="min-h-screen flex relative overflow-x-hidden">
+   14:   <!-- Ornamen garis Fukoria: aksen biru -->
+   15:   <svg aria-hidden="true" class="fixed inset-0 w-full h-full pointer-events-none z-0 opacity-15" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice">
+
+--- .\halaman\06-insights-dan-burnout-radar.html | BARIS 75-90 ---
+   75:     <h1 class="text-2xl sm:text-3xl font-bold text-white">Insight &amp; Burnout Radar</h1>
+   76:     <p class="text-slate-400 mt-1">Ringkasan berdasarkan aktivitas Fukoria dan check-in yang kamu isi.</p>
+   77:   </div>
+   78:   <div class="flex gap-2 flex-wrap">
+   79:     <button class="range rounded-full border border-slate-700 px-4 py-2 text-sm" data-insight-range="1">Hari ini</button>
+   80:     <button class="range rounded-full border border-slate-700 px-4 py-2 text-sm" data-insight-range="7">7 hari</button>
+   81:     <button class="range rounded-full border border-slate-700 px-4 py-2 text-sm" data-insight-range="30">30 hari</button>
+   82:   </div>
+   83: </header>
+   84: <section class="card p-5 sm:p-6 mb-5"><div class="flex flex-wrap justify-between items-center gap-3"><div><p class="text-sm text-slate-400">Indikator beban digital</p><h2 class="text-xl font-semibold mt-1">Burnout Radar</h2></div><span data-insight="fatigue-status" class="text-xs font-semibold tracking-wide rounded-full px-3 py-2 bg-slate-800 text-slate-300">MENUNGGU DATA</span></div><div class="grid md:grid-cols-[1fr_auto] gap-5 items-center mt-5"><div><div class="flex justify-between items-end mb-2"><span class="text-sm text-slate-400">Skor indikatif</span><strong class="metric text-2xl" data-insight="fatigue-score">â€”</strong></div><div class="h-3 rounded-full bg-slate-800 overflow-hidden"><div data-insight="fatigue-fill" class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-400" style="width:0%"></div></div><div class="flex justify-between text-xs text-slate-500 mt-2"><span>0 Â· Rendah</span><span>100 Â· Tinggi</span></div></div><p data-insight="fatigue-explain" class="text-sm leading-6 text-slate-300 max-w-md">Belum cukup catatan untuk menghitung indikator.</p></div><p class="text-xs text-slate-500 mt-4">Ini indikator kebiasaan, bukan diagnosis medis atau penilaian kesehatan mental.</p></section>
+   85: <section class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5"><article class="card p-5"><p class="text-sm text-slate-400">Total waktu fokus</p><p class="metric text-2xl font-bold mt-2" data-insight="focus-total">0m</p><p class="text-xs text-slate-500 mt-2">Hanya waktu yang tercatat oleh timer Fukoria</p></article><article class="card p-5"><p class="text-sm text-slate-400">Sesi fokus</p><p class="metric text-2xl font-bold mt-2" data-insight="focus-sessions">0</p><p class="text-xs text-slate-500 mt-2">Sesi yang memiliki durasi tercatat</p></article><article class="card p-5"><p class="text-sm text-slate-400">Rata-rata per sesi</p><p class="metric text-2xl font-bold mt-2" data-insight="focus-average">â€”</p><p class="text-xs text-slate-500 mt-2">Total fokus dibagi jumlah sesi</p></article><article class="card p-5"><p class="text-sm text-slate-400">Check-in tercatat</p><p class="metric text-2xl font-bold mt-2" data-insight="checkin-count">0</p><p class="text-xs text-slate-500 mt-2">Sebelum atau sesudah sesi fokus</p></article></section>
+   86: <section class="grid lg:grid-cols-2 gap-5 mb-5"><article class="card p-5 sm:p-6"><h2 class="font-semibold text-lg">Tren waktu fokus per hari</h2><p class="text-sm text-slate-400 mt-1">Grafik garis memperlihatkan perubahan durasi fokus yang benar-benar tercatat dari hari ke hari.</p><div data-insight="daily-chart" class="flex items-end gap-2 mt-5 min-h-40"></div></article><article class="card p-5 sm:p-6"><h2 class="font-semibold text-lg">Tren energi berdasarkan waktu</h2><p class="text-sm text-slate-400 mt-1">Garis menunjukkan perubahan rata-rata energi dari check-in aktual (skala 1â€“5).</p><div data-insight="energy-chart" class="flex items-end gap-3 mt-5 min-h-40"></div><div class="flex gap-5 text-sm mt-4"><span class="text-slate-400">Energi rata-rata: <b class="text-white" data-insight="energy-average">â€”</b></span><span class="text-slate-400">Kejernihan: <b class="text-white" data-insight="clarity-average">â€”</b></span></div></article></section>
+   87: <section class="card p-5 sm:p-6 mb-5"><div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="font-semibold text-lg">Jeda mata 20 detik</h2><p class="text-sm text-slate-400 mt-1">Menghitung berapa kali timer jeda dibuka dan selesai sampai nol.</p></div><div class="text-right"><strong class="metric text-2xl" data-insight="break-percent">â€”</strong><p class="text-xs text-slate-500">tingkat penyelesaian</p></div></div><div class="h-3 rounded-full bg-slate-800 overflow-hidden mt-4"><div data-insight="break-fill" class="h-full bg-gradient-to-r from-emerald-400 to-teal-300 rounded-full" style="width:0%"></div></div><p class="text-sm text-slate-300 mt-3"><span data-insight="break-count">0 / 0</span> jeda selesai</p><p class="text-sm text-slate-400 mt-1" data-insight="break-explain">Belum ada jeda yang tercatat.</p></section>
+   88: <section class="card p-5 sm:p-6"><h2 class="font-semibold text-lg">Cara membaca Insight</h2><div class="grid sm:grid-cols-2 gap-4 mt-4 text-sm text-slate-300 leading-6"><p><b class="text-white">Waktu fokus:</b> waktu ketika timer fokus Fukoria berjalan dan tercatat. Ini bukan pelacak seluruh aktivitas layar HP/komputer.</p><p><b class="text-white">Energi & kejernihan:</b> penilaian pribadi yang kamu pilih di check-in sebelum/sesudah sesi. Angka kosong berarti belum ada jawaban.</p><p><b class="text-white">Kepatuhan jeda:</b> jeda mata 20 detik yang timer-nya mencapai nol dibanding jumlah jeda yang dibuka.</p><p><b class="text-white">Burnout Radar:</b> skor gabungan dari energi (45%), penggunaan batas waktu fokus harian (35%), dan jeda yang belum selesai (20%). Skor hanya muncul setelah data cukup; bukan diagnosis.</p></div><p data-insight="data-note" class="text-xs text-slate-500 border-t border-slate-700 mt-5 pt-4"></p></section>
+   89:     </main>
+   90:   </div>
+
+========================================
+TARGET: ANDROID
+========================================
+
+--- .\Fukoria-Android\www\aset\fukoria.js | BARIS 1-125 ---
+    1: // Fukoria — navigasi prototipe, timer sesi, akun (Firebase Auth lewat auth.js), F11 layar penuh, kunci seleksi teks, dan logo.
+    2: // File ini dipakai oleh semua halaman di folder halaman/.
+    3: (function () {
+    4:   function start() {
+    5:   // Service worker: supaya bisa dipasang sebagai aplikasi & jalan offline (tidak dipakai di file:// atau Electron)
+    6:   try {
+    7:     if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    8:       navigator.serviceWorker.register(new URL("../sw.js", document.currentScript ? document.currentScript.src : location.href).href).catch(function () {});
+    9:     }
+   10:   } catch (e) {}
+   11: 
+   12:   var FILES = {"1": "01-workspace-utama-idle-state", "2": "02-pre-session-cognitive-check-in", "3": "03-active-focus-session-flow-mode", "4": "04-micro-break-overlay-20-20-20", "5": "05-post-session-check-in", "6": "06-insights-dan-burnout-radar", "7": "07-perpustakaan-istirahat-break-library", "8": "08-pengaturan-dan-wellness-guardrails", "9": "09-pengaturan-sesi-adaptif", "10": "10-pengaturan-mode-konteks", "11": "11-pengaturan-profil-dan-persona", "12": "12-pengaturan-tampilan", "13": "13-pengaturan-notifikasi", "14": "14-pengaturan-soundscape", "15": "15-pengaturan-posture-check", "16": "16-pengaturan-motivasi", "17": "17-pengaturan-data-dan-privasi", "18": "18-pengaturan-bantuan", "19": "19-landing-login-fukoria", "20": "20-quick-onboarding-3-langkah", "21": "21-edit-profil-modal", "22": "22-panduan-relaksasi-mata-20-20-20", "23": "23-panduan-peregangan-leher-dan-bahu", "24": "24-panduan-box-breathing-4-4-4-4", "25": "25-panduan-peregangan-pergelangan-tangan", "26": "26-panduan-peregangan-punggung-dan-bahu", "27": "27-panduan-palming-mata", "28": "28-daftar-akun", "29": "29-verifikasi-email", "30": "30-pilih-akun-google", "31": "31-onboarding-langkah-2", "32": "32-onboarding-langkah-3"}; // nomor halaman -> nama file
+   13:   var page = parseInt((location.pathname.split("/").pop() || "").slice(0, 2), 10) || 0;
+   14:   // Pertahankan mode preview saat berpindah halaman dalam tab yang sama.
+   15:   var fromScreenList = /(?:^|\/)daftar-layar\.html(?:$|[?#])/i.test(document.referrer || "");
+   16:   try { fromScreenList = fromScreenList || sessionStorage.getItem("fk_screen_preview") === "1"; } catch (e) {}
+   17:   var $ = function (s, r) { return (r || document).querySelector(s); };
+   18:   var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
+   19:   function go(n) { if (FILES[n]) location.href = FILES[n] + ".html"; }
+   20:   var cloudReloadTimer = null;
+   21:   window.addEventListener("fukoria:cloudchange", function () {
+   22:     // Jangan memuat ulang timer aktif atau membuang input yang sedang diketik.
+   23:     if (page === 3) return;
+   24:     var active = document.activeElement;
+   25:     if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) { toast("Data dari perangkat lain sudah diterima. Perubahan akan terlihat setelah halaman dimuat ulang."); return; }
+   26:     clearTimeout(cloudReloadTimer);
+   27:     cloudReloadTimer = setTimeout(function () { if (document.visibilityState !== "hidden") location.reload(); }, 450);
+   28:   });
+   29:   function toast(msg) {
+   30:     var t = document.getElementById("fg-toast");
+   31:     if (!t) { t = document.createElement("div"); t.id = "fg-toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+   32:     t.textContent = msg; t.className = "show";
+   33:     clearTimeout(t._h); t._h = setTimeout(function () { t.className = ""; }, 2600);
+   34:   }
+   35:   var SOON = "Fitur ini akan berfungsi setelah aplikasi dibangun dengan backend.";
+   36: 
+   37:   // ---------- Penyimpanan lokal ----------
+   38:   function load(k, d) { if (window.FukoriaData) return window.FukoriaData.load(k, d); try { var v = JSON.parse(localStorage.getItem("fk_" + k)); return v === null ? d : v; } catch (e) { return d; } }
+   39:   function save(k, v) { if (window.FukoriaData) { window.FukoriaData.save(k, v); return; } try { localStorage.setItem("fk_" + k, JSON.stringify(v)); } catch (e) {} }
+   40:   function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+   41:   function day() { // statistik harian, otomatis kembali 0 saat ganti hari
+   42:     var s = load("day", null);
+   43:     if (!s || s.date !== today()) { s = { date: today(), sessions: 0, focusSec: 0, snooze: 2 }; save("day", s); }
+   44:     return s;
+   45:   }
+   46:   function dur() { return load("dur", 25); }
+   47:   function pad(n) { return (n < 10 ? "0" : "") + n; }
+   48:   function mmss(sec) { sec = Math.max(0, Math.round(sec)); return pad(Math.floor(sec / 60)) + ":" + pad(sec % 60); }
+   49:   function hm(sec) { var m = Math.floor(sec / 60), h = Math.floor(m / 60); return h ? h + "j " + (m % 60) + "m" : m + "m"; }
+   50:   function setText(sel, t) { var el = $(sel); if (el) el.textContent = t; }
+   51:   // ---------- Data Insight: riwayat fokus, check-in, dan jeda ----------
+   52:   function wellnessData() {
+   53:     var w = load("wellness", null);
+   54:     if (!w || typeof w !== "object") w = { checkins: [], breaks: [] };
+   55:     if (!Array.isArray(w.checkins)) w.checkins = [];
+   56:     if (!Array.isArray(w.breaks)) w.breaks = [];
+   57:     return w;
+   58:   }
+   59:   function saveWellness(w) {
+   60:     w.checkins = (w.checkins || []).slice(-500);
+   61:     w.breaks = (w.breaks || []).slice(-500);
+   62:     save("wellness", w);
+   63:   }
+   64:   function selectedChoice(name) {
+   65:     var el = $('[data-fk-choice="' + name + '"][aria-pressed="true"]');
+   66:     return el ? { value: Number(el.getAttribute("data-fk-value")), label: (el.textContent || "").replace(/\s+/g, " ").trim() } : null;
+   67:   }
+   68:   function captureCheckin(phase) {
+   69:     var energy = selectedChoice("energy");
+   70:     var clarity = selectedChoice("clarity");
+   71:     var difficulty = selectedChoice("difficulty");
+   72:     if (!energy && !clarity && !difficulty) return;
+   73:     var symptoms = $$('[data-fk-symptom][aria-pressed="true"]').map(function (b) { return b.getAttribute("data-fk-symptom"); });
+   74:     var w = wellnessData();
+   75:     w.checkins.push({ id: "ci_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7), phase: phase, at: Date.now(), date: today(), energy: energy ? energy.value : null, clarity: clarity ? clarity.value : null, difficulty: difficulty ? difficulty.value : null, symptoms: symptoms });
+   76:     saveWellness(w);
+   77:   }
+   78:   function beginBreakLog() {
+   79:     var w = wellnessData(), id = "br_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+   80:     w.breaks.push({ id: id, startedAt: Date.now(), date: today(), completed: false });
+   81:     saveWellness(w);
+   82:     return id;
+   83:   }
+   84:   function finishBreakLog(id) {
+   85:     if (!id) return;
+   86:     var w = wellnessData();
+   87:     w.breaks.forEach(function (b) { if (b.id === id) { b.completed = true; b.completedAt = Date.now(); } });
+   88:     saveWellness(w);
+   89:   }
+   90:   function recordFocusHistory(seconds) {
+   91:     var rows = load("history", []);
+   92:     if (!Array.isArray(rows)) rows = [];
+   93:     var key = today(), row = rows.filter(function (x) { return x && x.date === key; })[0];
+   94:     if (!row) { row = { date: key, sessions: 0, focusSec: 0 }; rows.push(row); }
+   95:     row.sessions += 1; row.focusSec += Math.max(0, Math.round(seconds));
+   96:     rows.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+   97:     save("history", rows.slice(-90));
+   98:   }
+   99:   function ring(frac) { // frac 0..1 = sisa waktu
+  100:     var c = $('[data-fk="ring"]'); if (!c) return;
+  101:     var len = parseFloat(c.getAttribute("stroke-dasharray")) || 0;
+  102:     c.setAttribute("stroke-dashoffset", String(len * (1 - Math.max(0, Math.min(1, frac)))));
+  103:   }
+  104: 
+  105:   // ---------- Sesi fokus ----------
+  106:   function run() { return load("run", null); }
+  107:   function startRun(min, priorityTasks) { var d = day(); save("run", { total: min * 60, end: Date.now() + min * 60000, startedAt: Date.now(), paused: false, left: null, n: d.sessions + 1, priorityTasks: Array.isArray(priorityTasks) ? priorityTasks.slice(0, 3) : [] }); }
+  108:   function leftOf(r) { return r.paused ? r.left : (r.end - Date.now()) / 1000; }
+  109:   function stopRun(credit) { // hentikan sesi; credit = hitung waktu fokusnya
+  110:     var r = run(); if (!r) return;
+  111:     var used = Math.min(r.total, Math.max(0, r.total - leftOf(r)));
+  112:     if (credit && used >= 1) { var d = day(); d.sessions += 1; d.focusSec += used; save("day", d); recordFocusHistory(used); if (window.FukoriaData && window.FukoriaData.recordFocusSession) window.FukoriaData.recordFocusSession({ startedAt: r.startedAt || (Date.now() - used * 1000), endedAt: Date.now(), plannedSeconds: r.total, focusedSeconds: Math.round(used), completed: leftOf(r) <= 1 }); }
+  113:     save("run", null);
+  114:   }
+  115: 
+  116:   // [halaman (null = semua), pola teks tombol, tujuan (angka) atau fungsi]
+  117:   var RULES = [
+  118:     [null, /fukoria home/, 1],
+  119:     [null, /^home\s*home$/, 1],
+  120:     [null, /^bar_chart\s*insights$/, 6],
+  121:     [null, /^menu_book\s*istirahat$/, 7],
+  122:     [null, /^settings\s*pengaturan$/, 8],
+  123:     [null, /ganti tema/, 12],
+  124:     [null, /^notifikasi\s*notifications$/, 13],
+  125:     [null, /^music_note\s*preset/, 14],
+
+--- .\Fukoria-Android\www\aset\fukoria.js | BARIS 760-970 ---
+  760:     var found = false;
+  761:     items.forEach(function (item) {
+  762:       if (item && item.id === id) { item.completed = !!checked; found = true; }
+  763:     });
+  764:     if (!found) return;
+  765:     saveTasks(items);
+  766:     renderTasks();
+  767:   }
+  768:   function initTasks() {
+  769:     var input = $("#fk-task-input"), list = $("#fk-task-list");
+  770:     if (!input || !list || input.getAttribute("data-fk-task-ready") === "1") return;
+  771:     input.setAttribute("data-fk-task-ready", "1");
+  772:     input.addEventListener("keydown", function (e) {
+  773:       if (e.key === "Enter") { e.preventDefault(); addTask(); }
+  774:     });
+  775:     list.addEventListener("change", function (e) {
+  776:       var target = e.target;
+  777:       if (target && target.hasAttribute("data-fk-task-toggle")) {
+  778:         toggleTask(target.getAttribute("data-fk-task-toggle"), target.checked);
+  779:       }
+  780:     });
+  781:     renderTasks();
+  782:   }
+  783: 
+  784:   // ---------- Insight & Burnout Radar ----------
+  785:   var insightRange = 7;
+  786:   function dateKey(d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  787:   function lastDays(n) {
+  788:     var out = [], now = new Date();
+  789:     for (var i = n - 1; i >= 0; i--) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); out.push(dateKey(d)); }
+  790:     return out;
+  791:   }
+  792:   function safePct(n) { return Math.max(0, Math.min(100, Math.round(n || 0))); }
+  793:   function drawInsightLineChart(container, labels, values, options) {
+  794:     if (!container) return;
+  795:     options = options || {};
+  796:     container.textContent = "";
+  797:     var valid = values.filter(function (v) { return v !== null && isFinite(v); });
+  798:     if (!valid.length) {
+  799:       var empty = document.createElement("p");
+  800:       empty.className = "text-sm text-slate-400 py-12 text-center";
+  801:       empty.textContent = options.emptyText || "Belum ada catatan pada periode ini.";
+  802:       container.appendChild(empty);
+  803:       return;
+  804:     }
+  805:     var ns = "http://www.w3.org/2000/svg", width = 720, height = 270;
+  806:     var left = 58, right = 18, top = 18, bottom = 48;
+  807:     var plotW = width - left - right, plotH = height - top - bottom;
+  808:     var max = options.maxValue || Math.max(1, Math.ceil(Math.max.apply(null, valid) * 1.18));
+  809:     var min = options.minValue || 0;
+  810:     function x(i) { return left + (labels.length <= 1 ? plotW / 2 : i * plotW / (labels.length - 1)); }
+  811:     function y(v) { return top + plotH - ((v - min) / Math.max(1, max - min)) * plotH; }
+  812:     function el(tag, attrs, text) {
+  813:       var node = document.createElementNS(ns, tag);
+  814:       Object.keys(attrs || {}).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+  815:       if (text !== undefined) node.textContent = text;
+  816:       return node;
+  817:     }
+  818:     var svg = el("svg", { viewBox: "0 0 " + width + " " + height, role: "img", "aria-label": options.ariaLabel || "Grafik garis Insight Fukoria", width: "100%", height: "auto", preserveAspectRatio: "xMidYMid meet" });
+  819:     for (var g = 0; g <= 4; g++) {
+  820:       var gy = top + plotH * g / 4, gv = max - (max - min) * g / 4;
+  821:       svg.appendChild(el("line", { x1: left, y1: gy, x2: width - right, y2: gy, stroke: "rgba(148,163,184,.18)", "stroke-width": 1 }));
+  822:       var tick = options.tickFormat ? options.tickFormat(gv) : String(Math.round(gv));
+  823:       svg.appendChild(el("text", { x: left - 10, y: gy + 4, fill: "#94a3b8", "font-size": 11, "text-anchor": "end" }, tick));
+  824:     }
+  825:     var path = "", started = false;
+  826:     values.forEach(function (v, i) {
+  827:       if (v === null || !isFinite(v)) { started = false; return; }
+  828:       path += (started ? " L " : " M ") + x(i).toFixed(1) + " " + y(v).toFixed(1);
+  829:       started = true;
+  830:     });
+  831:     svg.appendChild(el("path", { d: path, fill: "none", stroke: options.lineColor || "#38bdf8", "stroke-width": 4, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+  832:     values.forEach(function (v, i) {
+  833:       if (v === null || !isFinite(v)) return;
+  834:       var circle = el("circle", { cx: x(i), cy: y(v), r: 5, fill: options.lineColor || "#38bdf8", stroke: "#0f172a", "stroke-width": 2 });
+  835:       var title = el("title", {}, labels[i] + ": " + (options.valueFormat ? options.valueFormat(v) : v));
+  836:       circle.appendChild(title); svg.appendChild(circle);
+  837:       if (labels.length <= 10 || i % Math.ceil(labels.length / 7) === 0 || i === labels.length - 1) {
+  838:         svg.appendChild(el("text", { x: x(i), y: height - 17, fill: "#94a3b8", "font-size": 11, "text-anchor": "middle" }, labels[i]));
+  839:       }
+  840:     });
+  841:     container.appendChild(svg);
+  842:     var legend = document.createElement("p"); legend.className = "text-xs text-slate-400 mt-2";
+  843:     legend.textContent = options.legend || "Setiap titik mewakili catatan aktual pada tanggal/waktu tersebut.";
+  844:     container.appendChild(legend);
+  845:   }
+  846:   function renderInsights() {
+  847:     var days = lastDays(insightRange), daySet = {};
+  848:     days.forEach(function (d) { daySet[d] = true; });
+  849:     var history = load("history", []); if (!Array.isArray(history)) history = [];
+  850:     var todayStats = day();
+  851:     if (!history.some(function (r) { return r && r.date === today(); }) && todayStats.sessions) history.push({ date: today(), sessions: todayStats.sessions, focusSec: todayStats.focusSec });
+  852:     var hist = history.filter(function (r) { return r && daySet[r.date]; });
+  853:     var w = wellnessData();
+  854:     var checkins = w.checkins.filter(function (c) { return c && daySet[c.date]; });
+  855:     var breaks = w.breaks.filter(function (b) { return b && daySet[b.date]; });
+  856:     var totalFocus = hist.reduce(function (a, r) { return a + (Number(r.focusSec) || 0); }, 0);
+  857:     var totalSessions = hist.reduce(function (a, r) { return a + (Number(r.sessions) || 0); }, 0);
+  858:     var completedBreaks = breaks.filter(function (b) { return b.completed; }).length;
+  859:     var energyRows = checkins.filter(function (c) { return Number(c.energy) >= 1 && Number(c.energy) <= 5; });
+  860:     var avgEnergy = energyRows.length ? energyRows.reduce(function (a, c) { return a + Number(c.energy); }, 0) / energyRows.length : null;
+  861:     var avgClarityRows = checkins.filter(function (c) { return Number(c.clarity) >= 1 && Number(c.clarity) <= 3; });
+  862:     var avgClarity = avgClarityRows.length ? avgClarityRows.reduce(function (a, c) { return a + Number(c.clarity); }, 0) / avgClarityRows.length : null;
+  863:     var focusLimit = Number(load("limit", 8)) * 3600 * Math.max(1, days.length);
+  864:     var loadPct = safePct(totalFocus / Math.max(1, focusLimit) * 100);
+  865:     var missedPct = breaks.length ? safePct((breaks.length - completedBreaks) / breaks.length * 100) : null;
+  866:     var enough = energyRows.length >= 3 && breaks.length >= 2 && hist.length >= 2;
+  867:     var fatigue = enough ? safePct((5 - avgEnergy) / 4 * 45 + loadPct * 0.35 + (missedPct || 0) * 0.20) : null;
+  868:     var scoreEl = $('[data-insight="fatigue-score"]');
+  869:     if (scoreEl) scoreEl.textContent = fatigue === null ? "—" : fatigue + " / 100";
+  870:     var fill = $('[data-insight="fatigue-fill"]'); if (fill) fill.style.width = (fatigue === null ? 0 : fatigue) + "%";
+  871:     var status = $('[data-insight="fatigue-status"]');
+  872:     if (status) status.textContent = fatigue === null ? "MENUNGGU DATA" : fatigue >= 70 ? "BEBAN TINGGI" : fatigue >= 45 ? "PERLU DIPERHATIKAN" : "RELATIF TERKENDALI";
+  873:     setText('[data-insight="fatigue-explain"]', fatigue === null ? "Belum cukup catatan untuk menghitung indikator. Isi check-in energi dan selesaikan beberapa jeda agar tren mulai terbentuk." : fatigue >= 70 ? "Catatan menunjukkan kombinasi energi lebih rendah, beban fokus, atau jeda yang belum selesai. Pertimbangkan sesi lebih pendek dan istirahat." : fatigue >= 45 ? "Ada beberapa tanda beban. Periksa kembali energi setelah sesi dan jangan melewatkan jeda." : "Belum terlihat pola beban tinggi dari catatan yang tersedia. Tetap sesuaikan durasi dengan kondisi tubuh.");
+  874:     setText('[data-insight="focus-total"]', hm(totalFocus));
+  875:     setText('[data-insight="focus-sessions"]', String(totalSessions));
+  876:     setText('[data-insight="focus-average"]', totalSessions ? hm(totalFocus / totalSessions) : "—");
+  877:     setText('[data-insight="break-count"]', completedBreaks + " / " + breaks.length);
+  878:     setText('[data-insight="break-percent"]', breaks.length ? safePct(completedBreaks / breaks.length * 100) + "%" : "—");
+  879:     var breakBar = $('[data-insight="break-fill"]'); if (breakBar) breakBar.style.width = (breaks.length ? safePct(completedBreaks / breaks.length * 100) : 0) + "%";
+  880:     setText('[data-insight="break-explain"]', breaks.length ? "Dari " + breaks.length + " kali layar jeda 20 detik dibuka, " + completedBreaks + " selesai sampai timer habis." : "Belum ada jeda 20 detik yang tercatat pada periode ini.");
+  881:     setText('[data-insight="energy-average"]', avgEnergy === null ? "—" : avgEnergy.toFixed(1) + " / 5");
+  882:     setText('[data-insight="clarity-average"]', avgClarity === null ? "—" : avgClarity.toFixed(1) + " / 3");
+  883:     setText('[data-insight="checkin-count"]', String(checkins.length));
+  884:     var chart = $('[data-insight="daily-chart"]');
+  885:     var focusValues = days.map(function (date) {
+  886:       var row = hist.filter(function (r) { return r.date === date; })[0];
+  887:       return row ? (Number(row.focusSec) || 0) / 60 : 0;
+  888:     });
+  889:     var focusLabels = days.map(function (date) { return date.slice(-2) + "/" + date.split("-")[1]; });
+  890:     drawInsightLineChart(chart, focusLabels, focusValues, {
+  891:       lineColor: "#38bdf8", ariaLabel: "Grafik garis durasi fokus harian",
+  892:       tickFormat: function (v) { return Math.round(v) + "m"; },
+  893:       valueFormat: function (v) { return hm(v * 60); },
+  894:       legend: "Garis menunjukkan durasi fokus tercatat per hari; titik yang lebih tinggi berarti durasi lebih lama."
+  895:     });
+  896:     var energyChart = $('[data-insight="energy-chart"]');
+  897:     var buckets = [{label:"06–09",from:6,to:9},{label:"09–12",from:9,to:12},{label:"12–15",from:12,to:15},{label:"15–18",from:15,to:18},{label:"18–22",from:18,to:22}];
+  898:     var energyValues = buckets.map(function (bucket) {
+  899:       var values = energyRows.filter(function (c) {
+  900:         var h = new Date(c.at).getHours(); return h >= bucket.from && h < bucket.to;
+  901:       }).map(function (c) { return Number(c.energy); });
+  902:       return values.length ? values.reduce(function (a,b) { return a+b; },0)/values.length : null;
+  903:     });
+  904:     drawInsightLineChart(energyChart, buckets.map(function (b) { return b.label; }), energyValues, {
+  905:       maxValue: 5, minValue: 0, lineColor: "#34d399", ariaLabel: "Grafik garis rata-rata energi berdasarkan waktu",
+  906:       tickFormat: function (v) { return Number(v).toFixed(1); },
+  907:       valueFormat: function (v) { return v.toFixed(1) + " / 5"; },
+  908:       emptyText: "Belum ada check-in energi pada periode ini.",
+  909:       legend: "Rata-rata energi dari check-in aktual (skala 1–5); bagian kosong berarti belum ada catatan."
+  910:     });
+  911:     var note = $('[data-insight="data-note"]');
+  912:     if (note) note.textContent = "Sumber: timer fokus Fukoria, check-in sebelum/sesudah sesi, dan timer jeda mata 20 detik. Ini bukan total waktu layar perangkat. Data lama sebelum pencatatan Insight aktif tidak dapat direkonstruksi.";
+  913:   }
+  914:   function initInsights() {
+  915:     $$('[data-insight-range]').forEach(function (b) {
+  916:       b.setAttribute("aria-pressed", Number(b.getAttribute("data-insight-range")) === insightRange ? "true" : "false");
+  917:       b.addEventListener("click", function () {
+  918:         insightRange = Number(b.getAttribute("data-insight-range")) || 7;
+  919:         $$('[data-insight-range]').forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); x.classList.toggle("bg-indigo-500/20", x === b); x.classList.toggle("text-indigo-200", x === b); });
+  920:         renderInsights();
+  921:       });
+  922:     });
+  923:     renderInsights();
+  924:   }
+  925: 
+  926:   // ---------- Tampilan per halaman ----------
+  927:   function renderHome() {
+  928:     var d = day(), m = dur();
+  929:     setText('[data-fk="timer"]', mmss(m * 60));
+  930:     setText('[data-fk="timerlabel"]', "Siap — sesi fokus #" + (d.sessions + 1));
+  931:     setText('[data-fk="sessions"]', "Sesi Hari Ini: " + d.sessions);
+  932:     setText('[data-fk="screen"]', hm(d.focusSec) + " layar");
+  933:     ring(1);
+  934:     renderTasks();
+  935:     $$("[data-fk-dur]").forEach(function (b) {
+  936:       var on = +b.getAttribute("data-fk-dur") === m;
+  937:       b.style.borderColor = on ? "#6C8EEF" : ""; b.style.background = on ? "rgba(108,142,239,.22)" : "";
+  938:       b.setAttribute("aria-pressed", on ? "true" : "false");
+  939:     });
+  940:   }
+  941:   function togglePause(btn) {
+  942:     var r = run(); if (!r) return;
+  943:     if (r.paused) { r.end = Date.now() + r.left * 1000; r.paused = false; r.left = null; }
+  944:     else { r.left = leftOf(r); r.paused = true; }
+  945:     save("run", r); paintPause(btn || pauseBtn());
+  946:   }
+  947:   function pauseBtn() { return $$("button").filter(function (b) { return /^(pause|play_arrow)\s*(jeda|lanjut)$/.test(labelOf(b)); })[0]; }
+  948:   function paintPause(b) {
+  949:     var r = run(); if (!b || !r) return;
+  950:     var ic = b.querySelector(".material-symbols-outlined"), sp = $$("span", b).filter(function (s) { return s !== ic; })[0];
+  951:     if (ic) ic.textContent = r.paused ? "play_arrow" : "pause";
+  952:     if (sp) sp.textContent = r.paused ? "Lanjut" : "Jeda";
+  953:   }
+  954:   function tickFlow() {
+  955:     var r = run(); if (!r) return;
+  956:     var left = leftOf(r);
+  957:     setText('[data-fk="timer"]', mmss(left)); ring(left / r.total);
+  958:     if (!r.paused && left <= 0) { stopRun(true); go(4); }
+  959:   }
+  960:   function ready(sess) {
+  961:     if (sess) SESSION = sess;
+  962:     // Logo Fukoria menggantikan ikon perisai bawaan Stitch
+  963:     $$(".material-symbols-outlined").forEach(function (s) {
+  964:       if (s.textContent.trim() !== "shield") return;
+  965:       var p = s.parentElement, img = document.createElement("img");
+  966:       img.src = "../aset/logo-256.png"; img.alt = "Fukoria"; img.className = "fg-logo";
+  967:       if (p.matches('a[aria-label*="Fukoria"]')) {
+  968:         img.style.width = img.style.height = "36px";
+  969:         p.replaceChild(img, s);
+  970:         p.style.background = "transparent"; p.style.border = "0"; p.style.boxShadow = "none";
+
+--- .\Fukoria-Android\www\aset\firestore-sync.js | BARIS 1-65 ---
+    1: // Fukoria Cloud Sync â€” Firebase Auth + Firestore + Tigris melalui Worker.
+    2: // Data lokal dipertahankan; antrean offline dan pergantian akun dipisahkan per UID.
+    3: (function () {
+    4:   "use strict";
+    5:   var SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
+    6:   var STORAGE_API = "https://fukoria-storage-api.nightfriendr.workers.dev";
+    7:   var MAX_ACCOUNT_SOUND_BYTES = 4 * 1024 * 1024 * 1024;
+    8:   var LOCAL_KEYS = ["fk_day", "fk_dur", "fk_run", "fk_goals", "fk_limit", "fk_vol", "fk_active", "fk_tasks", "fk_wellness", "fk_history", "fk_settings", "fk_profile", "fk_brain_analysis", "fk_reminders", "fk_onboarding_draft"];
+    9:   var db = null, uid = null, remoteReady = false, activating = null, authGeneration = 0;
+   10:   var listeners = [], writeTimers = {}, flushingData = false, flushingSessions = false;
+   11:   var queuePrefix = "fk_sync_queue_", sessionPrefix = "fk_focus_queue_";
+   12: 
+   13:   function sdkReady() { return !!(window.firebase && firebase.firestore); }
+   14:   function loadScript(src) {
+   15:     return new Promise(function (resolve, reject) {
+   16:       if (sdkReady()) return resolve();
+   17:       var existing = [].some.call(document.scripts, function (s) { return s.src === src; });
+   18:       if (existing) {
+   19:         var check = setInterval(function () { if (sdkReady()) { clearInterval(check); resolve(); } }, 50);
+   20:         setTimeout(function () { clearInterval(check); reject(new Error("Firebase SDK timeout: " + src)); }, 15000);
+   21:         return;
+   22:       }
+   23:       var s = document.createElement("script"); s.src = src; s.async = false;
+   24:       s.onload = function () { sdkReady() ? resolve() : reject(new Error("SDK Firestore tidak tersedia")); };
+   25:       s.onerror = function () { reject(new Error("Gagal memuat " + src)); };
+   26:       document.head.appendChild(s);
+   27:     });
+   28:   }
+   29:   function rawGet(key) { try { var v = localStorage.getItem(key); return v === null ? undefined : JSON.parse(v); } catch (_) { return undefined; } }
+   30:   function rawSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (_) { return false; } }
+   31:   function rawRemove(key) { try { localStorage.removeItem(key); } catch (_) {} }
+   32:   function userRef(targetUid) { return db.collection("users").doc(targetUid || uid); }
+   33:   function soundscapeRef() { return userRef().collection("soundscapes"); }
+   34:   function isOwnerReady() { return !!(uid && db && remoteReady); }
+   35:   function stopListeners() { listeners.forEach(function (off) { try { off(); } catch (_) {} }); listeners = []; }
+   36:   function localDataKeys(userId) { return LOCAL_KEYS.concat(["fk_prof_" + userId]); }
+   37:   function queueKey(userId) { return queuePrefix + userId; }
+   38:   function sessionKey(userId) { return sessionPrefix + userId; }
+   39:   function profileQueueKey(userId) { return "fk_profile_queue_" + userId; }
+   40:   function readObject(key) { var v = rawGet(key); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; }
+   41: 
+   42:   function migrateLocal(uidNow, remoteDocs) {
+   43:     var ownerKey = "fk_data_owner_uid", previous = null, guestMarker = false;
+   44:     try { previous = localStorage.getItem(ownerKey); guestMarker = localStorage.getItem("fk_guest_data") === "1"; } catch (_) {}
+   45:     var keys = localDataKeys(uidNow), carry = {};
+   46:     var mayCarry = guestMarker || !previous || previous === uidNow;
+   47:     if (mayCarry) keys.forEach(function (key) { var value = rawGet(key); if (value !== undefined) carry[key] = value; });
+   48:     var jobs = [];
+   49:     Object.keys(carry).forEach(function (key) {
+   50:       if (!Object.prototype.hasOwnProperty.call(remoteDocs, key)) {
+   51:         jobs.push(userRef(uidNow).collection("appData").doc(key).set({ value: carry[key], updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }));
+   52:       }
+   53:     });
+   54:     return Promise.all(jobs).then(function () {
+   55:       if (!mayCarry && previous && previous !== uidNow) LOCAL_KEYS.forEach(rawRemove);
+   56:       Object.keys(remoteDocs).forEach(function (key) { rawSet(key, remoteDocs[key]); });
+   57:       try {
+   58:         localStorage.setItem(ownerKey, uidNow);
+   59:         if (guestMarker) {
+   60:           var guestSession = localStorage.getItem("fk_guest_data_session") || "";
+   61:           localStorage.setItem("fk_guest_audio_migration_session", guestSession);
+   62:           if (guestSession) {
+   63:             var guestQueueKey = sessionKey("guest:" + guestSession);
+   64:             var guestSessions = rawGet(guestQueueKey), accountSessions = rawGet(sessionKey(uidNow));
+   65:             if (Array.isArray(guestSessions) && guestSessions.length) {
+
+--- .\Fukoria-Android\www\aset\firestore-sync.js | BARIS 105-155 ---
+  105:       });
+  106:     }, Promise.resolve()).then(function () { flushingData = false; return true; }, function (err) {
+  107:       flushingData = false; console.warn("Antrean sinkronisasi Fukoria ditahan sampai koneksi pulih:", err); return false;
+  108:     });
+  109:   }
+  110: 
+  111:   function sessionPayload(session) {
+  112:     return {
+  113:       startedAt: firebase.firestore.Timestamp.fromMillis(Number(session.startedAt) || Date.now()),
+  114:       endedAt: firebase.firestore.Timestamp.fromMillis(Number(session.endedAt) || Date.now()),
+  115:       plannedSeconds: Math.max(0, Number(session.plannedSeconds) || 0),
+  116:       focusedSeconds: Math.max(0, Number(session.focusedSeconds) || 0),
+  117:       completed: !!session.completed,
+  118:       createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  119:     };
+  120:   }
+  121:   function flushSessionQueue() {
+  122:     if (!isOwnerReady() || flushingSessions || !navigator.onLine) return Promise.resolve(false);
+  123:     var targetUid = uid, queue = rawGet(sessionKey(targetUid));
+  124:     if (!Array.isArray(queue) || !queue.length) return Promise.resolve(true);
+  125:     flushingSessions = true;
+  126:     return queue.reduce(function (chain, item) {
+  127:       return chain.then(function () {
+  128:         if (uid !== targetUid || !remoteReady) return;
+  129:         return userRef(targetUid).collection("focusSessions").doc(item.id).set(sessionPayload(item), { merge: true }).then(function () {
+  130:           var latest = rawGet(sessionKey(targetUid));
+  131:           if (Array.isArray(latest)) rawSet(sessionKey(targetUid), latest.filter(function (x) { return x.id !== item.id; }));
+  132:         });
+  133:       });
+  134:     }, Promise.resolve()).then(function () { flushingSessions = false; return true; }, function (err) {
+  135:       flushingSessions = false; console.warn("Antrean riwayat fokus menunggu koneksi:", err); return false;
+  136:     });
+  137:   }
+  138:   function flushProfileQueue() {
+  139:     if (!isOwnerReady() || !navigator.onLine) return Promise.resolve(false);
+  140:     var targetUid = uid, queued = rawGet(profileQueueKey(targetUid));
+  141:     if (!queued || !queued.patch) return Promise.resolve(true);
+  142:     return userRef(targetUid).set(Object.assign({}, queued.patch, { updatedAt: firebase.firestore.FieldValue.serverTimestamp() }), { merge: true }).then(function () {
+  143:       var latest = rawGet(profileQueueKey(targetUid));
+  144:       if (latest && latest.at === queued.at) rawRemove(profileQueueKey(targetUid));
+  145:       return true;
+  146:     }).catch(function (err) { console.warn("Antrean profil menunggu koneksi:", err); return false; });
+  147:   }
+  148:   function flushAll() { return Promise.all([flushDataQueue(), flushSessionQueue(), flushProfileQueue()]); }
+  149: 
+  150:   function attachListeners(targetUid) {
+  151:     var appRef = userRef(targetUid).collection("appData");
+  152:     listeners.push(appRef.onSnapshot(function (snap) {
+  153:       snap.docChanges().forEach(function (change) {
+  154:         var key = change.doc.id, data = change.doc.data();
+  155:         if (change.type === "removed") { rawRemove(key); return; }
+
+--- .\Fukoria-Android\www\aset\firestore-sync.js | BARIS 210-260 ---
+  210:       if (!window.firebase || !firebase.auth) return false;
+  211:       firebase.auth().onAuthStateChanged(handleAuthChange);
+  212:       var current = firebase.auth().currentUser;
+  213:       if (current && current.emailVerified) return activateUser(current);
+  214:       return false;
+  215:     }).catch(function (err) { console.warn("Fukoria Cloud Sync tidak aktif:", err); return false; });
+  216:   }
+  217: 
+  218:   function save(key, value) {
+  219:     var storageKey = "fk_" + key;
+  220:     rawSet(storageKey, value);
+  221:     if (uid) enqueueData(storageKey, value);
+  222:   }
+  223:   function load(key, fallback) { var v = rawGet("fk_" + key); return v === undefined ? fallback : v; }
+  224:   function recordFocusSession(session) {
+  225:     var targetUid = uid || (window.firebase && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.uid);
+  226:     if (!targetUid) {
+  227:       try {
+  228:         if (localStorage.getItem("fk_guest") === "1") {
+  229:           var guestSession = localStorage.getItem("fk_guest_session");
+  230:           if (guestSession) targetUid = "guest:" + guestSession;
+  231:         }
+  232:       } catch (_) {}
+  233:     }
+  234:     if (!targetUid || !session) return Promise.resolve(false);
+  235:     var queue = rawGet(sessionKey(targetUid)); if (!Array.isArray(queue)) queue = [];
+  236:     var id = "fs_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10);
+  237:     queue.push({ id: id, startedAt: Number(session.startedAt) || Date.now(), endedAt: Number(session.endedAt) || Date.now(), plannedSeconds: Number(session.plannedSeconds) || 0, focusedSeconds: Number(session.focusedSeconds) || 0, completed: !!session.completed });
+  238:     if (queue.length > 500) queue = queue.slice(-500);
+  239:     rawSet(sessionKey(targetUid), queue);
+  240:     if (remoteReady && targetUid === uid) flushSessionQueue();
+  241:     return Promise.resolve(true);
+  242:   }
+  243:   function listFocusSessions(limit) {
+  244:     if (!isOwnerReady()) return Promise.resolve([]);
+  245:     return userRef().collection("focusSessions").orderBy("endedAt", "desc").limit(Math.min(200, Math.max(1, Number(limit) || 100))).get().then(function (snap) {
+  246:       var rows = []; snap.forEach(function (doc) { rows.push(Object.assign({ id: doc.id }, doc.data())); }); return rows;
+  247:     });
+  248:   }
+  249:   function updateProfile(data) {
+  250:     if (!uid) return Promise.resolve(false);
+  251:     var patch = {};
+  252:     if (data && typeof data.displayName === "string") patch.displayName = data.displayName.slice(0, 60);
+  253:     if (data && typeof data.photoURL === "string") patch.photoURL = data.photoURL.slice(0, 2048);
+  254:     if (!Object.keys(patch).length) return Promise.resolve(false);
+  255:     rawSet(profileQueueKey(uid), { patch: patch, at: Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 9) });
+  256:     return flushProfileQueue();
+  257:   }
+  258: 
+  259:   function apiRequest(path, options) {
+  260:     var current = firebase.auth().currentUser;
+
+--- .\Fukoria-Android\www\aset\firestore-sync.js | BARIS 320-350 ---
+  320:       if (!data.url) throw new Error("Worker tidak mengembalikan URL pemutaran.");
+  321:       return data.url;
+  322:     });
+  323:   }
+  324:   function deleteSoundscape(id, path) {
+  325:     if (!isOwnerReady()) return Promise.reject(new Error("Akun belum tersambung ke cloud."));
+  326:     var prefix = "users/" + uid + "/soundscape/";
+  327:     if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id) || typeof path !== "string" || path !== prefix + id) return Promise.reject(new Error("Data lagu tidak valid."));
+  328:     return apiRequest("/v1/soundscapes/" + encodeURIComponent(id), { method: "DELETE" }).then(function () { return soundscapeRef().doc(id).delete(); });
+  329:   }
+  330: 
+  331:   function reconnect() {
+  332:     var current = window.firebase && firebase.auth && firebase.auth().currentUser;
+  333:     if (current && current.emailVerified && !remoteReady) activateUser(current);
+  334:     else flushAll();
+  335:   }
+  336:   window.addEventListener("online", reconnect);
+  337:   window.addEventListener("focus", reconnect);
+  338:   window.FukoriaData = {
+  339:     ready: boot(), load: load, save: save, recordFocusSession: recordFocusSession,
+  340:     listFocusSessions: listFocusSessions, updateProfile: updateProfile,
+  341:     listSoundscapes: listSoundscapes, uploadSoundscape: uploadSoundscape,
+  342:     getSoundscapeUrl: getSoundscapeUrl, deleteSoundscape: deleteSoundscape,
+  343:     flush: flushAll,
+  344:     get uid() { return uid; }, get synced() { return !!(uid && db && remoteReady); }
+  345:   };
+  346: })();
+
+--- .\Fukoria-Android\www\halaman\06-insights-dan-burnout-radar.html | BARIS 1-15 ---
+    1: <!DOCTYPE html><html lang="id" class="dark"><head>
+    2: <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    3: <title>Insight & Burnout Radar â€” Fukoria</title>
+    4: <link rel="icon" type="image/png" href="../aset/favicon.png"><link rel="stylesheet" href="../aset/fukoria.css">
+    5: <script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=5"></script><script defer src="../aset/firestore-sync.js?v=5"></script><script defer src="../aset/fukoria.js?v=6"></script>
+    6: <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    7: <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    8: <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+    9: <style>body{background:#0D1321;background-image:radial-gradient(ellipse 80% 50% at 20% 10%,rgba(108,142,239,.14),transparent 60%),radial-gradient(ellipse 60% 50% at 85% 25%,rgba(94,234,212,.08),transparent 55%),linear-gradient(160deg,#0D1321 0%,#1B2838 100%);font-family:Inter,sans-serif}.card{background:rgba(20,28,46,.78);border:1px solid rgba(232,230,227,.1);backdrop-filter:blur(16px);border-radius:16px}.metric{font-family:'JetBrains Mono',monospace}.material-symbols-outlined{vertical-align:middle}.range[aria-pressed=true]{background:rgba(108,142,239,.2);color:#DBE1FF;border-color:#6C8EEF}.insight-blue-accent{color:#6C8EEF;border-color:rgba(108,142,239,.4)}
+   10: </style>
+   11: <link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#0D1321"></head>
+   12: <body class="text-slate-100 min-h-screen">
+   13: <div class="min-h-screen flex relative overflow-x-hidden">
+   14:   <!-- Ornamen garis Fukoria: aksen biru -->
+   15:   <svg aria-hidden="true" class="fixed inset-0 w-full h-full pointer-events-none z-0 opacity-15" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice">
+
+--- .\Fukoria-Android\www\halaman\06-insights-dan-burnout-radar.html | BARIS 75-90 ---
+   75:     <h1 class="text-2xl sm:text-3xl font-bold text-white">Insight &amp; Burnout Radar</h1>
+   76:     <p class="text-slate-400 mt-1">Ringkasan berdasarkan aktivitas Fukoria dan check-in yang kamu isi.</p>
+   77:   </div>
+   78:   <div class="flex gap-2 flex-wrap">
+   79:     <button class="range rounded-full border border-slate-700 px-4 py-2 text-sm" data-insight-range="1">Hari ini</button>
+   80:     <button class="range rounded-full border border-slate-700 px-4 py-2 text-sm" data-insight-range="7">7 hari</button>
+   81:     <button class="range rounded-full border border-slate-700 px-4 py-2 text-sm" data-insight-range="30">30 hari</button>
+   82:   </div>
+   83: </header>
+   84: <section class="card p-5 sm:p-6 mb-5"><div class="flex flex-wrap justify-between items-center gap-3"><div><p class="text-sm text-slate-400">Indikator beban digital</p><h2 class="text-xl font-semibold mt-1">Burnout Radar</h2></div><span data-insight="fatigue-status" class="text-xs font-semibold tracking-wide rounded-full px-3 py-2 bg-slate-800 text-slate-300">MENUNGGU DATA</span></div><div class="grid md:grid-cols-[1fr_auto] gap-5 items-center mt-5"><div><div class="flex justify-between items-end mb-2"><span class="text-sm text-slate-400">Skor indikatif</span><strong class="metric text-2xl" data-insight="fatigue-score">â€”</strong></div><div class="h-3 rounded-full bg-slate-800 overflow-hidden"><div data-insight="fatigue-fill" class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-400" style="width:0%"></div></div><div class="flex justify-between text-xs text-slate-500 mt-2"><span>0 Â· Rendah</span><span>100 Â· Tinggi</span></div></div><p data-insight="fatigue-explain" class="text-sm leading-6 text-slate-300 max-w-md">Belum cukup catatan untuk menghitung indikator.</p></div><p class="text-xs text-slate-500 mt-4">Ini indikator kebiasaan, bukan diagnosis medis atau penilaian kesehatan mental.</p></section>
+   85: <section class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5"><article class="card p-5"><p class="text-sm text-slate-400">Total waktu fokus</p><p class="metric text-2xl font-bold mt-2" data-insight="focus-total">0m</p><p class="text-xs text-slate-500 mt-2">Hanya waktu yang tercatat oleh timer Fukoria</p></article><article class="card p-5"><p class="text-sm text-slate-400">Sesi fokus</p><p class="metric text-2xl font-bold mt-2" data-insight="focus-sessions">0</p><p class="text-xs text-slate-500 mt-2">Sesi yang memiliki durasi tercatat</p></article><article class="card p-5"><p class="text-sm text-slate-400">Rata-rata per sesi</p><p class="metric text-2xl font-bold mt-2" data-insight="focus-average">â€”</p><p class="text-xs text-slate-500 mt-2">Total fokus dibagi jumlah sesi</p></article><article class="card p-5"><p class="text-sm text-slate-400">Check-in tercatat</p><p class="metric text-2xl font-bold mt-2" data-insight="checkin-count">0</p><p class="text-xs text-slate-500 mt-2">Sebelum atau sesudah sesi fokus</p></article></section>
+   86: <section class="grid lg:grid-cols-2 gap-5 mb-5"><article class="card p-5 sm:p-6"><h2 class="font-semibold text-lg">Tren waktu fokus per hari</h2><p class="text-sm text-slate-400 mt-1">Grafik garis memperlihatkan perubahan durasi fokus yang benar-benar tercatat dari hari ke hari.</p><div data-insight="daily-chart" class="flex items-end gap-2 mt-5 min-h-40"></div></article><article class="card p-5 sm:p-6"><h2 class="font-semibold text-lg">Tren energi berdasarkan waktu</h2><p class="text-sm text-slate-400 mt-1">Garis menunjukkan perubahan rata-rata energi dari check-in aktual (skala 1â€“5).</p><div data-insight="energy-chart" class="flex items-end gap-3 mt-5 min-h-40"></div><div class="flex gap-5 text-sm mt-4"><span class="text-slate-400">Energi rata-rata: <b class="text-white" data-insight="energy-average">â€”</b></span><span class="text-slate-400">Kejernihan: <b class="text-white" data-insight="clarity-average">â€”</b></span></div></article></section>
+   87: <section class="card p-5 sm:p-6 mb-5"><div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="font-semibold text-lg">Jeda mata 20 detik</h2><p class="text-sm text-slate-400 mt-1">Menghitung berapa kali timer jeda dibuka dan selesai sampai nol.</p></div><div class="text-right"><strong class="metric text-2xl" data-insight="break-percent">â€”</strong><p class="text-xs text-slate-500">tingkat penyelesaian</p></div></div><div class="h-3 rounded-full bg-slate-800 overflow-hidden mt-4"><div data-insight="break-fill" class="h-full bg-gradient-to-r from-emerald-400 to-teal-300 rounded-full" style="width:0%"></div></div><p class="text-sm text-slate-300 mt-3"><span data-insight="break-count">0 / 0</span> jeda selesai</p><p class="text-sm text-slate-400 mt-1" data-insight="break-explain">Belum ada jeda yang tercatat.</p></section>
+   88: <section class="card p-5 sm:p-6"><h2 class="font-semibold text-lg">Cara membaca Insight</h2><div class="grid sm:grid-cols-2 gap-4 mt-4 text-sm text-slate-300 leading-6"><p><b class="text-white">Waktu fokus:</b> waktu ketika timer fokus Fukoria berjalan dan tercatat. Ini bukan pelacak seluruh aktivitas layar HP/komputer.</p><p><b class="text-white">Energi & kejernihan:</b> penilaian pribadi yang kamu pilih di check-in sebelum/sesudah sesi. Angka kosong berarti belum ada jawaban.</p><p><b class="text-white">Kepatuhan jeda:</b> jeda mata 20 detik yang timer-nya mencapai nol dibanding jumlah jeda yang dibuka.</p><p><b class="text-white">Burnout Radar:</b> skor gabungan dari energi (45%), penggunaan batas waktu fokus harian (35%), dan jeda yang belum selesai (20%). Skor hanya muncul setelah data cukup; bukan diagnosis.</p></div><p data-insight="data-note" class="text-xs text-slate-500 border-t border-slate-700 mt-5 pt-4"></p></section>
+   89:     </main>
+   90:   </div>
+
+========== SHA256 PERBANDINGAN WEB DAN ANDROID ==========
+E5A709D3DE82AC667E3505BE3431A702377543FF099BA81C57F5477282927FE1  .\aset\fukoria.js
+E5A709D3DE82AC667E3505BE3431A702377543FF099BA81C57F5477282927FE1  .\Fukoria-Android\www\aset\fukoria.js
+5EACDFFC547B3797EEE2D5A4D1768C4F7013E622B0F44D7833D42B5F2217E502  .\aset\firestore-sync.js
+5EACDFFC547B3797EEE2D5A4D1768C4F7013E622B0F44D7833D42B5F2217E502  .\Fukoria-Android\www\aset\firestore-sync.js
+7690AB60B6C2F32526AF27AD031E62A046FBC9CABF0ECCDD5E272C076EFE9A89  .\halaman\06-insights-dan-burnout-radar.html
+7690AB60B6C2F32526AF27AD031E62A046FBC9CABF0ECCDD5E272C076EFE9A89  .\Fukoria-Android\www\halaman\06-insights-dan-burnout-radar.html

@@ -1,0 +1,194 @@
+AUDIT OTOMATIS INSIGHT FUKORIA
+Tanggal: 2026-12-13 20.56.12
+Root: D:\File Document Zen\File Zen\File Lomba Web\Fukoria Git
+
+================================================
+FILE: .\aset\fukoria.js
+================================================
+JUMLAH BARIS: 1071
+...
+    1: // Fukoria — navigasi prototipe, timer sesi, akun (Firebase Auth lewat auth.js), F11 layar penuh, kunci seleksi teks, dan logo.
+    2: // File ini dipakai oleh semua halaman di folder halaman/.
+    3: (function () {
+    4:   function start() {
+    5:   // Service worker: supaya bisa dipasang sebagai aplikasi & jalan offline (tidak dipakai di file:// atau Electron)
+    6:   try {
+    7:     if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    8:       navigator.serviceWorker.register(new URL("../sw.js", document.currentScript ? document.currentScript.src : location.href).href).catch(function () {});
+    9:     }
+...
+ 1049: // FUKORIA-LANJUT-V1: muat sound.js di halaman lain bila suara sedang diputar
+ 1050: ;(function () {
+ 1051:   try {
+ 1052:     var n = parseInt((location.pathname.split("/").pop() || "").slice(0, 2), 10) || 0;
+ 1053:     if ([19, 28, 29, 30].indexOf(n) >= 0) return;
+ 1054:     var ids = JSON.parse(sessionStorage.getItem("fk_audio_live")) || [];
+ 1055:     if (!ids.length || document.querySelector('script[src*="sound.js"]')) return;
+ 1056:     var s = document.createElement("script");
+ 1057:     s.src = new URL("sound.js?v=lanjut1", document.currentScript.src).href;
+ 1058:     document.head.appendChild(s);
+ 1059:   } catch (e) {}
+ 1060: })();
+ 1061: 
+ 1062: // FUKORIA-LANJUT-V2: buka halaman di dalam app.html agar suara tidak terputus
+
+SHA256: E5A709D3DE82AC667E3505BE3431A702377543FF099BA81C57F5477282927FE1
+
+================================================
+FILE: .\aset\firestore-sync.js
+================================================
+JUMLAH BARIS: 346
+...
+    1: // Fukoria Cloud Sync â€” Firebase Auth + Firestore + Tigris melalui Worker.
+    2: // Data lokal dipertahankan; antrean offline dan pergantian akun dipisahkan per UID.
+    3: (function () {
+    4:   "use strict";
+    5:   var SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
+    6:   var STORAGE_API = "https://fukoria-storage-api.nightfriendr.workers.dev";
+    7:   var MAX_ACCOUNT_SOUND_BYTES = 4 * 1024 * 1024 * 1024;
+    8:   var LOCAL_KEYS = ["fk_day", "fk_dur", "fk_run", "fk_goals", "fk_limit", "fk_vol", "fk_active", "fk_tasks", "fk_wellness", "fk_history", "fk_settings", "fk_profile", "fk_brain_analysis", "fk_reminders", "fk_onboarding_draft"];
+    9:   var db = null, uid = null, remoteReady = false, activating = null, authGeneration = 0;
+...
+  335:   }
+  336:   window.addEventListener("online", reconnect);
+  337:   window.addEventListener("focus", reconnect);
+  338:   window.FukoriaData = {
+  339:     ready: boot(), load: load, save: save, recordFocusSession: recordFocusSession,
+  340:     listFocusSessions: listFocusSessions, updateProfile: updateProfile,
+  341:     listSoundscapes: listSoundscapes, uploadSoundscape: uploadSoundscape,
+  342:     getSoundscapeUrl: getSoundscapeUrl, deleteSoundscape: deleteSoundscape,
+  343:     flush: flushAll,
+  344:     get uid() { return uid; }, get synced() { return !!(uid && db && remoteReady); }
+  345:   };
+  346: })();
+
+SHA256: 5EACDFFC547B3797EEE2D5A4D1768C4F7013E622B0F44D7833D42B5F2217E502
+
+================================================
+FILE: .\halaman\06-insights-dan-burnout-radar.html
+================================================
+JUMLAH BARIS: 117
+...
+    1: <!DOCTYPE html><html lang="id" class="dark"><head>
+    2: <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    3: <title>Insight & Burnout Radar â€” Fukoria</title>
+    4: <link rel="icon" type="image/png" href="../aset/favicon.png"><link rel="stylesheet" href="../aset/fukoria.css">
+    5: <script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=5"></script><script defer src="../aset/firestore-sync.js?v=5"></script><script defer src="../aset/fukoria.js?v=6"></script>
+    6: <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    7: <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    8: <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+    9: <style>body{background:#0D1321;background-image:radial-gradient(ellipse 80% 50% at 20% 10%,rgba(108,142,239,.14),transparent 60%),radial-gradient(ellipse 60% 50% at 85% 25%,rgba(94,234,212,.08),transparent 55%),linear-gradient(160deg,#0D1321 0%,#1B2838 100%);font-family:Inter,sans-serif}.card{background:rgba(20,28,46,.78);border:1px solid rgba(232,230,227,.1);backdrop-filter:blur(16px);border-radius:16px}.metric{font-family:'JetBrains Mono',monospace}.material-symbols-outlined{vertical-align:middle}.range[aria-pressed=true]{background:rgba(108,142,239,.2);color:#DBE1FF;border-color:#6C8EEF}.insight-blue-accent{color:#6C8EEF;border-color:rgba(108,142,239,.4)}
+...
+  105:     <a href="07-perpustakaan-istirahat-break-library.html"
+  106:        class="flex flex-col items-center justify-center gap-1 text-slate-400">
+  107:       <span class="material-symbols-outlined">menu_book</span>
+  108:       <span class="text-[11px]">Istirahat</span>
+  109:     </a><a href="33-fukoria-assistant.html" aria-label="Fukoria Assistant" class="flex flex-col items-center justify-center gap-0.5 text-text-secondary"><span class="material-symbols-outlined">smart_toy</span><span data-design-text-token="caption-xs" class="text-caption-xs">Assistant</span></a>
+  110:     <a href="08-pengaturan-dan-wellness-guardrails.html"
+  111:        class="flex flex-col items-center justify-center gap-1 text-slate-400">
+  112:       <span class="material-symbols-outlined">settings</span>
+  113:       <span class="text-[11px]">Pengaturan</span>
+  114:     </a>
+  115:   </nav>
+  116: </div>
+  117: </body></html>
+
+SHA256: 7690AB60B6C2F32526AF27AD031E62A046FBC9CABF0ECCDD5E272C076EFE9A89
+
+================================================
+FILE: .\Fukoria-Android\www\aset\fukoria.js
+================================================
+JUMLAH BARIS: 1071
+...
+    1: // Fukoria — navigasi prototipe, timer sesi, akun (Firebase Auth lewat auth.js), F11 layar penuh, kunci seleksi teks, dan logo.
+    2: // File ini dipakai oleh semua halaman di folder halaman/.
+    3: (function () {
+    4:   function start() {
+    5:   // Service worker: supaya bisa dipasang sebagai aplikasi & jalan offline (tidak dipakai di file:// atau Electron)
+    6:   try {
+    7:     if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    8:       navigator.serviceWorker.register(new URL("../sw.js", document.currentScript ? document.currentScript.src : location.href).href).catch(function () {});
+    9:     }
+...
+ 1049: // FUKORIA-LANJUT-V1: muat sound.js di halaman lain bila suara sedang diputar
+ 1050: ;(function () {
+ 1051:   try {
+ 1052:     var n = parseInt((location.pathname.split("/").pop() || "").slice(0, 2), 10) || 0;
+ 1053:     if ([19, 28, 29, 30].indexOf(n) >= 0) return;
+ 1054:     var ids = JSON.parse(sessionStorage.getItem("fk_audio_live")) || [];
+ 1055:     if (!ids.length || document.querySelector('script[src*="sound.js"]')) return;
+ 1056:     var s = document.createElement("script");
+ 1057:     s.src = new URL("sound.js?v=lanjut1", document.currentScript.src).href;
+ 1058:     document.head.appendChild(s);
+ 1059:   } catch (e) {}
+ 1060: })();
+ 1061: 
+ 1062: // FUKORIA-LANJUT-V2: buka halaman di dalam app.html agar suara tidak terputus
+
+SHA256: E5A709D3DE82AC667E3505BE3431A702377543FF099BA81C57F5477282927FE1
+
+================================================
+FILE: .\Fukoria-Android\www\aset\firestore-sync.js
+================================================
+JUMLAH BARIS: 346
+...
+    1: // Fukoria Cloud Sync â€” Firebase Auth + Firestore + Tigris melalui Worker.
+    2: // Data lokal dipertahankan; antrean offline dan pergantian akun dipisahkan per UID.
+    3: (function () {
+    4:   "use strict";
+    5:   var SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
+    6:   var STORAGE_API = "https://fukoria-storage-api.nightfriendr.workers.dev";
+    7:   var MAX_ACCOUNT_SOUND_BYTES = 4 * 1024 * 1024 * 1024;
+    8:   var LOCAL_KEYS = ["fk_day", "fk_dur", "fk_run", "fk_goals", "fk_limit", "fk_vol", "fk_active", "fk_tasks", "fk_wellness", "fk_history", "fk_settings", "fk_profile", "fk_brain_analysis", "fk_reminders", "fk_onboarding_draft"];
+    9:   var db = null, uid = null, remoteReady = false, activating = null, authGeneration = 0;
+...
+  335:   }
+  336:   window.addEventListener("online", reconnect);
+  337:   window.addEventListener("focus", reconnect);
+  338:   window.FukoriaData = {
+  339:     ready: boot(), load: load, save: save, recordFocusSession: recordFocusSession,
+  340:     listFocusSessions: listFocusSessions, updateProfile: updateProfile,
+  341:     listSoundscapes: listSoundscapes, uploadSoundscape: uploadSoundscape,
+  342:     getSoundscapeUrl: getSoundscapeUrl, deleteSoundscape: deleteSoundscape,
+  343:     flush: flushAll,
+  344:     get uid() { return uid; }, get synced() { return !!(uid && db && remoteReady); }
+  345:   };
+  346: })();
+
+SHA256: 5EACDFFC547B3797EEE2D5A4D1768C4F7013E622B0F44D7833D42B5F2217E502
+
+================================================
+FILE: .\Fukoria-Android\www\halaman\06-insights-dan-burnout-radar.html
+================================================
+JUMLAH BARIS: 117
+...
+    1: <!DOCTYPE html><html lang="id" class="dark"><head>
+    2: <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    3: <title>Insight & Burnout Radar â€” Fukoria</title>
+    4: <link rel="icon" type="image/png" href="../aset/favicon.png"><link rel="stylesheet" href="../aset/fukoria.css">
+    5: <script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=5"></script><script defer src="../aset/firestore-sync.js?v=5"></script><script defer src="../aset/fukoria.js?v=6"></script>
+    6: <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    7: <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    8: <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+    9: <style>body{background:#0D1321;background-image:radial-gradient(ellipse 80% 50% at 20% 10%,rgba(108,142,239,.14),transparent 60%),radial-gradient(ellipse 60% 50% at 85% 25%,rgba(94,234,212,.08),transparent 55%),linear-gradient(160deg,#0D1321 0%,#1B2838 100%);font-family:Inter,sans-serif}.card{background:rgba(20,28,46,.78);border:1px solid rgba(232,230,227,.1);backdrop-filter:blur(16px);border-radius:16px}.metric{font-family:'JetBrains Mono',monospace}.material-symbols-outlined{vertical-align:middle}.range[aria-pressed=true]{background:rgba(108,142,239,.2);color:#DBE1FF;border-color:#6C8EEF}.insight-blue-accent{color:#6C8EEF;border-color:rgba(108,142,239,.4)}
+...
+  105:     <a href="07-perpustakaan-istirahat-break-library.html"
+  106:        class="flex flex-col items-center justify-center gap-1 text-slate-400">
+  107:       <span class="material-symbols-outlined">menu_book</span>
+  108:       <span class="text-[11px]">Istirahat</span>
+  109:     </a><a href="33-fukoria-assistant.html" aria-label="Fukoria Assistant" class="flex flex-col items-center justify-center gap-0.5 text-text-secondary"><span class="material-symbols-outlined">smart_toy</span><span data-design-text-token="caption-xs" class="text-caption-xs">Assistant</span></a>
+  110:     <a href="08-pengaturan-dan-wellness-guardrails.html"
+  111:        class="flex flex-col items-center justify-center gap-1 text-slate-400">
+  112:       <span class="material-symbols-outlined">settings</span>
+  113:       <span class="text-[11px]">Pengaturan</span>
+  114:     </a>
+  115:   </nav>
+  116: </div>
+  117: </body></html>
+
+SHA256: 7690AB60B6C2F32526AF27AD031E62A046FBC9CABF0ECCDD5E272C076EFE9A89
+
+========== PERBANDINGAN WEB DAN ANDROID ==========
+IDENTIK | .\aset\fukoria.js | .\Fukoria-Android\www\aset\fukoria.js
+IDENTIK | .\aset\firestore-sync.js | .\Fukoria-Android\www\aset\firestore-sync.js
+IDENTIK | .\halaman\06-insights-dan-burnout-radar.html | .\Fukoria-Android\www\halaman\06-insights-dan-burnout-radar.html

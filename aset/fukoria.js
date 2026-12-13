@@ -863,14 +863,39 @@
     var focusLimit = Number(load("limit", 8)) * 3600 * Math.max(1, days.length);
     var loadPct = safePct(totalFocus / Math.max(1, focusLimit) * 100);
     var missedPct = breaks.length ? safePct((breaks.length - completedBreaks) / breaks.length * 100) : null;
-    var enough = energyRows.length >= 3 && breaks.length >= 2 && hist.length >= 2;
-    var fatigue = enough ? safePct((5 - avgEnergy) / 4 * 45 + loadPct * 0.35 + (missedPct || 0) * 0.20) : null;
+    // Burnout Radar adaptif berdasarkan indikator yang sudah tersedia.
+    var fatigueParts = [];
+    var fatigueWeight = 0;
+    var fatigueSignals = 0;
+
+    if (energyRows.length > 0 && avgEnergy !== null) {
+      fatigueParts.push(((5 - avgEnergy) / 4 * 100) * 45);
+      fatigueWeight += 45;
+      fatigueSignals++;
+    }
+
+    if (hist.length > 0 && (totalSessions > 0 || totalFocus > 0)) {
+      fatigueParts.push(loadPct * 35);
+      fatigueWeight += 35;
+      fatigueSignals++;
+    }
+
+    if (breaks.length > 0 && missedPct !== null) {
+      fatigueParts.push(missedPct * 20);
+      fatigueWeight += 20;
+      fatigueSignals++;
+    }
+
+    var enough = fatigueWeight > 0;
+    var fatigue = enough
+      ? safePct(fatigueParts.reduce(function (a, b) { return a + b; }, 0) / fatigueWeight)
+      : null;
     var scoreEl = $('[data-insight="fatigue-score"]');
     if (scoreEl) scoreEl.textContent = fatigue === null ? "—" : fatigue + " / 100";
     var fill = $('[data-insight="fatigue-fill"]'); if (fill) fill.style.width = (fatigue === null ? 0 : fatigue) + "%";
     var status = $('[data-insight="fatigue-status"]');
-    if (status) status.textContent = fatigue === null ? "MENUNGGU DATA" : fatigue >= 70 ? "BEBAN TINGGI" : fatigue >= 45 ? "PERLU DIPERHATIKAN" : "RELATIF TERKENDALI";
-    setText('[data-insight="fatigue-explain"]', fatigue === null ? "Belum cukup catatan untuk menghitung indikator. Isi check-in energi dan selesaikan beberapa jeda agar tren mulai terbentuk." : fatigue >= 70 ? "Catatan menunjukkan kombinasi energi lebih rendah, beban fokus, atau jeda yang belum selesai. Pertimbangkan sesi lebih pendek dan istirahat." : fatigue >= 45 ? "Ada beberapa tanda beban. Periksa kembali energi setelah sesi dan jangan melewatkan jeda." : "Belum terlihat pola beban tinggi dari catatan yang tersedia. Tetap sesuaikan durasi dengan kondisi tubuh.");
+    if (status) status.textContent = fatigue === null ? "MENUNGGU DATA" : fatigueSignals < 2 ? "DATA AWAL" : fatigue >= 70 ? "BEBAN TINGGI" : fatigue >= 45 ? "PERLU DIPERHATIKAN" : "RELATIF TERKENDALI";
+    setText('[data-insight="fatigue-explain"]', fatigue === null ? "Belum ada indikator yang tercatat pada periode ini. Mulai gunakan timer fokus, check-in energi, atau fitur jeda." : fatigueSignals < 2 ? "Skor awal berdasarkan satu jenis indikator. Tambahkan catatan energi, fokus, atau jeda agar penilaian menjadi lebih lengkap." : fatigue >= 70 ? "Catatan menunjukkan kombinasi energi lebih rendah, beban fokus, atau jeda yang belum selesai. Pertimbangkan sesi lebih pendek dan istirahat." : fatigue >= 45 ? "Ada beberapa tanda beban. Periksa kembali energi setelah sesi dan jangan melewatkan jeda." : "Belum terlihat pola beban tinggi dari catatan yang tersedia. Tetap sesuaikan durasi dengan kondisi tubuh.");
     setText('[data-insight="focus-total"]', hm(totalFocus));
     setText('[data-insight="focus-sessions"]', String(totalSessions));
     setText('[data-insight="focus-average"]', totalSessions ? hm(totalFocus / totalSessions) : "—");
