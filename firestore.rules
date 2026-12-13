@@ -28,25 +28,44 @@ service cloud.firestore {
           && request.resource.data.storagePath == 'users/' + userId + '/soundscape/' + trackId;
       }
       match /assistantChats/{chatId} {
-        allow get, list: if verifiedOwner(userId) && resource.data.userDeleted == false;
+        allow get, list: if verifiedOwner(userId)
+          && resource.data.userDeleted == false;
+
         allow create: if verifiedOwner(userId)
-          && request.resource.data.keys().hasOnly(['title','customTitle','messages','createdAt','updatedAt','userDeleted'])
+          && request.resource.data.keys().hasOnly([
+            'title', 'customTitle', 'messages',
+            'createdAt', 'updatedAt', 'userDeleted'
+          ])
           && request.resource.data.title is string
           && request.resource.data.title.size() <= 100
           && request.resource.data.customTitle is bool
           && request.resource.data.messages is list
           && request.resource.data.messages.size() <= 80
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.updatedAt is timestamp
           && request.resource.data.userDeleted == false;
+
         allow update: if verifiedOwner(userId)
           && resource.data.userDeleted == false
-          && request.resource.data.keys().hasOnly(['title','customTitle','messages','createdAt','updatedAt','userDeleted'])
+          && request.resource.data.keys().hasOnly([
+            'title', 'customTitle', 'messages',
+            'createdAt', 'updatedAt', 'userDeleted'
+          ])
           && request.resource.data.title is string
           && request.resource.data.title.size() <= 100
           && request.resource.data.customTitle is bool
           && request.resource.data.messages is list
           && request.resource.data.messages.size() <= 80
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt is timestamp
           && request.resource.data.userDeleted in [true, false]
-          && (request.resource.data.userDeleted == false || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['userDeleted','updatedAt']));
+          && (
+            request.resource.data.userDeleted == false
+            || request.resource.data.diff(resource.data)
+              .affectedKeys().hasOnly(['userDeleted', 'updatedAt'])
+          );
+
         allow delete: if false;
       }
     }

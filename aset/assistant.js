@@ -60,9 +60,34 @@
 
   function readHistory() { history = []; render(); }
   function saveHistory() {
-    if (!cloudReady || !window.FukoriaChatStore) return;
+    if (!cloudReady || !window.FukoriaChatStore) {
+      showStatus('Penyimpanan cloud belum siap.');
+      return Promise.resolve(false);
+    }
+
+    // Kunci ID chat dan isi pesan pada saat antrean dibuat.
+    const targetChatId = window.FukoriaChatStore.activeId;
     const snapshot = history.slice(-80);
-    cloudSaveChain = cloudSaveChain.then(() => window.FukoriaChatStore.save(snapshot)).then(() => { showStatus('Riwayat tersimpan di akun.'); return refreshChatList(); }).catch(error => { console.error('Fukoria cloud chat save:', error); showStatus('Gagal menyimpan chat ke cloud: ' + (error.message || 'kesalahan jaringan')); });
+
+    if (!targetChatId) {
+      showStatus('ID percakapan tidak tersedia. Pesan belum disimpan.');
+      return Promise.resolve(false);
+    }
+
+    cloudSaveChain = cloudSaveChain
+      .catch(() => false)
+      .then(() => window.FukoriaChatStore.save(snapshot, targetChatId))
+      .then(() => {
+        showStatus('Riwayat tersimpan di akun.');
+        return refreshChatList().then(() => true);
+      })
+      .catch(error => {
+        console.error('Fukoria cloud chat save:', error);
+        showStatus('Gagal menyimpan chat ke cloud: ' + (error.message || 'kesalahan jaringan'));
+        return false;
+      });
+
+    return cloudSaveChain;
   }
   async function refreshChatList() {
     if (!cloudReady || !chatList) return;
@@ -71,8 +96,28 @@
       cloudChats.forEach(item => {
         const wrap=document.createElement('div');wrap.className='fk-a-chat-item';
         const open=document.createElement('button');open.type='button';open.className='fk-a-chat-open';open.textContent=item.title||'Percakapan baru';
-        open.addEventListener('click',async()=>{try{const doc=await window.FukoriaChatStore.open(item.id);history=Array.isArray(doc.messages)?doc.messages:[];render();await refreshChatList();}catch(e){showStatus(e.message||'Gagal membuka percakapan.');}});
-        const rename=document.createElement('button');rename.type='button';rename.className='fk-a-chat-rename';rename.textContent='⋯';rename.title='Ganti nama';
+        open.addEventListener('click', async () => {
+          if (sending) {
+            showStatus('Tunggu sampai jawaban AI selesai sebelum berpindah chat.');
+            return;
+          }
+
+          try {
+            const saved = await cloudSaveChain;
+
+            if (saved === false) {
+              showStatus('Chat saat ini belum berhasil disimpan. Perpindahan dibatalkan.');
+              return;
+            }
+
+            const doc = await window.FukoriaChatStore.open(item.id);
+            history = Array.isArray(doc.messages) ? doc.messages : [];
+            render();
+            await refreshChatList();
+          } catch (e) {
+            showStatus(e.message || 'Gagal membuka percakapan.');
+          }
+        });        const rename=document.createElement('button');rename.type='button';rename.className='fk-a-chat-rename';rename.textContent='⋯';rename.title='Ganti nama';
         rename.addEventListener('click',async()=>{const value=window.prompt('Nama percakapan:',item.title||'Percakapan baru');if(value===null)return;try{await window.FukoriaChatStore.rename(item.id,value);await refreshChatList();}catch(e){showStatus(e.message||'Gagal mengganti nama.');}});
         wrap.append(open,rename);chatList.appendChild(wrap);
       });
@@ -83,7 +128,11 @@
       if(!window.FukoriaChatStore)throw new Error('Modul penyimpanan chat belum dimuat.');
       await window.FukoriaChatStore.ready();const rows=await window.FukoriaChatStore.list();
       if(rows.length){const current=await window.FukoriaChatStore.open(rows[0].id);history=Array.isArray(current.messages)?current.messages:[];}
-      else{await window.FukoriaChatStore.create();history=[{role:'assistant',text:'Halo! Aku Fukoria Assistant. 👋 Apa yang ingin kamu ketahui?'}];await window.FukoriaChatStore.save(history);}
+      else {
+        const created = await window.FukoriaChatStore.create();
+        history = [{role:'assistant',text:'Halo! Aku Fukoria Assistant. 👋 Apa yang ingin kamu ketahui?'}];
+        await window.FukoriaChatStore.save(history, created.id);
+      }
       cloudReady=true;render();await refreshChatList();showStatus('Riwayat terhubung ke akun Firebase.');
     }catch(e){cloudReady=false;showStatus('Penyimpanan cloud tidak tersedia: '+(e.message||'login terverifikasi diperlukan'));}
   }
@@ -420,8 +469,12 @@
       }
 
       input.value = '';
-      saveHistory();
+      const userMessageSaved = await saveHistory();
       render();
+
+      if (!userMessageSaved) {
+        throw new Error('Pesan belum berhasil disimpan ke cloud. Periksa koneksi dan coba lagi.');
+      }
 
       let responseText = '';
 
@@ -443,8 +496,13 @@
         text: responseText
       });
 
-      saveHistory();
+      const assistantMessageSaved = await saveHistory();
       render();
+
+      if (!assistantMessageSaved) {
+        showStatus('Jawaban diterima, tetapi belum berhasil disimpan ke cloud.');
+      }
+
       input.focus();
 
     } catch (error) {
@@ -481,12 +539,78 @@
   });
 
   root.querySelector('#fk-a-clear').addEventListener('click', async () => {
-    if(!cloudReady){showStatus('Login dengan email terverifikasi diperlukan untuk mengarsipkan chat.');return;}
-    try{await window.FukoriaChatStore.softDelete();history=[{role:'assistant',text:'Percakapan baru dimulai. Apa yang ingin kamu bahas?'}];editingIndex=-1;sendButton.textContent='Kirim';render();await window.FukoriaChatStore.save(history);await refreshChatList();showStatus('Chat diarsipkan. Isinya tetap tersimpan untuk arsip admin.');}catch(e){showStatus('Gagal mengarsipkan chat: '+(e.message||'kesalahan'));}
+    if (!cloudReady) {
+      showStatus('Login dengan email terverifikasi diperlukan untuk mengarsipkan chat.');
+      return;
+    }
+
+    if (sending) {
+      showStatus('Tunggu sampai jawaban AI selesai sebelum mengarsipkan chat.');
+      return;
+    }
+
+    try {
+      const saved = await cloudSaveChain;
+
+      if (saved === false) {
+        showStatus('Chat belum berhasil disimpan. Pengarsipan dibatalkan.');
+        return;
+      }
+
+      const created = await window.FukoriaChatStore.softDelete();
+
+      history = [{
+        role: 'assistant',
+        text: 'Percakapan baru dimulai. Apa yang ingin kamu bahas?'
+      }];
+
+      editingIndex = -1;
+      sendButton.textContent = 'Kirim';
+      render();
+
+      await window.FukoriaChatStore.save(history, created.id);
+      await refreshChatList();
+
+      showStatus('Chat diarsipkan. Isinya tetap tersimpan untuk arsip admin.');
+    } catch (e) {
+      showStatus('Gagal mengarsipkan chat: ' + (e.message || 'kesalahan'));
+    }
   });
-  root.querySelector('#fk-a-new-chat').addEventListener('click',async()=>{
-    if(!cloudReady){showStatus('Login dengan email terverifikasi diperlukan.');return;}
-    try{await window.FukoriaChatStore.create();history=[{role:'assistant',text:'Halo! Percakapan baru dimulai.'}];render();await window.FukoriaChatStore.save(history);await refreshChatList();}catch(e){showStatus('Gagal membuat chat: '+(e.message||'kesalahan'));}
+  root.querySelector('#fk-a-new-chat').addEventListener('click', async () => {
+    if (!cloudReady) {
+      showStatus('Login dengan email terverifikasi diperlukan.');
+      return;
+    }
+
+    if (sending) {
+      showStatus('Tunggu sampai jawaban AI selesai sebelum membuat chat baru.');
+      return;
+    }
+
+    try {
+      const saved = await cloudSaveChain;
+
+      if (saved === false) {
+        showStatus('Chat sebelumnya belum berhasil disimpan. Chat baru dibatalkan.');
+        return;
+      }
+
+      const created = await window.FukoriaChatStore.create();
+
+      history = [{
+        role: 'assistant',
+        text: 'Halo! Percakapan baru dimulai.'
+      }];
+
+      editingIndex = -1;
+      sendButton.textContent = 'Kirim';
+      render();
+
+      await window.FukoriaChatStore.save(history, created.id);
+      await refreshChatList();
+    } catch (e) {
+      showStatus('Gagal membuat chat: ' + (e.message || 'kesalahan'));
+    }
   });
   readHistory(); initializeCloudHistory();
 })();

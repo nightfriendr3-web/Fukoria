@@ -1,5 +1,5 @@
-﻿// Fukoria service worker v7: bypass local development and always return a Response.
-var CACHE = 'fukoria-v10';
+// Fukoria service worker v7: bypass local development and always return a Response.
+var CACHE = 'fukoria-v11';
 self.addEventListener('install', function (event) {
   self.skipWaiting();
 });

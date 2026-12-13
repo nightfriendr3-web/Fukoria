@@ -1045,3 +1045,27 @@
   if (window.FukoriaData && window.FukoriaData.ready) { window.FukoriaData.ready.then(start, start); }
   else { start(); }
 })();;
+
+// FUKORIA-LANJUT-V1: muat sound.js di halaman lain bila suara sedang diputar
+;(function () {
+  try {
+    var n = parseInt((location.pathname.split("/").pop() || "").slice(0, 2), 10) || 0;
+    if ([19, 28, 29, 30].indexOf(n) >= 0) return;
+    var ids = JSON.parse(sessionStorage.getItem("fk_audio_live")) || [];
+    if (!ids.length || document.querySelector('script[src*="sound.js"]')) return;
+    var s = document.createElement("script");
+    s.src = new URL("sound.js?v=lanjut1", document.currentScript.src).href;
+    document.head.appendChild(s);
+  } catch (e) {}
+})();
+
+// FUKORIA-LANJUT-V2: buka halaman di dalam app.html agar suara tidak terputus
+;(function () {
+  try {
+    if (window.parent !== window || !/^https?:$/.test(location.protocol)) return;
+    if (/daftar-layar\.html/.test(document.referrer || "")) return;
+    var m = location.pathname.match(/\/halaman\/((\d\d)-[^\/]+\.html)$/);
+    if (!m || ["19", "28", "29", "30"].indexOf(m[2]) >= 0) return;
+    location.replace("../app.html#halaman/" + m[1] + location.search + location.hash);
+  } catch (e) {}
+})();
