@@ -80,6 +80,8 @@
     '#fka2 .st{font-size:14px;color:#8D9AB5;min-height:20px;padding:4px 6px 0}@keyframes fk2d{0%,80%,100%{opacity:.25}40%{opacity:1}}#fka2 .dt i{display:inline-block;width:8px;height:8px;margin:0 2px;border-radius:50%;background:#9DB4FF;animation:fk2d 1.2s infinite}#fka2 .dt i:nth-child(2){animation-delay:.2s}#fka2 .dt i:nth-child(3){animation-delay:.4s}' +
     '@media(max-width:700px){#fka2 .sb{position:absolute;z-index:5;top:0;bottom:0;left:0;width:min(82vw,300px)}#fka2.cl .sb{width:0}#fka2 .rs{display:none}}';
 
+  CSS += '#fka2 .msg-row{display:flex;flex-direction:column;gap:4px;max-width:86%;min-width:0}#fka2 .msg-row-user{align-self:flex-end;align-items:flex-end}#fka2 .msg-row-bot{align-self:flex-start;align-items:flex-start}#fka2 .msg-content{max-width:100%;cursor:text;-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}#fka2 .msg-content *{-webkit-user-select:text!important;user-select:text!important}#fka2 .msg-content ::selection{background:rgba(108,142,239,.48);color:#fff}#fka2 .msg-actions{display:flex;align-items:center;gap:4px;opacity:0;visibility:hidden;transform:translateY(-2px);transition:opacity .15s ease,transform .15s ease,visibility .15s}#fka2 .msg-row:hover .msg-actions,#fka2 .msg-row:focus-within .msg-actions{opacity:1;visibility:visible;transform:translateY(0)}#fka2 .msg-copy{display:inline-flex;align-items:center;justify-content:center;width:30px;height:28px;padding:5px;border:0;border-radius:7px;background:transparent;color:#a9bdd9;cursor:pointer}#fka2 .msg-copy:hover{background:#29466f;color:#fff}#fka2 .msg-copy svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}#fka2 .msg-copy:focus-visible{outline:2px solid #8ba9ff;outline-offset:2px}@media(hover:none){#fka2 .msg-actions{opacity:1;visibility:visible;transform:none}}';
+  CSS += '#fka2 .ask-fukoria{position:fixed;z-index:100000;display:none;padding:7px 12px;border:1px solid #5579c9;border-radius:9px;background:#182b4a;color:#fff;font-size:12px;font-weight:600;box-shadow:0 5px 20px #0005;cursor:pointer}#fka2 .ask-fukoria.show{display:block}#fka2 .ask-panel{position:fixed;z-index:100001;display:none;width:min(340px,calc(100vw - 24px));padding:12px;border:1px solid #52698d;border-radius:12px;background:#17243a;color:#fff;box-shadow:0 10px 35px #0008}#fka2 .ask-panel.show{display:block}#fka2 .ask-panel-title{font-size:13px;font-weight:700;margin-bottom:8px}#fka2 .ask-selected-preview{font-size:11px;line-height:1.5;color:#bdcbe0;max-height:65px;overflow:auto;padding:7px;background:#0c1729;border-radius:7px;margin-bottom:9px}#fka2 .ask-question{box-sizing:border-box;width:100%;min-height:66px;resize:vertical;padding:9px;border:1px solid #536987;border-radius:8px;background:#0c1729;color:#fff;font:inherit;font-size:13px;outline:none}#fka2 .ask-panel-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:9px}#fka2 .ask-panel-actions button{border:0;border-radius:7px;padding:7px 11px;font-size:12px;cursor:pointer}#fka2 .ask-cancel{background:#33445d;color:#fff}#fka2 .ask-submit{background:#4778d5;color:#fff;font-weight:700}';
   var root, ms, ta, sd, st, hist = [], busy = false, KEY, chats = [], cur = null, ui = { open: true, w: 260 }, cloud = window.FukoriaChatStore, cloudSaving = Promise.resolve();
   function save() {
     if (cur) {
@@ -117,9 +119,76 @@
     } catch (e) { st.textContent = 'Gagal membuat chat cloud: ' + (e.message || 'kesalahan'); }
   }
   function setOpen(o) { ui.open = o; root.classList.toggle('cl', !o); save(); }
+  function legacyCopy(text) {
+    return new Promise(function (resolve, reject) {
+      var field = document.createElement('textarea');
+      field.value = text;
+      field.setAttribute('readonly', '');
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      field.style.pointerEvents = 'none';
+      document.body.appendChild(field);
+      field.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      field.remove();
+      if (ok) resolve();
+      else reject(new Error('Tidak dapat menyalin pesan.'));
+    });
+  }
+
+  function copyMessageText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(function () {
+        return legacyCopy(text);
+      });
+    }
+    return legacyCopy(text);
+  }
+
   function bubble(role, html, extra) {
-    var d = document.createElement('div'); d.className = 'b ' + (role === 'user' ? 'u' : 'a'); d.innerHTML = html;
-    ms.appendChild(d); ms.scrollTop = ms.scrollHeight; return d;
+    var row = document.createElement('div');
+    row.className = 'msg-row ' + (role === 'user' ? 'msg-row-user' : 'msg-row-bot');
+
+    var content = document.createElement('div');
+    content.className = 'b ' + (role === 'user' ? 'u' : 'a') + ' msg-content';
+    content.innerHTML = html;
+
+    var actions = document.createElement('div');
+    actions.className = 'msg-actions';
+
+    var copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'msg-copy';
+    copy.setAttribute('aria-label', 'Salin pesan');
+    copy.setAttribute('title', 'Salin pesan');
+    copy.setAttribute('data-tooltip', 'Salin');
+    copy.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3"></path></svg>';
+
+    copy.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      var text = content.innerText || content.textContent || '';
+      copyMessageText(text).then(function () {
+        copy.setAttribute('data-tooltip', 'Tersalin');
+        copy.setAttribute('title', 'Tersalin');
+        setTimeout(function () {
+          copy.setAttribute('data-tooltip', 'Salin');
+          copy.setAttribute('title', 'Salin pesan');
+        }, 1400);
+      }).catch(function () {
+        copy.setAttribute('data-tooltip', 'Gagal menyalin');
+      });
+    });
+
+    actions.appendChild(copy);
+    row.appendChild(content);
+    row.appendChild(actions);
+    ms.appendChild(row);
+    ms.scrollTop = ms.scrollHeight;
+
+    return content;
   }
   function addGuide(bub, g) {
     var box = document.createElement('div'); box.className = 'gd';
@@ -184,6 +253,75 @@
       .catch(function (e) { dots.remove(); hist.pop(); save(); bubble('bot', '<p>' + esc(e && e.message || 'AI belum bisa menjawab.') + '</p>'); st.textContent = 'Coba kirim lagi.'; })
       .then(function () { setBusy(false); ta.focus(); });
   }
+  function askSelectedText(selectedText, question) {
+    selectedText = String(selectedText || '').trim();
+    question = String(question || '').trim();
+
+    if (!selectedText || !question || busy) return;
+
+    var prompt = 'Teks yang dipilih pengguna:\n"' +
+      selectedText.slice(0, 5000) +
+      '"\n\nPertanyaan pengguna tentang teks tersebut:\n' +
+      question +
+      '\n\nJawab pertanyaan dengan berfokus pada teks yang dipilih. Jangan menganggap isi percakapan lain sebagai konteks. Jika informasi dalam teks tidak cukup, jelaskan batasannya.';
+
+    if (!cur) {
+      st.textContent = 'Menyiapkan percakapan cloud…';
+      return newChat().then(function () {
+        if (cur) askSelectedText(selectedText, question);
+      });
+    }
+
+    var visibleQuestion = 'Terkait teks: "' +
+      selectedText.slice(0, 500) +
+      (selectedText.length > 500 ? '…' : '') +
+      '"\n\n' + question;
+
+    hist.push({ role: 'user', text: visibleQuestion });
+    save();
+    bubble('user', md(visibleQuestion));
+
+    setBusy(true);
+    var dots = bubble('bot', '<span class="dt"><i></i><i></i><i></i></span>');
+
+    getToken().then(function (tok) {
+      if (!tok) throw new Error('Masuk dulu dengan akun Fukoria yang terverifikasi untuk memakai AI.');
+
+      // PENTING: hanya satu pesan user dikirim.
+      // Histori chat utama tidak dimasukkan ke payload.
+      return fetch(API, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + tok
+        },
+        body: JSON.stringify({
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok || !j.answer) {
+          throw new Error(j.error || ('Layanan AI error (' + r.status + ')'));
+        }
+        return j.answer;
+      });
+    }).then(function (answer) {
+      dots.remove();
+      hist.push({ role: 'assistant', text: answer });
+      save();
+      bubble('bot', md(answer));
+    }).catch(function (e) {
+      dots.remove();
+      hist.pop();
+      save();
+      bubble('bot', '<p>' + esc(e && e.message || 'Ask Fukoria belum bisa menjawab.') + '</p>');
+      st.textContent = 'Coba kirim lagi.';
+    }).then(function () {
+      setBusy(false);
+      ta.focus();
+    });
+  }
   function reply(text) { bubble('bot', md(text)); hist.push({ role: 'assistant', text: text }); save(); }
 
   function mount() {
@@ -200,6 +338,109 @@
     var guard = setInterval(function () { if (!root.isConnected) { host.appendChild(root); hideOthers(); } }, 500); setTimeout(function () { clearInterval(guard); }, 20000);
     new MutationObserver(hideOthers).observe(host, { childList: true });
     ms = root.querySelector('.ms'); ta = root.querySelector('textarea'); sd = root.querySelector('.sd'); st = root.querySelector('.st');
+    var askButton = document.createElement('button');
+    askButton.type = 'button';
+    askButton.className = 'ask-fukoria';
+    askButton.textContent = 'Ask Fukoria';
+
+    var askPanel = document.createElement('div');
+    askPanel.className = 'ask-panel';
+    askPanel.innerHTML = '<div class="ask-panel-title">Tanyakan teks yang kamu pilih</div><div class="ask-selected-preview"></div><textarea class="ask-question" placeholder="Apa yang ingin kamu tanyakan tentang teks ini?"></textarea><div class="ask-panel-actions"><button type="button" class="ask-cancel">Batal</button><button type="button" class="ask-submit">Kirim</button></div>';
+
+    root.appendChild(askButton);
+    root.appendChild(askPanel);
+
+    var selectedForAsk = '';
+    var selectionTimer = null;
+
+    function hideAskSelection() {
+      askButton.classList.remove('show');
+    }
+
+    function showAskSelection() {
+      var selection = window.getSelection();
+      if (!selection || selection.isCollapsed) {
+        hideAskSelection();
+        return;
+      }
+
+      var text = selection.toString().trim();
+      if (!text || text.length < 2) {
+        hideAskSelection();
+        return;
+      }
+
+      var node = selection.anchorNode;
+      var element = node && (node.nodeType === 1 ? node : node.parentElement);
+      var message = element && element.closest('#fka2 .msg-content');
+
+      if (!message || !root.contains(message)) {
+        hideAskSelection();
+        return;
+      }
+
+      var range = selection.getRangeAt(0);
+      var rect = range.getBoundingClientRect();
+      if (!rect || (!rect.width && !rect.height)) {
+        hideAskSelection();
+        return;
+      }
+
+      selectedForAsk = text.slice(0, 5000);
+      askButton.style.left = Math.max(8, Math.min(window.innerWidth - 125, rect.left + rect.width / 2 - 55)) + 'px';
+      askButton.style.top = Math.max(8, Math.min(window.innerHeight - 45, rect.bottom + 8)) + 'px';
+      askButton.classList.add('show');
+    }
+
+    document.addEventListener('selectionchange', function () {
+      clearTimeout(selectionTimer);
+      selectionTimer = setTimeout(showAskSelection, 100);
+    });
+
+    root.addEventListener('mouseup', function () {
+      setTimeout(showAskSelection, 30);
+    });
+
+    root.addEventListener('keyup', function () {
+      setTimeout(showAskSelection, 30);
+    });
+
+    askButton.addEventListener('mousedown', function (e) {
+      e.preventDefault();
+    });
+
+    askButton.addEventListener('click', function () {
+      if (!selectedForAsk) return;
+      askPanel.querySelector('.ask-selected-preview').textContent = selectedForAsk;
+      askPanel.style.left = Math.max(8, Math.min(window.innerWidth - 350, parseFloat(askButton.style.left))) + 'px';
+      askPanel.style.top = Math.max(8, Math.min(window.innerHeight - 230, parseFloat(askButton.style.top) + 38)) + 'px';
+      askPanel.classList.add('show');
+      askButton.classList.remove('show');
+      askPanel.querySelector('.ask-question').focus();
+    });
+
+    askPanel.querySelector('.ask-cancel').addEventListener('click', function () {
+      askPanel.classList.remove('show');
+    });
+
+    function submitAskFukoria() {
+      var question = askPanel.querySelector('.ask-question').value.trim();
+      if (!selectedForAsk || !question || busy) return;
+      var selected = selectedForAsk;
+      askPanel.classList.remove('show');
+      askPanel.querySelector('.ask-question').value = '';
+      askSelectedText(selected, question);
+    }
+
+    askPanel.querySelector('.ask-submit').addEventListener('click', submitAskFukoria);
+    askPanel.querySelector('.ask-question').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        submitAskFukoria();
+      }
+      if (e.key === 'Escape') askPanel.classList.remove('show');
+    });
+
     function fit() { root.style.height = Math.max(420, window.innerHeight - root.getBoundingClientRect().top - 16) + 'px'; }
     fit(); window.addEventListener('resize', fit); setTimeout(fit, 500); setTimeout(fit, 1500);
     KEY = uidKey();
