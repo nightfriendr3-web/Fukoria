@@ -1,0 +1,17 @@
+﻿FUKORIA ASSISTANT CLOUD INTEGRATION
+Backup: D:\File Document Zen\File Zen\File Lomba Web\Fukoria Git\_backup-assistant-cloud-20261214-163625
+
+MATCH : D:\File Document Zen\File Zen\File Lomba Web\Fukoria Git\halaman\33-fukoria-assistant.html
+  5D0C1F6CE533CEE58291D839095C05D29C18FAA27E7156AEBF266A781F815C2F
+MATCH : D:\File Document Zen\File Zen\File Lomba Web\Fukoria Git\Fukoria-Android\www\halaman\33-fukoria-assistant.html
+  5D0C1F6CE533CEE58291D839095C05D29C18FAA27E7156AEBF266A781F815C2F
+MATCH : D:\File Document Zen\File Zen\File Lomba Web\Fukoria Git\aset\assistant-cloud.js
+  F13FA31BE9230FC4524AA92711BA249EA7070A46EF03A889D9CC74C13D97FA5A
+MATCH : D:\File Document Zen\File Zen\File Lomba Web\Fukoria Git\Fukoria-Android\www\aset\assistant-cloud.js
+  F13FA31BE9230FC4524AA92711BA249EA7070A46EF03A889D9CC74C13D97FA5A
+MATCH : D:\File Document Zen\File Zen\File Lomba Web\Fukoria Git\aset\assistant.js
+  4E9C81B2481FDE4C82AF99D9E60D5EAA40A63DCDE9C114C3067ED19C01CC059F
+MATCH : D:\File Document Zen\File Zen\File Lomba Web\Fukoria Git\Fukoria-Android\www\aset\assistant.js
+  4E9C81B2481FDE4C82AF99D9E60D5EAA40A63DCDE9C114C3067ED19C01CC059F
+
+CATATAN: assistant.js masih perlu integrasi FukoriaChatStore.
