@@ -37,7 +37,7 @@
   // ---------- Penyimpanan lokal ----------
   function load(k, d) { if (window.FukoriaData) return window.FukoriaData.load(k, d); try { var v = JSON.parse(localStorage.getItem("fk_" + k)); return v === null ? d : v; } catch (e) { return d; } }
   function save(k, v) { if (window.FukoriaData) { window.FukoriaData.save(k, v); return; } try { localStorage.setItem("fk_" + k, JSON.stringify(v)); } catch (e) {} }
-  function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  function today() { return dateKey(new Date()); }
   function day() { // statistik harian, otomatis kembali 0 saat ganti hari
     var s = load("day", null);
     if (!s || s.date !== today()) { s = { date: today(), sessions: 0, focusSec: 0, snooze: 2 }; save("day", s); }
@@ -90,10 +90,17 @@
   function recordFocusHistory(seconds) {
     var rows = load("history", []);
     if (!Array.isArray(rows)) rows = [];
-    var key = today(), row = rows.filter(function (x) { return x && x.date === key; })[0];
+    var key = today(), row = null;
+    rows.forEach(function (item) {
+      if (!item) return;
+      item.date = normalizeDateKey(item.date);
+      if (item.date === key && !row) row = item;
+    });
     if (!row) { row = { date: key, sessions: 0, focusSec: 0 }; rows.push(row); }
-    row.sessions += 1; row.focusSec += Math.max(0, Math.round(seconds));
-    rows.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+    row.sessions = (Number(row.sessions) || 0) + 1;
+    row.focusSec = (Number(row.focusSec) || 0) + Math.max(0, Math.round(seconds));
+    rows = rows.filter(function (item) { return item && item.date; });
+    rows.sort(function (a, b) { return a.date.localeCompare(b.date); });
     save("history", rows.slice(-90));
   }
   function ring(frac) { // frac 0..1 = sisa waktu
@@ -783,7 +790,11 @@
 
   // ---------- Insight & Burnout Radar ----------
   var insightRange = 7;
-  function dateKey(d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  function dateKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function normalizeDateKey(value) {
+    var match = String(value || "").match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    return match ? match[1] + "-" + pad(Number(match[2])) + "-" + pad(Number(match[3])) : "";
+  }
   function lastDays(n) {
     var out = [], now = new Date();
     for (var i = n - 1; i >= 0; i--) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); out.push(dateKey(d)); }
@@ -847,12 +858,26 @@
     var days = lastDays(insightRange), daySet = {};
     days.forEach(function (d) { daySet[d] = true; });
     var history = load("history", []); if (!Array.isArray(history)) history = [];
-    var todayStats = day();
-    if (!history.some(function (r) { return r && r.date === today(); }) && todayStats.sessions) history.push({ date: today(), sessions: todayStats.sessions, focusSec: todayStats.focusSec });
-    var hist = history.filter(function (r) { return r && daySet[r.date]; });
+    var historyByDate = {};
+    history.forEach(function (r) {
+      var key = r && normalizeDateKey(r.date);
+      if (!key) return;
+      if (!historyByDate[key]) historyByDate[key] = { date: key, sessions: 0, focusSec: 0 };
+      historyByDate[key].sessions += Number(r.sessions) || 0;
+      historyByDate[key].focusSec += Number(r.focusSec) || 0;
+    });
+    var todayStats = day(), todayKey = today();
+    if ((Number(todayStats.sessions) || 0) > 0 || (Number(todayStats.focusSec) || 0) > 0 || !historyByDate[todayKey]) {
+      historyByDate[todayKey] = {
+        date: todayKey,
+        sessions: Number(todayStats.sessions) || 0,
+        focusSec: Number(todayStats.focusSec) || 0
+      };
+    }
+    var hist = Object.keys(historyByDate).filter(function (key) { return !!daySet[key]; }).map(function (key) { return historyByDate[key]; });
     var w = wellnessData();
-    var checkins = w.checkins.filter(function (c) { return c && daySet[c.date]; });
-    var breaks = w.breaks.filter(function (b) { return b && daySet[b.date]; });
+    var checkins = w.checkins.filter(function (c) { return c && daySet[normalizeDateKey(c.date)]; });
+    var breaks = w.breaks.filter(function (b) { return b && daySet[normalizeDateKey(b.date)]; });
     var totalFocus = hist.reduce(function (a, r) { return a + (Number(r.focusSec) || 0); }, 0);
     var totalSessions = hist.reduce(function (a, r) { return a + (Number(r.sessions) || 0); }, 0);
     var completedBreaks = breaks.filter(function (b) { return b.completed; }).length;
@@ -860,6 +885,20 @@
     var avgEnergy = energyRows.length ? energyRows.reduce(function (a, c) { return a + Number(c.energy); }, 0) / energyRows.length : null;
     var avgClarityRows = checkins.filter(function (c) { return Number(c.clarity) >= 1 && Number(c.clarity) <= 3; });
     var avgClarity = avgClarityRows.length ? avgClarityRows.reduce(function (a, c) { return a + Number(c.clarity); }, 0) / avgClarityRows.length : null;
+    var difficultyRows = checkins.filter(function (c) { return Number(c.difficulty) >= 1 && Number(c.difficulty) <= 3; });
+    var avgDifficulty = difficultyRows.length ? difficultyRows.reduce(function (a, c) { return a + Number(c.difficulty); }, 0) / difficultyRows.length : null;
+    var symptomLabels = { eye: "Mata kering", neck: "Tegang leher", headache: "Sakit kepala" };
+    var symptomCounts = {};
+    checkins.forEach(function (c) {
+      (Array.isArray(c.symptoms) ? c.symptoms : []).forEach(function (symptom) {
+        if (symptomLabels[symptom]) symptomCounts[symptom] = (symptomCounts[symptom] || 0) + 1;
+      });
+    });
+    var symptomSummary = Object.keys(symptomCounts).sort(function (a, b) {
+      return symptomCounts[b] - symptomCounts[a];
+    }).slice(0, 3).map(function (key) {
+      return symptomLabels[key] + " (" + symptomCounts[key] + ")";
+    }).join(", ") || "Belum ada keluhan tercatat.";
     var focusLimit = Number(load("limit", 8)) * 3600 * Math.max(1, days.length);
     var loadPct = safePct(totalFocus / Math.max(1, focusLimit) * 100);
     var missedPct = breaks.length ? safePct((breaks.length - completedBreaks) / breaks.length * 100) : null;
@@ -905,6 +944,8 @@
     setText('[data-insight="break-explain"]', breaks.length ? "Dari " + breaks.length + " kali layar jeda 20 detik dibuka, " + completedBreaks + " selesai sampai timer habis." : "Belum ada jeda 20 detik yang tercatat pada periode ini.");
     setText('[data-insight="energy-average"]', avgEnergy === null ? "—" : avgEnergy.toFixed(1) + " / 5");
     setText('[data-insight="clarity-average"]', avgClarity === null ? "—" : avgClarity.toFixed(1) + " / 3");
+    setText('[data-insight="difficulty-average"]', avgDifficulty === null ? "—" : avgDifficulty.toFixed(1) + " / 3");
+    setText('[data-insight="symptoms-summary"]', symptomSummary);
     setText('[data-insight="checkin-count"]', String(checkins.length));
     var chart = $('[data-insight="daily-chart"]');
     var focusValues = days.map(function (date) {
@@ -919,10 +960,10 @@
       legend: "Garis menunjukkan durasi fokus tercatat per hari; titik yang lebih tinggi berarti durasi lebih lama."
     });
     var energyChart = $('[data-insight="energy-chart"]');
-    var buckets = [{label:"06–09",from:6,to:9},{label:"09–12",from:9,to:12},{label:"12–15",from:12,to:15},{label:"15–18",from:15,to:18},{label:"18–22",from:18,to:22}];
+    var buckets = [{label:"06-09",from:6,to:9},{label:"09-12",from:9,to:12},{label:"12-15",from:12,to:15},{label:"15-18",from:15,to:18},{label:"18-22",from:18,to:22},{label:"22-06",from:22,to:6,overnight:true}];
     var energyValues = buckets.map(function (bucket) {
       var values = energyRows.filter(function (c) {
-        var h = new Date(c.at).getHours(); return h >= bucket.from && h < bucket.to;
+        var h = new Date(Number(c.at)).getHours(); return bucket.overnight ? (h >= bucket.from || h < bucket.to) : (h >= bucket.from && h < bucket.to);
       }).map(function (c) { return Number(c.energy); });
       return values.length ? values.reduce(function (a,b) { return a+b; },0)/values.length : null;
     });
