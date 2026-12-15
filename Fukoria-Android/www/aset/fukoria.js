@@ -575,7 +575,7 @@
       group.forEach(function (b) { b.classList.remove("fg-picked"); });
       el.classList.add("fg-picked");
     } else {
-      toast(SOON);
+      /* Notifikasi placeholder dinonaktifkan. */
     }
   }, true);
 
@@ -609,7 +609,7 @@
       return;
     }
     if (page === 19) { login(); return; }
-    toast(SOON);
+    /* Notifikasi placeholder dinonaktifkan. */
   }, true);
   document.addEventListener("dragstart", function (e) { if (e.target.tagName === "IMG" || e.target.tagName === "A") e.preventDefault(); });
 
