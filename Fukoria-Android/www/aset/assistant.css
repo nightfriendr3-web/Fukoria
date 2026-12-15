@@ -1,4 +1,4 @@
-﻿#fk-assistant{--fk-a-bg:#0d1830;--fk-a-panel:#132342;--fk-a-line:#29466f;--fk-a-text:#edf4ff;--fk-a-muted:#a9bdd9;color:var(--fk-a-text);margin:32px auto 24px;max-width:1100px;padding:0 18px;font:inherit}
+#fk-assistant{--fk-a-bg:#0d1830;--fk-a-panel:#132342;--fk-a-line:#29466f;--fk-a-text:#edf4ff;--fk-a-muted:#a9bdd9;color:var(--fk-a-text);margin:32px auto 24px;max-width:1100px;padding:0 18px;font:inherit}
 #fk-assistant *{box-sizing:border-box}
 #fk-assistant .fk-a-shell{background:linear-gradient(145deg,#101d38,#0c1730);border:1px solid var(--fk-a-line);border-radius:20px;overflow:hidden;box-shadow:0 16px 40px #06112630}
 #fk-assistant .fk-a-head{padding:20px 22px;border-bottom:1px solid var(--fk-a-line);display:flex;gap:14px;align-items:center}
@@ -142,3 +142,111 @@
 
 /* END FUKORIA ASSISTANT HISTORY UI REPAIR V1 */
 
+
+/* FUKORIA ASK SELECTION V1 */
+
+#fk-assistant .fk-a-ask-trigger {
+    position: fixed;
+    z-index: 100000;
+    display: none;
+    width: 120px;
+    padding: 8px 10px;
+    border: 1px solid #6688d4;
+    border-radius: 9px;
+    background: #1b3762;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 5px 20px #0006;
+}
+
+#fk-assistant .fk-a-ask-trigger.is-visible {
+    display: block;
+}
+
+#fk-assistant .fk-a-ask-panel {
+    position: fixed;
+    z-index: 100001;
+    display: none;
+    width: min(348px, calc(100vw - 16px));
+    padding: 13px;
+    border: 1px solid #52698d;
+    border-radius: 12px;
+    background: #17243a;
+    color: #fff;
+    box-shadow: 0 10px 35px #0009;
+}
+
+#fk-assistant .fk-a-ask-panel.is-visible {
+    display: block;
+}
+
+#fk-assistant .fk-a-ask-title {
+    margin-bottom: 9px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+#fk-assistant .fk-a-ask-preview {
+    max-height: 86px;
+    overflow: auto;
+    margin-bottom: 10px;
+    padding: 8px;
+    border-radius: 7px;
+    background: #0c1729;
+    color: #bdcbe0;
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+
+#fk-assistant .fk-a-ask-question {
+    display: block;
+    width: 100%;
+    min-height: 76px;
+    max-height: 150px;
+    resize: vertical;
+    padding: 9px;
+    border: 1px solid #536987;
+    border-radius: 8px;
+    background: #0c1729;
+    color: #fff;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+#fk-assistant .fk-a-ask-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+#fk-assistant .fk-a-ask-actions button {
+    padding: 7px 12px;
+    font-size: 12px;
+}
+
+#fk-assistant .fk-a-ask-cancel {
+    background: #33445d;
+}
+
+#fk-assistant .fk-a-ask-submit {
+    background: #4778d5;
+    font-weight: 700;
+}
+
+#fk-assistant .fk-a-ask-actions button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+@media(max-width: 420px) {
+    #fk-assistant .fk-a-ask-panel {
+        width: calc(100vw - 16px);
+    }
+}
+
+/* END FUKORIA ASK SELECTION V1 */

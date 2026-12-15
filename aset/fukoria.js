@@ -19,12 +19,24 @@
   function go(n) { if (FILES[n]) location.href = FILES[n] + ".html"; }
   var cloudReloadTimer = null;
   window.addEventListener("fukoria:cloudchange", function () {
-    // Jangan memuat ulang timer aktif atau membuang input yang sedang diketik.
+    // Perubahan cloud tidak boleh memuat ulang seluruh halaman.
+    // Data terbaru tetap disimpan oleh firestore-sync.js.
     if (page === 3) return;
+
     var active = document.activeElement;
-    if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) { toast("Data dari perangkat lain sudah diterima. Perubahan akan terlihat setelah halaman dimuat ulang."); return; }
+
+    if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) {
+      toast("Data dari perangkat lain sudah diterima. Perubahan tersimpan; muat ulang halaman saat aman untuk melihatnya.");
+      return;
+    }
+
     clearTimeout(cloudReloadTimer);
-    cloudReloadTimer = setTimeout(function () { if (document.visibilityState !== "hidden") location.reload(); }, 450);
+
+    cloudReloadTimer = setTimeout(function () {
+      if (document.visibilityState !== "hidden") {
+        toast("Data dari perangkat lain sudah diterima. Muat ulang halaman jika ingin memperbarui tampilan.");
+      }
+    }, 450);
   });
   function toast(msg) {
     var t = document.getElementById("fg-toast");

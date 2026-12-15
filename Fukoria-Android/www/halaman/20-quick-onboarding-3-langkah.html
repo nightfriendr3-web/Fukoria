@@ -490,5 +490,14 @@ location.href='01-workspace-utama-idle-state.html';
 $('next').onclick=next;$('back').onclick=back;restoreDraft();render();
 })();
 </script>
-</body>
+<style id="fix-teks-dobel">
+  input::placeholder { color: transparent !important; }
+  select:not(.dipilih) { color: transparent !important; -webkit-text-fill-color: transparent !important; }
+  select option { color: #fff !important; -webkit-text-fill-color: #fff !important; background: #151d33; }
+</style>
+<script>
+  document.addEventListener('change', function (e) {
+    if (e.target.matches('select')) e.target.classList.add('dipilih');
+  });
+</script></body>
 </html>

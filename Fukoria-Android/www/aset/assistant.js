@@ -1,616 +1,302 @@
-/* Fukoria Assistant Interaction Fix v2. Local knowledge + conversation UX. */
+/* Fukoria Assistant v2: UI muat satu layar, riwayat lokal, Worker AI, panduan visual tombol, terima grafik dari Insight. */
 (function () {
   'use strict';
-  if (document.getElementById('fk-assistant')) return;
+  if (window.__fkA2) return; window.__fkA2 = true;
+  var API = 'https://fukoria-public-ai.nightfriendr.workers.dev/v1/chat';
+  var inShell = /app\.html$/.test(location.pathname);
+  function pageUrl(f) { return (inShell ? 'halaman/' : '') + f; }
 
-  const main = document.querySelector('[data-fk-assistant-mount]') || document.querySelector('main');
-  if (!main) {
-    console.warn('Fukoria Assistant: area pemasangan tidak ditemukan.');
-    return;
-  }
-
-  const root = document.createElement('section');
-  root.id = 'fk-assistant';
-  root.innerHTML = `
-    <div class="fk-a-shell">
-      <div class="fk-a-head">
-        <div class="fk-a-mark">F</div>
-        <div><h2>Fukoria Assistant</h2><p class="fk-a-sub">Asisten AI Fukoria untuk pertanyaan umum, informasi Fukoria, dan pendamping aktivitas istirahat.</p></div>
-      </div>
-      <aside class="fk-a-history" aria-label="Riwayat percakapan"><div class="fk-a-history-head"><strong>Chat dan tugas</strong><button type="button" id="fk-a-new-chat">+ Chat baru</button></div><div id="fk-a-chat-list" class="fk-a-chat-list"></div></aside>
-      <div class="fk-a-tools">
-        <button type="button" data-prompt="Apa saja aktivitas di Perpustakaan Istirahat?">Aktivitas istirahat</button>
-        <button type="button" data-prompt="Bagaimana cara kerja Fukoria Assistant?">Cara kerja</button>
-        <button type="button" data-prompt="Bagaimana pengaturan privasinya?">Privasi</button>
-        <button type="button" id="fk-a-clear">Arsipkan chat ini</button>
-      </div>
-      <div class="fk-a-chat" id="fk-a-chat" aria-live="polite" aria-label="Percakapan Fukoria Assistant"></div>
-      <form class="fk-a-compose" id="fk-a-form">
-        <textarea id="fk-a-input" rows="2" placeholder="Tanyakan sesuatu tentang Fukoria atau hal lainnya..." aria-label="Pesan"></textarea>
-        <button type="submit" id="fk-a-send">Kirim</button>
-      </form>
-      <div class="fk-a-settings">
-        <label for="fk-a-privacy">Penyimpanan percakapan:</label>
-        <span id="fk-a-status">Menghubungkan penyimpanan akun...</span>
-      </div>
-      <p class="fk-a-note">Riwayat percakapan akun tersimpan di cloud Firestore dan terikat pada UID Firebase. Mengarsipkan chat hanya menyembunyikannya dari daftar milikmu; admin resmi yang terotorisasi tetap dapat mengakses arsip.</p>
-    </div>`;
-  main.appendChild(root);
-
-  const chat = root.querySelector('#fk-a-chat');
-  const input = root.querySelector('#fk-a-input');
-  const privacy = { value: 'cloud' };
-  const sendButton = root.querySelector('#fk-a-send');
-  const historyKey = 'fk_assistant_history_v1';
-
-  // Endpoint Cloudflare AI
-  // Diisi setelah Worker berhasil di-deploy.
-  const AI_ENDPOINT = 'https://fukoria-public-ai.nightfriendr.workers.dev/v1/chat'
-
-  let history = [];
-  let editingIndex = -1;
-  let sending = false;
-  let cloudReady = false;
-  let cloudChats = [];
-  let cloudSaveChain = Promise.resolve();
-  const chatList = root.querySelector('#fk-a-chat-list');
-
-  const copySvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h2"></path></svg>';
-  const editSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg>';
-
-  function readHistory() { history = []; render(); }
-  function saveHistory() {
-    if (!cloudReady || !window.FukoriaChatStore) {
-      showStatus('Penyimpanan cloud belum siap.');
-      return Promise.resolve(false);
-    }
-
-    // Kunci ID chat dan isi pesan pada saat antrean dibuat.
-    const targetChatId = window.FukoriaChatStore.activeId;
-    const snapshot = history.slice(-80);
-
-    if (!targetChatId) {
-      showStatus('ID percakapan tidak tersedia. Pesan belum disimpan.');
-      return Promise.resolve(false);
-    }
-
-    cloudSaveChain = cloudSaveChain
-      .catch(() => false)
-      .then(() => window.FukoriaChatStore.save(snapshot, targetChatId))
-      .then(() => {
-        showStatus('Riwayat tersimpan di akun.');
-        return refreshChatList().then(() => true);
-      })
-      .catch(error => {
-        console.error('Fukoria cloud chat save:', error);
-        showStatus('Gagal menyimpan chat ke cloud: ' + (error.message || 'kesalahan jaringan'));
-        return false;
-      });
-
-    return cloudSaveChain;
-  }
-  async function refreshChatList() {
-    if (!cloudReady || !chatList) return;
-    try {
-      cloudChats = await window.FukoriaChatStore.list(); chatList.replaceChildren();
-      cloudChats.forEach(item => {
-        const wrap=document.createElement('div');wrap.className='fk-a-chat-item';
-        const open=document.createElement('button');open.type='button';open.className='fk-a-chat-open';open.textContent=item.title||'Percakapan baru';
-        open.addEventListener('click', async () => {
-          if (sending) {
-            showStatus('Tunggu sampai jawaban AI selesai sebelum berpindah chat.');
-            return;
-          }
-
-          try {
-            const saved = await cloudSaveChain;
-
-            if (saved === false) {
-              showStatus('Chat saat ini belum berhasil disimpan. Perpindahan dibatalkan.');
-              return;
-            }
-
-            const doc = await window.FukoriaChatStore.open(item.id);
-            history = Array.isArray(doc.messages) ? doc.messages : [];
-            render();
-            await refreshChatList();
-          } catch (e) {
-            showStatus(e.message || 'Gagal membuka percakapan.');
-          }
-        });        const rename=document.createElement('button');rename.type='button';rename.className='fk-a-chat-rename';rename.textContent='⋯';rename.title='Ganti nama';
-        rename.addEventListener('click',async()=>{const value=window.prompt('Nama percakapan:',item.title||'Percakapan baru');if(value===null)return;try{await window.FukoriaChatStore.rename(item.id,value);await refreshChatList();}catch(e){showStatus(e.message||'Gagal mengganti nama.');}});
-        wrap.append(open,rename);chatList.appendChild(wrap);
-      });
-    } catch(e){showStatus('Gagal memuat daftar chat: '+(e.message||'kesalahan jaringan'));}
-  }
-  async function initializeCloudHistory() {
-    try {
-      if(!window.FukoriaChatStore)throw new Error('Modul penyimpanan chat belum dimuat.');
-      await window.FukoriaChatStore.ready();const rows=await window.FukoriaChatStore.list();
-      if(rows.length){const current=await window.FukoriaChatStore.open(rows[0].id);history=Array.isArray(current.messages)?current.messages:[];}
-      else {
-        const created = await window.FukoriaChatStore.create();
-        history = [{role:'assistant',text:'Halo! Aku Fukoria Assistant. 👋 Apa yang ingin kamu ketahui?'}];
-        await window.FukoriaChatStore.save(history, created.id);
-      }
-      cloudReady=true;render();await refreshChatList();showStatus('Riwayat terhubung ke akun Firebase.');
-    }catch(e){cloudReady=false;showStatus('Penyimpanan cloud tidak tersedia: '+(e.message||'login terverifikasi diperlukan'));}
-  }
-
-  function showStatus(message) {
-    const status = root.querySelector('#fk-a-status');
-    status.textContent = message;
-    window.clearTimeout(showStatus.timer);
-    showStatus.timer = window.setTimeout(() => {
-      status.textContent = cloudReady ? 'Riwayat tersimpan di akun.' : 'Cloud belum terhubung.';
-    }, 1800);
-  }
-
-  function fallbackCopy(text) {
-    const temp = document.createElement('textarea');
-    temp.value = text;
-    temp.setAttribute('readonly', '');
-    temp.style.position = 'fixed';
-    temp.style.opacity = '0';
-    document.body.appendChild(temp);
-    temp.select();
-    let ok = false;
-    try { ok = document.execCommand('copy'); } catch (_) { }
-    temp.remove();
-    return ok;
-  }
-
-  async function copyText(text) {
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text);
-        showStatus('Pesan berhasil disalin.');
-      } else if (fallbackCopy(text)) {
-        showStatus('Pesan berhasil disalin.');
-      } else {
-        showStatus('Gagal menyalin. Pilih teks lalu tekan Ctrl + C.');
-      }
-    } catch (_) {
-      showStatus(fallbackCopy(text) ? 'Pesan berhasil disalin.' : 'Gagal menyalin pesan.');
-    }
-  }
-
-  function makeAction(label, svg, className, onClick) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'fk-a-action ' + className;
-    button.setAttribute('aria-label', label);
-    button.setAttribute('data-tooltip', label);
-    button.title = label;
-    button.innerHTML = svg;
-    button.addEventListener('click', onClick);
-    return button;
-  }
-
-  function render() {
-    chat.replaceChildren();
-    history.forEach((message, index) => {
-      const row = document.createElement('article');
-      row.className = 'fk-a-row ' + (message.role === 'user' ? 'fk-a-row-user' : 'fk-a-row-bot');
-      const bubble = document.createElement('div');
-      bubble.className = 'fk-a-msg ' + (message.role === 'user' ? 'fk-a-user' : 'fk-a-bot');
-      bubble.textContent = message.text;
-      row.appendChild(bubble);
-
-      const actions = document.createElement('div');
-      actions.className = 'fk-a-message-actions';
-      actions.appendChild(makeAction('Copy message', copySvg, 'fk-a-copy', () => copyText(message.text)));
-      if (message.role === 'user') {
-        actions.appendChild(makeAction('Edit message', editSvg, 'fk-a-edit', () => {
-          editingIndex = index;
-          input.value = message.text;
-          input.focus();
-          sendButton.textContent = 'Simpan perubahan';
-          showStatus('Edit pesan, lalu tekan Simpan perubahan.');
-        }));
-      }
-      row.appendChild(actions);
-      chat.appendChild(row);
-    });
-    chat.scrollTop = chat.scrollHeight;
-  }
-
-  function normalize(text) {
-    return String(text || '').toLocaleLowerCase('id')
-      .replace(/[\u2019']/g, '')
-      .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
-      .replace(/\s+/g, ' ').trim();
-  }
-
-  function matches(text, patterns) {
-    return patterns.some(pattern => pattern.test(text));
-  }
-
-  function currentDateTime() {
-    const now = new Date();
-    const day = new Intl.DateTimeFormat('id-ID', { weekday: 'long' }).format(now);
-    const date = new Intl.DateTimeFormat('id-ID', {
-      day: 'numeric', month: 'long', year: 'numeric'
-    }).format(now);
-    const time = new Intl.DateTimeFormat('id-ID', {
-      hour: '2-digit', minute: '2-digit', hour12: false
-    }).format(now);
-    return { day, date, time };
-  }
-
-  function relativeDateText(offset) {
-    const date = new Date();
-    date.setDate(date.getDate() + offset);
-    const day = new Intl.DateTimeFormat('id-ID', { weekday: 'long' }).format(date);
-    const formatted = new Intl.DateTimeFormat('id-ID', {
-      day: 'numeric', month: 'long', year: 'numeric'
-    }).format(date);
-    return { day, date: formatted };
-  }
-
-  function previousUserMessage() {
-    const messages = history.slice(0, -1);
-    for (let i = messages.length - 1; i >= 0; i--) {
-      if (messages[i].role === 'user') return messages[i].text;
-    }
-    return '';
-  }
-
-  function smallTalk(rawQuestion) {
-    const text = normalize(rawQuestion);
-    if (/^(halo|hai|hi|hello|hey|hei|assalamualaikum|assalamu alaikum|pagi|selamat pagi|siang|selamat siang|sore|selamat sore|malam|selamat malam)$/.test(text)) {
-      if (/^(pagi|selamat pagi)$/.test(text)) return 'Selamat pagi! Semoga harimu berjalan lancar. Ada yang ingin kamu bahas?';
-      if (/^(sore|selamat sore)$/.test(text)) return 'Selamat sore! Mau ngobrol atau ada hal yang ingin kamu kerjakan?';
-      if (/^(malam|selamat malam)$/.test(text)) return 'Selamat malam! Ada yang ingin kamu tanyakan?';
-      return 'Halo! 👋 Aku siap menemanimu ngobrol dan membantu sebisaku. Kamu mau membahas Fukoria, aktivitas istirahat, atau hal lain?';
-    }
-    if (/^(apa kabar|bagaimana kabarmu|kamu apa kabar|how are you)$/.test(text)) return 'Aku siap membantu kapan pun kamu mengirim pesan. Kalau kamu sendiri, bagaimana kabarmu hari ini?';
-    if (/^(terima kasih|makasih|makasi|thanks|thank you)( ya)?$/.test(text)) return 'Sama-sama! Kalau ada hal lain yang ingin dibahas, langsung tanyakan saja.';
-    if (/^(bye|dadah|sampai jumpa|sampai nanti|goodbye)$/.test(text)) return 'Sampai jumpa! Semoga harimu menyenangkan.';
-    if (/^(tes|test|testing|p)$/.test(text)) return 'Pesanmu masuk. Fukoria Assistant berjalan secara lokal dan siap digunakan.';
-    if (matches(text, [/^(siapa kamu|kamu siapa|who are you)$/, /^(apa kamu|apakah kamu) (ai|asisten|assistant|robot)$/])) {
-      return 'Aku Fukoria Assistant, asisten lokal di dalam aplikasi Fukoria. Saat ini aku memakai aturan pemahaman maksud dan basis pengetahuan lokal, bukan model bahasa besar. Aku tidak memakai API AI atau token berbayar.';
-    }
+  // ---------- Katalog panduan (hanya elemen yang sudah diverifikasi dari source) ----------
+  var GUIDES = [
+    { k: /(mulai|start).*(sesi|fokus)|tombol.*(sesi|fokus)/, page: '01-workspace-utama-idle-state.html', find: /Mulai Sesi Fokus/i, sel: 'button', name: 'Mulai Sesi Fokus', text: 'Tombol **Mulai Sesi Fokus** ada di halaman **Home**, di kartu timer. Klik untuk memulai timer.' },
+    { k: /(tambah|upload|unggah|masukkan|taruh).*(lagu|musik|mp3|mp4)|tambahkan lagu/, page: '14-pengaturan-soundscape.html', find: /Tambah Preset Baru/i, sel: 'button,section,div', name: 'Tambah Preset Baru', text: 'Buka **Pengaturan > Soundscape**, lalu **Tambah Preset Baru** untuk mengunggah MP3/MP4. Dari Home, bisa juga lewat **Preset > Tambahkan Lagumu**.' },
+    { k: /preset|soundscape|suara|musik/, page: '01-workspace-utama-idle-state.html', find: /^\s*music_note\s*Preset/i, sel: 'button', name: 'Preset', text: 'Tombol **Preset** ada di kartu **Soundscape** pada halaman **Home**. Klik untuk melihat daftar suara.' },
+    { k: /tema|warna|dark|terang|sepia|forest|gelap/, page: '12-pengaturan-tampilan.html', find: /Tema Warna/i, sel: 'h1,h2,h3', name: 'Tema Warna', text: 'Pilih tema di **Pengaturan > Tampilan > Tema Warna** (Dark, Terang, Sepia, Forest, Otomatis).' },
+    { k: /cahaya biru|filter/, page: '12-pengaturan-tampilan.html', find: /Filter Cahaya Biru/i, sel: 'h1,h2,h3', name: 'Filter Cahaya Biru', text: 'Ada di **Pengaturan > Tampilan > Filter Cahaya Biru**. Atur intensitas dan jamnya di situ.' },
+    { k: /panduan|peregangan|napas|pernapasan|palming|20-20-20|istirahat/, page: '07-perpustakaan-istirahat-break-library.html', find: /Mulai Panduan/i, sel: 'button,a', name: 'Mulai Panduan', text: 'Buka **Istirahat** di sidebar kiri, pilih aktivitas, lalu klik **Mulai Panduan**.' }
+  ];
+  function guideFor(q) {
+    if (!/(dimana|di mana|letak|lokasi|mana|cara|bagaimana|gimana|tombol|ke mana|kemana)/.test(q)) return null;
+    for (var i = 0; i < GUIDES.length; i++) if (GUIDES[i].k.test(q)) return GUIDES[i];
     return null;
   }
 
-  function answer(question) {
-    const text = normalize(question);
-    const chatty = smallTalk(question);
-    if (chatty) return chatty;
-
-    // Questions about the user and device context must be handled before the knowledge base.
-    if (matches(text, [
-      /\b(siapa saya|siapa aku|kamu tahu siapa saya|kamu tahu siapa aku|apa kamu tahu tentang saya|apa yang kamu tahu tentang saya|what do you know about me)\b/
-    ])) {
-      return 'Aku tidak mengetahui identitas asli atau data pribadimu secara otomatis. Aku hanya bisa memahami pesan yang kamu tulis di percakapan ini dan riwayat Assistant yang tersimpan di browser sesuai pilihan penyimpananmu. Aku tidak bisa memastikan siapa dirimu di dunia nyata.';
-    }
-
-    if (matches(text, [
-      /\b(akses|mengakses|melihat|membaca|mengambil|mengetahui)\b.*\b(informasi|data|akun|identitas|lokasi|pribadi)\b/,
-      /\b(informasi|data|akun|identitas|lokasi|pribadi)\b.*\b(akses|mengakses|melihat|membaca|ambil)\b/,
-      /\b(apakah|dapatkah|bisakah)\b.*\b(akses|mengakses|melihat|membaca)\b/
-    ])) {
-      return 'Akses informasiku terbatas. Aku dapat membaca pesan dalam percakapan ini dan riwayat yang disimpan di browser jika tersedia. Versi ini tidak mengirim percakapan ke API AI dan tidak mengambil data akun atau Firestore. Aku juga tidak mengakses kamera, mikrofon, maupun lokasi secara diam-diam.';
-    }
-
-    if (matches(text, [
-      /\b(aku|saya|kamu|lokasi|posisi)\b.*\b(dimana|di mana|berada|lokasi)\b/,
-      /\b(dimana|di mana)\b.*\b(aku|saya|kamu|lokasi)\b/,
-      /\b(lokasi|posisi)\b.*\b(saya|aku)\b/
-    ])) {
-      return 'Aku belum mengetahui lokasimu. Aku tidak membaca GPS atau alamat perangkat secara otomatis. Jika kamu ingin bantuan berdasarkan lokasi, kamu bisa menyebutkan kota atau tempatnya secara langsung.';
-    }
-
-    if (matches(text, [/\b(besok|esok|tomorrow)\b/])) {
-      const dt = relativeDateText(1);
-      return `Besok adalah hari ${dt.day}, ${dt.date}.`;
-    }
-
-    if (matches(text, [/\b(kemarin|kelmarin|yesterday)\b/])) {
-      const dt = relativeDateText(-1);
-      return `Kemarin adalah hari ${dt.day}, ${dt.date}.`;
-    }
-
-    if (matches(text, [/\b(lusa)\b/])) {
-      const dt = relativeDateText(2);
-      return `Lusa adalah hari ${dt.day}, ${dt.date}.`;
-    }
-
-    if (matches(text, [
-      /\b(hari apa|hari apakah|sekarang hari apa|hari ini|tanggal berapa|tanggal hari ini|sekarang tanggal berapa)\b/
-    ])) {
-      const dt = currentDateTime();
-      return `Menurut tanggal dan waktu pada perangkat ini, sekarang ${dt.day}, ${dt.date}.`;
-    }
-    if (matches(text, [/\b(jam berapa|pukul berapa|waktu sekarang|sekarang jam berapa)\b/])) {
-      const dt = currentDateTime();
-      return `Jam pada perangkat ini menunjukkan pukul ${dt.time}.`;
-    }
-
-    if (matches(text, [
-      /\b(kenapa|mengapa)\b.*\b(saya|aku)\b.*\b(tanya|bertanya|menanyakan)\b/,
-      /\b(kenapa|mengapa)\b.*\b(bertanya|menanyakan)\b/
-    ])) {
-      return 'Aku tidak bisa mengetahui alasanmu bertanya kecuali kamu menceritakannya. Mungkin kamu sedang menguji kemampuanku atau sekadar penasaran, tetapi itu hanya dugaan—bukan sesuatu yang bisa kupastikan.';
-    }
-
-    if (matches(text, [
-      /\b(siapa|nama)\b.*\b(admin|pendiri|pembuat|pengembang|developer|creator)\b/,
-      /\b(admin|pendiri|pembuat|pengembang|developer|creator)\b.*\b(kamu|anda|fukoria)\b/,
-      /\b(who made you|who created you)\b/
-    ])) {
-      return 'Admin resmi proyek Fukoria adalah Muhammad Zain. Aku merupakan Fukoria Assistant yang dikembangkan sebagai bagian dari proyek Fukoria.';
-    }
-
-    if (matches(text, [/\b(token|api|biaya|berbayar|kuota)\b/]) && matches(text, [/\b(kamu|assistant|asisten|fukoria|ai|model)\b/])) {
-      return 'Jika Cloudflare AI telah dikonfigurasi, akun dengan email terverifikasi dapat menggunakan model AI melalui Worker Fukoria. Penggunaan layanan mengikuti kuota dan ketentuan Cloudflare. Jika layanan tidak tersedia atau akun menggunakan mode tamu, jawaban dibuat di browser menggunakan aturan lokal dan basis pengetahuan aplikasi.';
-    }
-
-    if (matches(text, [/\b(apa yang tadi saya tanya|apa yang saya tanyakan sebelumnya|pertanyaan terakhir saya|tadi saya bertanya apa)\b/])) {
-      const previous = previousUserMessage();
-      return previous ? `Sebelum pertanyaan ini, kamu bertanya: “${previous}”` : 'Belum ada pertanyaan sebelumnya yang tersimpan dalam percakapan ini.';
-    }
-
-    if (matches(text, [/\b(kenapa jawabanmu|mengapa jawabanmu|cara kerjamu|bagaimana kamu menjawab|kenapa kamu menjawab)\b/])) {
-      return 'Aku mengenali beberapa maksud pertanyaan melalui aturan lokal, lalu mencari topik yang cocok di basis pengetahuan Fukoria. Aku tidak menebak jawaban jika tidak menemukan kecocokan yang cukup. Karena belum memakai Local LLM, percakapan bebas masih terbatas.';
-    }
-
-    const previous = previousUserMessage();
-    if (previous && /^(kalau besok|terus besok|bagaimana kalau besok|kalau kemarin|terus kemarin)$/.test(text)) {
-      if (/\b(tanggal|hari|waktu|jam)\b/.test(normalize(previous))) {
-        const dt = relativeDateText(text.includes('kemarin') ? -1 : 1);
-        return `Kalau yang kamu maksud tanggalnya, ${text.includes('kemarin') ? 'kemarin' : 'besok'} adalah hari ${dt.day}, ${dt.date}.`;
-      }
-    }
-
-    // Topic routing uses whole-word matches against titles and tags only.
-    // It deliberately avoids substring matching in answer text (e.g. "anda" in "pandangan").
-    const data = window.FukoriaAssistantKnowledge || [];
-    const words = new Set(text.split(' ').filter(Boolean));
-    const stopWords = new Set(['apa', 'apakah', 'bagaimana', 'gimana', 'kenapa', 'mengapa', 'tolong', 'jelaskan', 'beri', 'berikan', 'saya', 'aku', 'kamu', 'anda', 'ini', 'itu', 'yang', 'dan', 'atau', 'untuk', 'dengan', 'tentang', 'dong', 'ya', 'sih', 'bisa', 'dapatkah', 'bisakah', 'cara', 'nya', 'adalah', 'di', 'ke', 'dari', 'pada', 'the', 'how', 'what', 'is', 'are', 'can', 'you', 'me', 'my']);
-    const canonicalWords = [...words].map(word => word.replace(/(nya|lah|kah)$/u, match => word.length - match.length >= 3 ? '' : match));
-    const queryWords = new Set(canonicalWords.filter(word => word.length > 2 && !stopWords.has(word)));
-    let best = null;
-    let bestScore = 0;
-
-    for (const item of data) {
-      const titleWords = normalize(item.title || '').split(' ').filter(Boolean);
-      const tagWords = (Array.isArray(item.tags) ? item.tags : []).flatMap(tag => normalize(tag).split(' '));
-      const titleHits = titleWords.filter(word => queryWords.has(word));
-      const tagHits = tagWords.filter(word => queryWords.has(word));
-      const score = titleHits.length * 3 + new Set(tagHits).size * 2;
-      if (score > bestScore) { bestScore = score; best = item; }
-    }
-
-    if (best && bestScore >= 2) return best.answer;
-
-    return 'Aku belum punya informasi yang cukup untuk menjawab pertanyaan itu dengan akurat. Aku bisa membantu topik Fukoria, fokus, privasi, dan aktivitas istirahat. Untuk pertanyaan umum atau hal pribadi yang tidak kamu ceritakan, aku akan menjelaskan batas kemampuanku daripada mengarang jawaban.';
-  }
-
-  async function getVerifiedIdToken() {
-    const auth = window.FukoriaAuth;
-
-    if (!auth || !auth.ready) {
-      throw new Error('Autentikasi belum tersedia.');
-    }
-
-    const session = await auth.ready;
-
-    if (!session || session.kind !== 'user' || !session.user) {
-      throw new Error('Akun bukan akun pengguna terdaftar.');
-    }
-
-    const user = session.user;
-
-    if (user.emailVerified !== true) {
-      throw new Error('Email belum terverifikasi.');
-    }
-
-    if (typeof user.getIdToken !== 'function') {
-      throw new Error('Token Firebase tidak tersedia.');
-    }
-
-    return await user.getIdToken();
-  }
-
-  async function askCloudflare(token) {
-    if (!AI_ENDPOINT) {
-      throw new Error('Endpoint Cloudflare belum dikonfigurasi.');
-    }
-
-    const messages = history.slice(-12).map(message => ({
-      role: message.role,
-      content: message.text
-    }));
-
-    const response = await fetch(AI_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + token
-      },
-      body: JSON.stringify({ messages })
+  // ---------- Util ----------
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function md(t) { // Markdown aman: escape dulu, baru ubah pola sederhana
+    t = String(t).replace(/&#x20;/g, ' ').replace(/\\([*_`#])/g, '$1');
+    var lines = esc(t).split('\n'), out = [], list = null;
+    function close() { if (list) { out.push('</' + list + '>'); list = null; } }
+    lines.forEach(function (ln) {
+      var m;
+      if ((m = ln.match(/^\s*[-*•]\s+(.*)/))) { if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul'; } out.push('<li>' + m[1] + '</li>'); return; }
+      if ((m = ln.match(/^\s*\d+[.)]\s+(.*)/))) { if (list !== 'ol') { close(); out.push('<ol>'); list = 'ol'; } out.push('<li>' + m[1] + '</li>'); return; }
+      close();
+      if ((m = ln.match(/^#{1,4}\s+(.*)/))) { out.push('<h4>' + m[1] + '</h4>'); return; }
+      out.push(ln.trim() ? '<p>' + ln + '</p>' : '');
     });
-
-    let data = {};
-
-    try {
-      data = await response.json();
-    } catch (_) {
-      throw new Error('Respons AI tidak dapat dibaca.');
-    }
-
-    if (!response.ok || !data.ok || typeof data.answer !== 'string') {
-      throw new Error(
-        data.error || ('Permintaan AI gagal (' + response.status + ').')
-      );
-    }
-
-    return data.answer.trim();
+    close();
+    return out.join('').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*(?!\s)(.+?)\*(?=[\s).,!?]|$)/g, '$1<i>$2</i>').replace(/`([^`]+)`/g, '<code>$1</code>');
+  }
+  function jakarta() {
+    var n = new Date();
+    return new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(n) + ', pukul ' +
+      new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false }).format(n).replace(':', '.');
+  }
+  function uidKey() {
+    try { var u = window.firebase && firebase.auth().currentUser; if (u) return 'fk_chat2_' + u.uid; } catch (e) {}
+    return 'fk_chat2_local';
+  }
+  function getToken() {
+    return Promise.resolve(window.FukoriaAuth && window.FukoriaAuth.ready).then(function (r) {
+      if (r && r.user && r.user.getIdToken) return r.user.getIdToken();
+      try { var u = window.firebase && firebase.auth().currentUser; if (u) return u.getIdToken(); } catch (e) {}
+      return null;
+    });
   }
 
-  async function send(text) {
-    const value = String(text || '').trim();
-    if (!value || sending) return;
+  // ---------- UI ----------
+  var CSS = '#fka2{display:flex;position:relative;max-width:1180px;margin:0 auto;color:#E8E6E3;font:17px/1.55 Inter,Arial,sans-serif;box-sizing:border-box;border:1px solid #26314a;border-radius:18px;overflow:hidden;background:rgba(10,15,30,.72)}' +
+    '#fka2 .sb{width:var(--w,260px);min-width:0;display:flex;flex-direction:column;background:#0B1122;border-right:1px solid #26314a;overflow:hidden}#fka2.cl .sb{width:0;border:0}' +
+    '#fka2 .rs{width:6px;cursor:col-resize;background:transparent;flex:none}#fka2 .rs:hover{background:#2A3F7A}#fka2.cl .rs{display:none}' +
+    '#fka2 .sbh{padding:12px;display:flex;flex-direction:column;gap:10px}#fka2 .nc{border:1px solid #4A5D8F;background:#1B2744;color:#fff;border-radius:12px;padding:10px 14px;cursor:pointer;font-weight:700;font-size:16px;user-select:none;text-align:center;white-space:nowrap}#fka2 .nc:hover{background:#26365F}' +
+    '#fka2 .lt{font-size:13px;color:#8D9AB5;padding:0 14px 4px;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}#fka2 .ls{flex:1;overflow-y:auto;padding:0 8px 10px;display:flex;flex-direction:column;gap:2px}' +
+    '#fka2 .it{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:15.5px;white-space:nowrap}#fka2 .it span.tt{overflow:hidden;text-overflow:ellipsis;flex:1}#fka2 .it:hover{background:#17213A}#fka2 .it.on{background:#223566}' +
+    '#fka2 .it .x{opacity:0;color:#E07A6E;padding:0 6px;font-weight:700}#fka2 .it:hover .x{opacity:1}#fka2 .it .rn{opacity:0;color:#AFC0F5;padding:0 5px;font-weight:800}#fka2 .it:hover .rn{opacity:1}' +
+    '#fka2 .mn{flex:1;min-width:0;display:flex;flex-direction:column;padding:0 14px 12px}#fka2 .tp{display:flex;align-items:center;gap:12px;padding:10px 0}#fka2 .tg{width:40px;height:40px;border-radius:10px;border:1px solid #33425f;background:#141C2E;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;user-select:none}#fka2 .tg:hover{background:#223566}' +
+    '#fka2 h2{margin:0;font-size:20px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '#fka2 .ms{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:6px 4px}#fka2 .em{margin:auto;text-align:center;color:#A9B4CC}#fka2 .em h3{font-size:26px;color:#fff;margin:0 0 6px}' +
+    '#fka2 .b{max-width:86%;padding:11px 15px;border-radius:16px;word-wrap:break-word}#fka2 .u{align-self:flex-end;background:#2A4F9A;color:#fff}' +
+    '#fka2 .a{align-self:flex-start;background:#17213A;border:1px solid #2B3855}#fka2 .a p,#fka2 .u p{margin:0 0 6px}#fka2 .a p:last-child{margin:0}' +
+    '#fka2 ul,#fka2 ol{margin:4px 0 4px 22px;padding:0}#fka2 h4{margin:6px 0;font-size:18px}#fka2 code{background:#0B1020;padding:1px 6px;border-radius:6px;font-size:15px}' +
+    '#fka2 .gd{margin-top:10px;border:1px solid #4A5D8F;border-radius:12px;overflow:hidden;background:#0B1020;min-width:min(520px,70vw)}#fka2 .gd .fr{position:relative;width:100%;height:0;padding-bottom:56%;overflow:hidden}' +
+    '#fka2 .gd iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none;background:#0D1321}' +
+    '#fka2 .gd .cp{padding:6px 10px;font-size:14px;color:#C9D1E3;display:flex;justify-content:space-between;align-items:center;gap:8px}#fka2 .gd .op{color:#9DB4FF;cursor:pointer;font-weight:600;white-space:nowrap}' +
+    '#fka2 img.at{width:100%;max-width:520px;border-radius:10px;display:block;margin-bottom:6px}' +
+    '#fka2 .ch{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0}#fka2 .ch span{border:1px solid #33425f;background:#141C2E;color:#C9D1E3;border-radius:999px;padding:7px 14px;font-size:15px;cursor:pointer;user-select:none}#fka2 .ch span:hover{background:#223566}' +
+    '#fka2 .cm{position:relative;display:flex;border:1px solid #33425f;background:#0B1224;border-radius:20px;padding:6px 8px 6px 14px;align-items:flex-end}#fka2 .cm:focus-within{border-color:#6C8EEF}' +
+    '#fka2 textarea{flex:1;resize:none;height:44px;max-height:140px;border:0;background:transparent;color:#fff;padding:10px 4px;font:inherit;outline:none}' +
+    '#fka2 .sd{flex:none;width:42px;height:42px;border-radius:50%;background:#4F6FD8;color:#fff;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;margin-bottom:1px}#fka2 .sd.off{opacity:.45;pointer-events:none}' +
+    '#fka2 .st{font-size:14px;color:#8D9AB5;min-height:20px;padding:4px 6px 0}@keyframes fk2d{0%,80%,100%{opacity:.25}40%{opacity:1}}#fka2 .dt i{display:inline-block;width:8px;height:8px;margin:0 2px;border-radius:50%;background:#9DB4FF;animation:fk2d 1.2s infinite}#fka2 .dt i:nth-child(2){animation-delay:.2s}#fka2 .dt i:nth-child(3){animation-delay:.4s}' +
+    '@media(max-width:700px){#fka2 .sb{position:absolute;z-index:5;top:0;bottom:0;left:0;width:min(82vw,300px)}#fka2.cl .sb{width:0}#fka2 .rs{display:none}#fka2 .it .x,#fka2 .it .rn{opacity:1}}';
 
-    sending = true;
-    sendButton.disabled = true;
-
-    try {
-      if (editingIndex >= 0) {
-        const index = editingIndex;
-        history = history.slice(0, index);
-        history.push({ role: 'user', text: value });
-        editingIndex = -1;
-        sendButton.textContent = 'Kirim';
-      } else {
-        history.push({ role: 'user', text: value });
-      }
-
-      input.value = '';
-      const userMessageSaved = await saveHistory();
-      render();
-
-      if (!userMessageSaved) {
-        throw new Error('Pesan belum berhasil disimpan ke cloud. Periksa koneksi dan coba lagi.');
-      }
-
-      let responseText = '';
-
-      if (AI_ENDPOINT) {
-        const token = await getVerifiedIdToken();
-        responseText = await askCloudflare(token);
-
-        if (!responseText) {
-          throw new Error('Cloudflare AI mengirim jawaban kosong.');
-        }
-
-        showStatus('Jawaban menggunakan Cloudflare AI.');
-      } else {
-        responseText = answer(value);
-        showStatus('Mode lokal aktif. Endpoint AI belum dikonfigurasi.');
-      }
-      history.push({
-        role: 'assistant',
-        text: responseText
-      });
-
-      const assistantMessageSaved = await saveHistory();
-      render();
-
-      if (!assistantMessageSaved) {
-        showStatus('Jawaban diterima, tetapi belum berhasil disimpan ke cloud.');
-      }
-
-      input.focus();
-
-    } catch (error) {
-      console.error('Fukoria Assistant:', error);
-      showStatus('AI gagal: ' + (error && error.message ? error.message : 'Terjadi kesalahan saat memproses pesan.'));
-    } finally {
-      sending = false;
-      sendButton.disabled = false;
+  var root, ms, ta, sd, st, hist = [], busy = false, KEY, chats = [], cur = null, ui = { open: true, w: 260 };
+  var cloudStore = null, cloudReady = Promise.resolve(false), cloudOK = false, cloudError = null, cloudQueue = Promise.resolve();
+  function save() {
+    if (cur) {
+      cur.m = hist.slice(-80); cur.at = Date.now();
+      chats.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+      if (root) renderList();
+    }
+    try { localStorage.setItem(KEY, JSON.stringify({ chats: chats.slice(0, 40), cur: cur && cur.id })); localStorage.setItem('fk_chat2_ui', JSON.stringify(ui)); } catch (e) {}
+    if (cur && cur.id && cloudOK && cloudStore) {
+      var id = cur.id, snapshot = hist.slice(-80).map(function (m) { return { role: m.role, text: String(m.text || '') }; });
+      cloudQueue = cloudQueue.then(function () { return cloudStore.save(snapshot, id); }).catch(function (e) { cloudError = e; if (st) st.textContent = 'Gagal menyimpan riwayat ke cloud: ' + (e && e.message || 'kesalahan tidak diketahui'); });
     }
   }
-
-  root.querySelector('#fk-a-form').addEventListener('submit', event => {
-    event.preventDefault();
-    send(input.value);
-  });
-
-  input.addEventListener('keydown', event => {
-    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
-      event.preventDefault();
-      const form = root.querySelector('#fk-a-form');
-      if (form.requestSubmit) form.requestSubmit();
-      else send(input.value);
+  function bootCloudHistory(localChats) {
+    cloudStore = window.FukoriaChatStore || null;
+    cloudReady = Promise.resolve().then(function () {
+      if (!cloudStore) throw new Error('Modul riwayat Firestore tidak dimuat.');
+      return cloudStore.ready();
+    }).then(function () { return cloudStore.list(); }).then(async function (rows) {
+      var known = Object.create(null);
+      (rows || []).forEach(function (r) { known[r.id] = true; });
+      // Migrasikan riwayat lokal lama satu kali ke akun yang sedang terverifikasi.
+      for (var i = (localChats || []).length - 1; i >= 0; i--) {
+        var old = localChats[i];
+        if (!old || !Array.isArray(old.m) || !old.m.length) continue;
+        // ID berawalan c_ pernah dibuat oleh Firestore; jika tidak ada di daftar aktif, jangan hidupkan ulang arsipnya.
+        if (/^c_/.test(String(old.id || '')) || known[old.id]) continue;
+        var created = await cloudStore.create();
+        var msgs = old.m.slice(-80).map(function (m) { return { role: m && m.role === 'user' ? 'user' : 'assistant', text: String(m && m.text || '') }; });
+        await cloudStore.save(msgs, created.id);
+        var first = msgs.find(function (m) { return m.role === 'user' && m.text; });
+        var oldTitle = String(old.t || '').trim();
+        if (oldTitle && first && oldTitle !== first.text.slice(0, 90)) await cloudStore.rename(created.id, oldTitle);
+        rows.push({ id: created.id, title: oldTitle || (first ? first.text.slice(0, 90) : 'Percakapan baru'), messages: msgs, updatedAt: Date.now() });
+        known[created.id] = true;
+      }
+      chats = (rows || []).map(function (r) { return { id: r.id, t: String(r.title || 'Percakapan baru'), at: r.updatedAt && r.updatedAt.toMillis ? r.updatedAt.toMillis() : Date.now(), m: Array.isArray(r.messages) ? r.messages.map(function (m) { return { role: m.role === 'user' ? 'user' : 'assistant', text: String(m.text || '') }; }) : [] }; });
+      chats.sort(function (a, b) { return b.at - a.at; });
+      cloudOK = true; cloudError = null; renderList(); save();
+      if (st) st.textContent = 'Riwayat tersimpan di akun Fukoria.';
+      return true;
+    }).catch(function (e) {
+      cloudOK = false; cloudError = e;
+      chats = (localChats || []).filter(function (c) { return c && c.id && Array.isArray(c.m); });
+      renderList();
+      if (st) st.textContent = 'Riwayat cloud belum tersedia: ' + (e && e.message || 'periksa koneksi dan login terverifikasi');
+      return false;
+    });
+    return cloudReady;
+  }
+  function esc2(t) { return esc(t); }
+  function renderList() {
+    root.querySelector('.ls').innerHTML = chats.map(function (c) { return '<div class="it' + (cur && cur.id === c.id ? ' on' : '') + '" data-id="' + c.id + '"><span class="tt">' + esc2(c.t) + '</span><span class="rn" data-rename="' + c.id + '" role="button" tabindex="0" title="Ganti nama">⋯</span><span class="x" data-del="' + c.id + '" role="button" tabindex="0" title="Arsipkan">×</span></div>';  }).join('') || '<div class="lt" style="text-transform:none">Belum ada percakapan</div>';
+    root.querySelector('h2').textContent = cur ? cur.t : 'Fukoria Assistant';
+  }
+  async function openChat(c) {
+    if (!c) return;
+    if (cloudOK && cloudStore) {
+      try { var row = await cloudStore.open(c.id); c.t = String(row.title || c.t); c.m = Array.isArray(row.messages) ? row.messages.map(function (m) { return { role: m.role === 'user' ? 'user' : 'assistant', text: String(m.text || '') }; }) : []; }
+      catch (e) { st.textContent = 'Tidak dapat membuka percakapan: ' + (e && e.message || 'kesalahan'); return; }
     }
-    if (event.key === 'Escape' && editingIndex >= 0) {
-      editingIndex = -1;
-      input.value = '';
-      sendButton.textContent = 'Kirim';
-      showStatus('Mode edit dibatalkan.');
-    }
-  });
-
-  root.querySelectorAll('[data-prompt]').forEach(button => {
-    button.addEventListener('click', () => send(button.dataset.prompt));
-  });
-
-  root.querySelector('#fk-a-clear').addEventListener('click', async () => {
-    if (!cloudReady) {
-      showStatus('Login dengan email terverifikasi diperlukan untuk mengarsipkan chat.');
+    cur = c; hist = c.m || []; renderHist(); renderList(); if (innerWidth <= 700) setOpen(false);
+  }
+  function newChat() { cur = null; hist = []; renderHist(); renderList(); st.textContent = cloudOK ? 'Percakapan baru. Kirim pesan untuk memulai.' : 'Menunggu koneksi riwayat cloud.'; ta.focus(); if (innerWidth <= 700) setOpen(false); }
+  function setOpen(o) { ui.open = o; root.classList.toggle('cl', !o); save(); }
+  function bubble(role, html, extra) {
+    var d = document.createElement('div'); d.className = 'b ' + (role === 'user' ? 'u' : 'a'); d.innerHTML = html;
+    ms.appendChild(d); ms.scrollTop = ms.scrollHeight; return d;
+  }
+  function addGuide(bub, g) {
+    var box = document.createElement('div'); box.className = 'gd';
+    box.innerHTML = '<div class="fr"><iframe title="Panduan ' + esc(g.name) + '" loading="lazy"></iframe></div><div class="cp"><span>Tanda merah = <b>' + esc(g.name) + '</b></span><span class="op">Buka halamannya ›</span></div>';
+    bub.appendChild(box);
+    var fr = box.querySelector('iframe'), wrap = box.querySelector('.fr');
+    function fit() { fr.style.transform = 'scale(' + (wrap.clientWidth / 1280) + ')'; }
+    fit(); window.addEventListener('resize', fit);
+    box.querySelector('.op').addEventListener('click', function () { if (inShell) location.hash = 'halaman/' + g.page; else location.href = g.page; });
+    fr.addEventListener('load', function () {
+      var tries = 0;
+      (function mark() {
+        try {
+          var doc = fr.contentDocument, els = [].slice.call(doc.querySelectorAll(g.sel)).filter(function (e) { return g.find.test((e.textContent || '').replace(/\s+/g, ' ')) && e.offsetWidth; });
+          els.sort(function (a, b) { return (a.textContent || '').length - (b.textContent || '').length; });
+          var el = els[0];
+          if (el) {
+            el.style.outline = '4px solid #FF3B3B'; el.style.outlineOffset = '4px'; el.style.boxShadow = '0 0 0 9999px rgba(0,0,0,.35)'; el.style.position = el.style.position || 'relative'; el.style.zIndex = '9999';
+            var r = el.getBoundingClientRect(); fr.contentWindow.scrollTo(0, Math.max(0, r.top + fr.contentWindow.scrollY - 220));
+          } else if (++tries < 16) setTimeout(mark, 400);
+        } catch (e) {}
+      })();
+    });
+    fr.src = pageUrl(g.page);
+  }
+  function renderHist() {
+    ms.innerHTML = '';
+    if (!hist.length) {
+      ms.innerHTML = '<div class="em"><h3>Ada yang bisa dibantu?</h3><div>Tanya apa saja, atau minta aku menunjukkan letak tombol di Fukoria.</div><div class="ch"><span data-q="Dimana tombol Mulai Sesi Fokus?">Letak Mulai Sesi</span><span data-q="Dimana saya menambahkan lagu sendiri?">Tambah lagu</span><span data-q="Beri rekomendasi istirahat singkat untuk mata dan leher.">Istirahat singkat</span></div></div>';
+      [].forEach.call(ms.querySelectorAll('[data-q]'), function (c) { c.addEventListener('click', function () { ask(c.getAttribute('data-q')); }); });
       return;
     }
-
-    if (sending) {
-      showStatus('Tunggu sampai jawaban AI selesai sebelum mengarsipkan chat.');
-      return;
-    }
-
+    hist.forEach(function (m) { bubble(m.role === 'user' ? 'user' : 'bot', (m.img ? '<img class="at" alt="Grafik" src="' + m.img + '">' : '') + md(m.text)); });
+  }
+  function setBusy(b) { busy = b; sd.classList.toggle('off', b); }
+  async function ask(text, img) {
+    text = String(text || '').trim(); if (!text || busy) return;
+    var q = text.toLowerCase();
+    setBusy(true); st.textContent = 'Menghubungkan riwayat percakapan...';
+    var ready = await cloudReady;
+    if (!ready || !cloudOK || !cloudStore) { setBusy(false); st.textContent = 'Pesan belum dikirim. Riwayat Firestore tidak siap: ' + (cloudError && cloudError.message || 'login terverifikasi dan koneksi diperlukan'); return; }
     try {
-      const saved = await cloudSaveChain;
+      if (!cur) { var made = await cloudStore.create(); cur = { id: made.id, t: 'Percakapan baru', at: Date.now(), m: [] }; chats.unshift(cur); hist = cur.m; }
+      else if (!cur.id) throw new Error('ID percakapan tidak valid.');
+    } catch (e) { setBusy(false); st.textContent = 'Gagal membuat percakapan cloud: ' + (e && e.message || 'kesalahan'); return; }
+    setBusy(false); st.textContent = '';
+    var isFirstMessage = !hist.some(function (m) { return m.role === 'user'; });
+    if (isFirstMessage) cur.t = text.replace(/\s+/g, ' ').slice(0, 90);
+    renderList();
+    hist.push({ role: 'user', text: text, img: img ? 'x' : undefined });
+    bubble('user', (img ? '<img class="at" alt="Grafik" src="' + img + '">' : '') + md(text));
+    hist[hist.length - 1].img = undefined; // gambar tidak disimpan (hemat penyimpanan)
+    var em = ms.querySelector('.em'); if (em) em.remove();
+    ta.value = ''; st.textContent = '';
+    // 1. Jawaban lokal yang pasti benar
+    if (/\b(hari apa|tanggal berapa|tanggal hari ini|jam berapa|pukul berapa|hari ini hari)\b/.test(q) && !img) return reply('Sekarang **' + jakarta() + '** (waktu perangkatmu).');
+    var g = !img && guideFor(q);
+    if (g) { var b = bubble('bot', md(g.text)); hist.push({ role: 'assistant', text: g.text }); save(); addGuide(b, g); return; }
+    // 2. Tanya AI lewat Worker
+    setBusy(true);
+    var dots = bubble('bot', '<span class="dt"><i></i><i></i><i></i></span>');
+    getToken().then(function (tok) {
+      if (!tok) throw new Error('Masuk dulu dengan akun Fukoria yang terverifikasi untuk memakai AI.');
+      var msgs = hist.slice(-10).map(function (m) { return { role: m.role, content: m.text }; });
+      return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ messages: msgs }) });
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.answer) throw new Error(j.error || ('Layanan AI error (' + r.status + ')')); return j.answer; }); })
+      .then(function (ans) { dots.remove(); hist.push({ role: 'assistant', text: ans }); save(); bubble('bot', md(ans)); })
+      .catch(function (e) { dots.remove(); hist.pop(); save(); bubble('bot', '<p>' + esc(e && e.message || 'AI belum bisa menjawab.') + '</p>'); st.textContent = 'Coba kirim lagi.'; })
+      .then(function () { setBusy(false); ta.focus(); });
+  }
+  function reply(text) { bubble('bot', md(text)); hist.push({ role: 'assistant', text: text }); save(); }
 
-      if (saved === false) {
-        showStatus('Chat belum berhasil disimpan. Pengarsipan dibatalkan.');
+  function mount() {
+    var old = document.getElementById('fk-assistant');
+    var host = (old && old.parentElement) || document.querySelector('[data-fk-assistant-mount]') || document.querySelector('main');
+    if (!host) return false;
+    var s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s);
+    root = document.createElement('section'); root.id = 'fka2';
+    root.innerHTML = '<div class="sb"><div class="sbh"><div class="nc" data-nw role="tab" tabindex="0">+ Chat baru</div></div><div class="lt">Riwayat</div><div class="ls"></div></div><div class="rs" title="Geser untuk melebarkan"></div>' +
+      '<div class="mn"><div class="tp"><div class="tg" data-tg role="tab" tabindex="0" title="Buka/tutup riwayat" aria-label="Buka atau tutup riwayat">☰</div><h2>Fukoria Assistant</h2></div><div class="ms" aria-live="polite"></div>' +
+      '<div class="cm"><textarea aria-label="Pesan" placeholder="Tanyakan sesuatu tentang Fukoria atau hal lainnya..."></textarea><div class="sd" role="tab" tabindex="0" aria-label="Kirim" title="Kirim">↑</div></div><div class="st" aria-live="polite"></div></div>';
+    function hideOthers() { [].slice.call(host.children).forEach(function (c) { if (c !== root && c.tagName !== 'SCRIPT' && c.tagName !== 'STYLE' && !c.hasAttribute('data-fka2-hid')) { c.style.display = 'none'; c.setAttribute('data-fka2-hid', ''); } }); }
+    host.appendChild(root); hideOthers();
+    var guard = setInterval(function () { if (!root.isConnected) { host.appendChild(root); hideOthers(); } }, 500); setTimeout(function () { clearInterval(guard); }, 20000);
+    new MutationObserver(hideOthers).observe(host, { childList: true });
+    ms = root.querySelector('.ms'); ta = root.querySelector('textarea'); sd = root.querySelector('.sd'); st = root.querySelector('.st');
+    function fit() { root.style.height = Math.max(420, window.innerHeight - root.getBoundingClientRect().top - 16) + 'px'; }
+    fit(); window.addEventListener('resize', fit); setTimeout(fit, 500); setTimeout(fit, 1500);
+    KEY = uidKey();
+    try { var u0 = JSON.parse(localStorage.getItem('fk_chat2_ui') || '{}'); if (typeof u0.open === 'boolean') ui.open = u0.open; if (u0.w >= 180 && u0.w <= 460) ui.w = u0.w; } catch (e) {}
+    root.style.setProperty('--w', ui.w + 'px'); if (innerWidth <= 700) ui.open = false; root.classList.toggle('cl', !ui.open);
+    var localChats = [];
+    try {
+      var d0 = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (Array.isArray(d0)) d0 = { chats: d0.length ? [{ id: 'old', t: 'Percakapan lama', at: 0, m: d0 }] : [], cur: null };
+      localChats = (d0 && d0.chats || []).filter(function (c) { return c && c.id && Array.isArray(c.m); });
+    } catch (e) { localChats = []; }
+    chats = localChats.slice(); cur = null; hist = []; renderHist(); renderList();
+    bootCloudHistory(localChats);
+    function act(el, fn) { el.addEventListener('click', fn); el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(e); } }); }
+    act(sd, function () { ask(ta.value); });
+    ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(ta.value); } });
+    ta.addEventListener('input', function () { ta.style.height = '44px'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; });
+    act(root.querySelector('[data-nw]'), newChat);
+    act(root.querySelector('[data-tg]'), function () { setOpen(root.classList.contains('cl')); });
+    root.querySelector('.ls').addEventListener('keydown', function (e) {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches('[data-del],[data-rename]')) { e.preventDefault(); e.target.click(); }
+    });
+    root.querySelector('.ls').addEventListener('click', function (e) {
+      var rn = e.target.closest('[data-rename]');
+      if (rn) {
+        var renameId = rn.getAttribute('data-rename');
+        var renameChat = chats.filter(function (c) { return c.id === renameId; })[0];
+        if (!renameChat || !cloudOK || !cloudStore) { st.textContent = 'Fitur ganti nama membutuhkan koneksi Firestore.'; return; }
+        var nextTitle = window.prompt('Nama percakapan:', renameChat.t || 'Percakapan baru');
+        if (nextTitle === null) return;
+        cloudStore.rename(renameId, nextTitle).then(function () { renameChat.t = String(nextTitle).trim().slice(0, 90); renderList(); save(); st.textContent = 'Nama percakapan diperbarui.'; }).catch(function (e) { st.textContent = 'Gagal mengganti nama: ' + (e && e.message || 'kesalahan'); });
         return;
       }
-
-      const created = await window.FukoriaChatStore.softDelete();
-
-      history = [{
-        role: 'assistant',
-        text: 'Percakapan baru dimulai. Apa yang ingin kamu bahas?'
-      }];
-
-      editingIndex = -1;
-      sendButton.textContent = 'Kirim';
-      render();
-
-      await window.FukoriaChatStore.save(history, created.id);
-      await refreshChatList();
-
-      showStatus('Chat diarsipkan. Isinya tetap tersimpan untuk arsip admin.');
-    } catch (e) {
-      showStatus('Gagal mengarsipkan chat: ' + (e.message || 'kesalahan'));
-    }
-  });
-  root.querySelector('#fk-a-new-chat').addEventListener('click', async () => {
-    if (!cloudReady) {
-      showStatus('Login dengan email terverifikasi diperlukan.');
-      return;
-    }
-
-    if (sending) {
-      showStatus('Tunggu sampai jawaban AI selesai sebelum membuat chat baru.');
-      return;
-    }
-
-    try {
-      const saved = await cloudSaveChain;
-
-      if (saved === false) {
-        showStatus('Chat sebelumnya belum berhasil disimpan. Chat baru dibatalkan.');
+      var d = e.target.closest('[data-del]');
+      if (d) {
+        var id = d.getAttribute('data-del');
+        if (!cloudOK || !cloudStore) { st.textContent = 'Tidak dapat mengarsipkan: Firestore belum siap.'; return; }
+        d.style.pointerEvents = 'none'; st.textContent = 'Mengarsipkan percakapan...';
+        cloudStore.softDelete(id).then(function () {
+          chats = chats.filter(function (c) { return c.id !== id; });
+          if (cur && cur.id === id) { cur = null; hist = []; renderHist(); }
+          renderList(); save(); st.textContent = 'Percakapan diarsipkan. Data tetap tersimpan untuk admin berwenang.';
+        }).catch(function (e) { d.style.pointerEvents = ''; st.textContent = 'Gagal mengarsipkan: ' + (e && e.message || 'kesalahan'); });
         return;
       }
-
-      const created = await window.FukoriaChatStore.create();
-
-      history = [{
-        role: 'assistant',
-        text: 'Halo! Percakapan baru dimulai.'
-      }];
-
-      editingIndex = -1;
-      sendButton.textContent = 'Kirim';
-      render();
-
-      await window.FukoriaChatStore.save(history, created.id);
-      await refreshChatList();
-    } catch (e) {
-      showStatus('Gagal membuat chat: ' + (e.message || 'kesalahan'));
-    }
-  });
-  readHistory(); initializeCloudHistory();
+      var it = e.target.closest('[data-id]'); if (it) { var c = chats.filter(function (x) { return x.id === it.getAttribute('data-id'); })[0]; if (c) openChat(c); }
+    });
+    var rs = root.querySelector('.rs');
+    rs.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); rs.setPointerCapture(e.pointerId); var x0 = e.clientX, w0 = ui.w;
+      function mv(ev) { ui.w = Math.max(180, Math.min(460, w0 + ev.clientX - x0)); root.style.setProperty('--w', ui.w + 'px'); }
+      function up() { rs.removeEventListener('pointermove', mv); rs.removeEventListener('pointerup', up); save(); }
+      rs.addEventListener('pointermove', mv); rs.addEventListener('pointerup', up);
+    });
+    // Grafik dari Insight
+    try {
+      var raw = sessionStorage.getItem('fk_ai_attach'); sessionStorage.removeItem('fk_ai_attach');
+      var a = raw && JSON.parse(raw);
+      if (a && a.prompt && Date.now() - (a.at || 0) < 600000) { setTimeout(function () { ask(a.prompt, a.image || ''); }, 600); }
+    } catch (e) {}
+    return true;
+  }
+  var tries = 0;
+  (function boot() { if (document.getElementById('fk-assistant') || tries > 12) { if (mount()) return; } if (++tries < 30) setTimeout(boot, 250); })();
 })();
