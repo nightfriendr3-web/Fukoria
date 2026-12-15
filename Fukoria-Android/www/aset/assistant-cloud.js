@@ -90,10 +90,9 @@
   async function list() {
     await init();
 
+    // Filter di server, urutkan di klien agar tidak memerlukan composite index.
     var snap = await ref()
       .where("userDeleted", "==", false)
-      .orderBy("updatedAt", "desc")
-      .limit(50)
       .get();
 
     var rows = [];
@@ -101,7 +100,12 @@
       rows.push(Object.assign({ id: d.id }, d.data()));
     });
 
-    return rows;
+    rows.sort(function (a, b) {
+      var av = a.updatedAt && a.updatedAt.toMillis ? a.updatedAt.toMillis() : 0;
+      var bv = b.updatedAt && b.updatedAt.toMillis ? b.updatedAt.toMillis() : 0;
+      return bv - av;
+    });
+    return rows.slice(0, 50);
   }
 
   async function create() {
@@ -188,26 +192,24 @@
 
     return targetId;
   }
-  async function remove() {
+  async function remove(chatId) {
     await init();
 
-    var targetId = activeId;
+    var targetId = String(chatId || activeId || "");
+    if (!targetId) return false;
 
-    if (targetId) {
-      await ref().doc(targetId).update({
-        userDeleted: true,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
-    }
+    await ref().doc(targetId).update({
+      userDeleted: true,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
 
     if (activeId === targetId) {
       activeId = null;
       activeCustomTitle = false;
     }
 
-    return create();
+    return true;
   }
-
   async function rename(chatId, newTitle) {
     await init();
 
