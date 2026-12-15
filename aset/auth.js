@@ -1,5 +1,21 @@
 // Fukoria — autentikasi Firebase (Email/Password) + penjaga halaman.
 // Tidak ada login simulasi, OTP buatan sendiri, atau kode demo. Jika Firebase gagal, akses DITOLAK (fail closed).
+/* FUKORIA-ONB-RECOVERY v1 begin */
+(function () {
+  try {
+    var ls = window.localStorage, uid = ls.getItem("fk_data_owner_uid");
+    if (!uid || ls.getItem("fk_onb_" + uid) !== null) return;
+    var p = JSON.parse(ls.getItem("fk_profile") || "null");
+    if (!p || typeof p !== "object") return;
+    function pick(k) {
+      var s = [p, p.identity, p.profile, p.context, p.answers];
+      for (var i = 0; i < s.length; i++) if (s[i] && typeof s[i] === "object" && s[i][k]) return s[i][k];
+      return null;
+    }
+    if (Number(p.completedAt) > 0 && Number(p.schemaVersion) >= 2 && pick("nickname") && pick("activityStatus")) ls.setItem("fk_onb_" + uid, "1");
+  } catch (e) {}
+})();
+/* FUKORIA-ONB-RECOVERY v1 end */
 (function () {
   "use strict";
   var SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
@@ -87,18 +103,112 @@
     return sdkP;
   }
   var stateP = null;
-  function state() { // pengguna yang tersimpan di perangkat (null jika belum login)
-    if (!stateP) stateP = sdk().then(function (auth) {
-      return new Promise(function (resolve) { var off = auth.onAuthStateChanged(function (u) { off(); resolve(u); }); });
-    });
-    stateP.catch(function () { stateP = null; });
+
+  function state() {
+    if (!stateP) {
+      stateP = sdk().then(function (auth) {
+
+        // Gunakan akun yang sudah tersedia jika sesi telah pulih.
+        if (auth.currentUser) return auth.currentUser;
+
+        return new Promise(function (resolve) {
+          var settled = false;
+          var off = null;
+          var timer = null;
+
+          function finish(user) {
+            if (settled) return;
+            settled = true;
+
+            if (timer) clearTimeout(timer);
+            if (typeof off === "function") {
+              try { off(); } catch (e) {}
+            }
+
+            // Pemeriksaan terakhir sebelum menetapkan status null.
+            resolve(user || auth.currentUser || null);
+          }
+
+          try {
+            off = auth.onAuthStateChanged(function (user) {
+              if (user) {
+                finish(user);
+                return;
+              }
+
+              // Observer pertama null belum langsung dianggap Guest.
+              // Beri waktu untuk pemulihan sesi Firebase.
+              if (!timer) {
+                timer = setTimeout(function () {
+                  finish(auth.currentUser || null);
+                }, 2000);
+              }
+            }, function () {
+              finish(auth.currentUser || null);
+            });
+
+            // Tangani akun yang muncul saat observer sedang dipasang.
+            if (auth.currentUser) finish(auth.currentUser);
+
+          } catch (e) {
+            finish(auth.currentUser || null);
+          }
+        });
+      });
+
+      stateP = stateP.then(function (user) {
+        // Jangan menyimpan hasil null selamanya.
+        // Pemanggilan berikutnya boleh memeriksa sesi kembali.
+        if (!user) stateP = null;
+        return user;
+      }, function (error) {
+        stateP = null;
+        throw error;
+      });
+    }
+
     return stateP;
-  }
-  // Setelah klik tautan verifikasi, Firebase menampilkan tombol "Lanjutkan" ke alamat ini (domain sudah diizinkan di Firebase).
+  }  // Setelah klik tautan verifikasi, Firebase menampilkan tombol "Lanjutkan" ke alamat ini (domain sudah diizinkan di Firebase).
   // Selalu alamat publik GitHub Pages, supaya juga benar saat dibuka dari aplikasi Android (yang beralamat localhost).
   var CONTINUE_URL = "https://nightfriendr3-web.github.io/Fukoria/halaman/" + LOGIN;
   function actionSettings() { return { url: CONTINUE_URL }; }
-  function nextPage() { return ls("fk_onb_" + (currentUid() || "x")) === "1" ? HOME : ONBOARD; }
+  // Pemulihan onboarding: hanya profil final milik UID aktif yang boleh dipercaya.
+  function hasCompletedProfile() {
+    try {
+      var uid = currentUid();
+      if (!uid || ls("fk_data_owner_uid") !== uid) return false;
+
+      var p = JSON.parse(ls("fk_profile") || "null");
+      if (!p || typeof p !== "object" || Array.isArray(p)) return false;
+
+      return Number(p.completedAt) > 0 &&
+        Number(p.schemaVersion) >= 2 &&
+        !!(p.identity && typeof p.identity.nickname === "string" &&
+           p.identity.nickname.trim()) &&
+        typeof p.activityStatus === "string" &&
+        p.activityStatus.trim().length > 0;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function isOnboarded() {
+    var uid = currentUid();
+    if (!uid) return false;
+
+    if (ls("fk_onb_" + uid) === "1") return true;
+
+    if (hasCompletedProfile()) {
+      lsSet("fk_onb_" + uid, "1");
+      return true;
+    }
+
+    return false;
+  }
+
+  function nextPage() {
+    return isOnboarded() ? HOME : ONBOARD;
+  }
   function currentUid() { try { return firebase.auth().currentUser && firebase.auth().currentUser.uid; } catch (e) { return null; } }
   function go(f) { location.replace(f); return new Promise(function () {}); } // halaman berpindah; tidak pernah selesai
 
@@ -174,7 +284,7 @@
       return sdk().then(function (a) { return a.signOut(); }, function () {}).then(function () { return go(LOGIN); });
     },
     setOnboarded: function (v) { lsSet("fk_onb_" + (currentUid() || "x"), v ? "1" : "0"); },
-    isOnboarded: function () { return ls("fk_onb_" + (currentUid() || "x")) === "1"; },
+    isOnboarded: isOnboarded,
     next: nextPage
   };
 
@@ -190,8 +300,23 @@
     var previewMode = fromScreenList;
     try { previewMode = previewMode || sessionStorage.getItem("fk_screen_preview") === "1"; } catch (e) {}
     if (previewMode && needApp) {
-      reveal();
-      return Promise.resolve({ kind: "guest", user: null });
+      // Preview tetap melewati guard, tetapi jangan menyamarkan akun Firebase.
+      return state().then(function (user) {
+        reveal();
+
+        if (user && user.emailVerified) {
+          // Akun terverifikasi ditemukan: keluar dari mode preview lama.
+          try { sessionStorage.removeItem("fk_screen_preview"); } catch (e) {}
+          return { kind: "user", user: user };
+        }
+
+        // Tidak ada akun terverifikasi: preview tetap dapat digunakan sebagai tamu.
+        return { kind: "guest", user: null };
+      }, function () {
+        // Firebase gagal dimuat: jangan mematikan akses katalog preview.
+        reveal();
+        return { kind: "guest", user: null };
+      });
     }
     // Tamu: boleh ke halaman aplikasi tanpa Firebase (tetap BUKAN akun terverifikasi)
     if (isGuest() && needApp) { reveal(); return Promise.resolve({ kind: "guest", user: null }); }
@@ -209,12 +334,26 @@
     }).then(function (user) {
       var verified = !!(user && user.emailVerified);
       if (needApp) {
-        if (verified) { reveal(); return { kind: "user", user: user }; }
+        if (verified) {
+          if (page === 20 && isOnboarded()) return go(HOME);
+          reveal();
+          return { kind: "user", user: user };
+        }
         if (user) { flash("info", "Email kamu belum diverifikasi. Buka email dari Firebase dan klik tautan verifikasi."); return go(VERIFY); }
         return go(LOGIN);
       }
-      if (page === 19 || page === 28) { if (verified) return go(ls("fk_onb_" + user.uid) === "1" ? HOME : ONBOARD); reveal(); return { kind: "none", user: user }; }
-      if (page === 29) { if (verified) return go(ls("fk_onb_" + user.uid) === "1" ? HOME : ONBOARD); if (!user) return go(LOGIN); reveal(); return { kind: "pending", user: user }; }
+      if (page === 19) {
+        // Login yang dibuka secara sengaja harus tetap terlihat.
+        // Jangan alihkan akun aktif secara otomatis dari halaman Login.
+        reveal();
+        return { kind: verified ? "user" : "none", user: user };
+      }
+      if (page === 28) {
+        if (verified) return go(isOnboarded() ? HOME : ONBOARD);
+        reveal();
+        return { kind: "none", user: user };
+      }
+      if (page === 29) { if (verified) return go(isOnboarded() ? HOME : ONBOARD); if (!user) return go(LOGIN); reveal(); return { kind: "pending", user: user }; }
       reveal(); return { kind: "none", user: user };
     }, function (e) { // Firebase tidak bisa dimuat: tolak akses (fail closed)
       if (needApp) { flash("err", msg(e)); return go(LOGIN); }
