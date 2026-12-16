@@ -3,7 +3,7 @@
 <link rel="icon" type="image/png" href="../aset/favicon.png">
 <link rel="apple-touch-icon" href="../aset/app-icon-192.png">
 <link rel="stylesheet" href="../aset/fukoria.css">
-<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=9"></script><script defer src="../aset/firestore-sync.js?v=5"></script><script defer src="../aset/fukoria.js?v=5"></script>
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=10"></script><script defer src="../aset/firestore-sync.js?v=5"></script><script defer src="../aset/fukoria.js?v=8"></script>
 
   <meta charset="UTF-8">
   <title>Micro-Break Overlay — Fukoria</title>
@@ -141,14 +141,24 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <main class="w-full max-w-2xl flex flex-col items-center gap-gutter-xl text-center">
       <!-- Break Header -->
       <header class="flex flex-col items-center gap-gutter-sm">
+        <div class="inline-flex items-center gap-gutter-xs text-text-secondary text-label-sm mb-1">
+          <img src="../aset/logo-256.png" alt="Fukoria" class="w-6 h-6">
+          <span class="font-headline font-semibold text-text-primary">Fukoria</span>
+        </div>
         <!-- COMPONENT: badge-success -->
         <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-break-container/80 border border-accent-break/30 text-on-break-container">
           <span class="w-2 h-2 rounded-full bg-accent-break"></span>
-          <span data-design-text-token="label-sm" class="text-label-sm">Micro-Break · Jeda Pendek</span>
+          <span data-design-text-token="label-sm" class="text-label-sm" data-fk="break-badge">Micro-Break · 20-20-20</span>
         </span>
-        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary text-balance">
+        <div data-fk="break-done-icon" class="hidden w-12 h-12 rounded-full bg-break-container border border-accent-break/40 text-accent-break flex items-center justify-center shadow-lg shadow-accent-break/20 mt-1">
+          <span class="material-symbols-outlined text-headline-md">check</span>
+        </div>
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary text-balance" data-fk="break-title">
           Istirahat Sejenak
         </h1>
+        <p data-fk="break-subtitle" data-design-text-token="body-md" class="hidden text-body-md text-text-secondary">
+          Apa yang ingin Anda lakukan?
+        </p>
       </header>
 
       <!-- Main Guided Exercise Card (Glassmorphism) -->
@@ -165,7 +175,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         <!-- Countdown Box -->
         <div class="w-full max-w-xs bg-bg-elevated/60 border border-text-primary/10 rounded-lg p-gutter-md flex flex-col items-center gap-gutter-sm">
-          <span data-design-text-token="display-timer-mobile" class="font-display text-display-timer-mobile text-accent-break tabular-nums" data-fk="breaktimer">00:20</span>
+          <div class="relative flex items-center justify-center w-36 h-36">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 180 180" aria-hidden="true">
+              <circle cx="90" cy="90" r="78" fill="none" stroke="rgba(129,201,149,0.15)" stroke-width="10"></circle>
+              <circle cx="90" cy="90" r="78" fill="none" stroke="#81C995" stroke-width="10" stroke-linecap="round" data-fk="breakring" stroke-dasharray="490" stroke-dashoffset="490"></circle>
+            </svg>
+            <span data-design-text-token="display-timer-mobile" class="absolute font-display text-display-timer-mobile text-accent-break tabular-nums" data-fk="breaktimer">00:20</span>
+          </div>
           <div class="w-full h-2 rounded-full bg-bg-primary/60 overflow-hidden">
             <div data-fk="breakbar" style="width:0%" class="h-full rounded-full bg-gradient-to-r from-accent-break to-accent-teal"></div>
           </div>
@@ -215,15 +231,38 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
       </div>
 
-      <!-- Break Actions -->
-      <footer class="flex flex-col sm:flex-row items-center justify-center gap-gutter-md w-full">
-        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded-md bg-bg-elevated/60 text-text-primary border border-text-primary/15 hover:bg-bg-surface transition-colors duration-state-change">
-          <span data-design-text-token="label-lg" class="text-label-lg" data-fk="snooze">+5 Menit Tunda (Sisa: 2x)</span>
+      <!-- Break Actions (Disembunyikan selama hitung mundur 20 detik, muncul setelah selesai) -->
+      <footer data-fk="break-actions" class="hidden w-full max-w-md flex flex-col gap-gutter-sm">
+        <button type="button" data-fk-act="break-resume" class="w-full flex items-center gap-gutter-md min-h-[54px] px-gutter-lg py-gutter-sm rounded-md bg-focus-container/80 border border-accent-focus/40 text-on-focus-container hover:bg-focus-container transition-colors duration-state-change text-left">
+          <span class="material-symbols-outlined text-accent-focus">adjust</span>
+          <span class="flex flex-col">
+            <span data-design-text-token="label-lg" class="text-label-lg font-semibold">Kembali Fokus</span>
+            <span data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">Lanjutkan sesi fokus yang sedang berjalan</span>
+          </span>
         </button>
 
-        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-xl py-gutter-sm rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus shadow-lg shadow-accent-focus/25 hover:opacity-90 transition-opacity duration-state-change">
-          <span data-design-text-token="label-lg" class="text-label-lg">Kembali Fokus</span>
-          <span class="material-symbols-outlined" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">play_arrow</span>
+        <button type="button" data-fk-act="break-add5" class="w-full flex items-center gap-gutter-md min-h-[54px] px-gutter-lg py-gutter-sm rounded-md bg-break-container/80 border border-accent-break/40 text-on-break-container hover:bg-break-container transition-colors duration-state-change text-left">
+          <span class="material-symbols-outlined text-accent-break">add</span>
+          <span class="flex flex-col">
+            <span data-design-text-token="label-lg" class="text-label-lg font-semibold">+5 Menit Fokus</span>
+            <span data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary" data-fk="add5-sub">Sesi menjadi 30 menit</span>
+          </span>
+        </button>
+
+        <button type="button" data-fk-act="break-end" class="w-full flex items-center gap-gutter-md min-h-[54px] px-gutter-lg py-gutter-sm rounded-md bg-danger-container/80 border border-accent-danger/40 text-on-danger-container hover:bg-danger-container transition-colors duration-state-change text-left">
+          <span class="material-symbols-outlined text-accent-danger">home</span>
+          <span class="flex flex-col">
+            <span data-design-text-token="label-lg" class="text-label-lg font-semibold">Akhiri</span>
+            <span data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">Kembali ke Check-in</span>
+          </span>
+        </button>
+
+        <button type="button" data-fk-act="break-stretch" class="w-full flex items-center gap-gutter-md min-h-[54px] px-gutter-lg py-gutter-sm rounded-md bg-warning-container/80 border border-accent-warning/40 text-on-warning-container hover:bg-warning-container transition-colors duration-state-change text-left">
+          <span class="material-symbols-outlined text-accent-warning">play_arrow</span>
+          <span class="flex flex-col">
+            <span data-design-text-token="label-lg" class="text-label-lg font-semibold">Lanjutkan</span>
+            <span data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">Peregangan Leher &amp; Bahu</span>
+          </span>
         </button>
       </footer>
     </main>
