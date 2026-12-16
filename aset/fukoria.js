@@ -49,7 +49,7 @@
   // ---------- Penyimpanan lokal ----------
   function load(k, d) { if (window.FukoriaData) return window.FukoriaData.load(k, d); try { var v = JSON.parse(localStorage.getItem("fk_" + k)); return v === null ? d : v; } catch (e) { return d; } }
   function save(k, v) { if (window.FukoriaData) { window.FukoriaData.save(k, v); return; } try { localStorage.setItem("fk_" + k, JSON.stringify(v)); } catch (e) {} }
-  function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  function today() { return dateKey(new Date()); }
   function day() { // statistik harian, otomatis kembali 0 saat ganti hari
     var s = load("day", null);
     if (!s || s.date !== today()) { s = { date: today(), sessions: 0, focusSec: 0, snooze: 2 }; save("day", s); }
@@ -99,13 +99,20 @@
     w.breaks.forEach(function (b) { if (b.id === id) { b.completed = true; b.completedAt = Date.now(); } });
     saveWellness(w);
   }
-  function recordFocusHistory(seconds) {
+  function recordFocusHistory(seconds, countSession) {
     var rows = load("history", []);
     if (!Array.isArray(rows)) rows = [];
-    var key = today(), row = rows.filter(function (x) { return x && x.date === key; })[0];
+    var key = today(), row = null;
+    rows.forEach(function (item) {
+      if (!item) return;
+      item.date = normalizeDateKey(item.date);
+      if (item.date === key && !row) row = item;
+    });
     if (!row) { row = { date: key, sessions: 0, focusSec: 0 }; rows.push(row); }
-    row.sessions += 1; row.focusSec += Math.max(0, Math.round(seconds));
-    rows.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+    if (countSession !== false) row.sessions = (Number(row.sessions) || 0) + 1;
+    row.focusSec = (Number(row.focusSec) || 0) + Math.max(0, Math.round(seconds));
+    rows = rows.filter(function (item) { return item && item.date; });
+    rows.sort(function (a, b) { return a.date.localeCompare(b.date); });
     save("history", rows.slice(-90));
   }
   function ring(frac) { // frac 0..1 = sisa waktu
@@ -116,13 +123,108 @@
 
   // ---------- Sesi fokus ----------
   function run() { return load("run", null); }
-  function startRun(min, priorityTasks) { var d = day(); save("run", { total: min * 60, end: Date.now() + min * 60000, startedAt: Date.now(), paused: false, left: null, n: d.sessions + 1, priorityTasks: Array.isArray(priorityTasks) ? priorityTasks.slice(0, 3) : [] }); }
+  function startRun(min, priorityTasks) { var d = day(); save("break_run", null); save("run", { total: min * 60, end: Date.now() + min * 60000, startedAt: Date.now(), paused: false, left: null, n: d.sessions + 1, priorityTasks: Array.isArray(priorityTasks) ? priorityTasks.slice(0, 3) : [], creditedSec: 0, sessionCounted: false }); }
   function leftOf(r) { return r.paused ? r.left : (r.end - Date.now()) / 1000; }
+  function creditRunDelta(r, rawLeft) {
+    var used = Math.min(r.total, Math.max(0, r.total - rawLeft));
+    var delta = Math.max(0, used - (r.creditedSec || 0));
+    if (delta >= 1) {
+      var d = day();
+      if (!r.sessionCounted) d.sessions += 1;
+      d.focusSec += delta;
+      save("day", d);
+      recordFocusHistory(delta, !r.sessionCounted);
+      if (window.FukoriaData && window.FukoriaData.recordFocusSession) {
+        window.FukoriaData.recordFocusSession({
+          startedAt: r.startedAt || (Date.now() - delta * 1000),
+          endedAt: Date.now(),
+          plannedSeconds: r.total,
+          focusedSeconds: Math.round(delta),
+          completed: rawLeft <= 1
+        });
+      }
+    }
+    return { used: used, delta: delta };
+  }
   function stopRun(credit) { // hentikan sesi; credit = hitung waktu fokusnya
     var r = run(); if (!r) return;
-    var used = Math.min(r.total, Math.max(0, r.total - leftOf(r)));
-    if (credit && used >= 1) { var d = day(); d.sessions += 1; d.focusSec += used; save("day", d); recordFocusHistory(used); if (window.FukoriaData && window.FukoriaData.recordFocusSession) window.FukoriaData.recordFocusSession({ startedAt: r.startedAt || (Date.now() - used * 1000), endedAt: Date.now(), plannedSeconds: r.total, focusedSeconds: Math.round(used), completed: leftOf(r) <= 1 }); }
+    if (credit) creditRunDelta(r, leftOf(r));
     save("run", null);
+    if (!credit) save("break_run", null);
+  }
+  function enterMicroBreakFromRun() {
+    var r = run();
+    if (r) {
+      var rawLeft = leftOf(r);
+      var left = Math.max(0, rawLeft);
+      var res = creditRunDelta(r, rawLeft);
+      save("break_run", {
+        total: r.total,
+        elapsed: Math.round(res.used),
+        left: Math.round(left),
+        startedAt: r.startedAt || Date.now(),
+        n: r.n || (day().sessions || 1),
+        priorityTasks: Array.isArray(r.priorityTasks) ? r.priorityTasks : [],
+        creditedSec: Math.round((r.creditedSec || 0) + res.delta),
+        sessionCounted: !!(r.sessionCounted || res.delta >= 1)
+      });
+      save("run", null);
+    }
+    go(4);
+  }
+  function resumeFromBreak(extraMinutes) {
+    var br = load("break_run", null);
+    var extraSec = Math.max(0, Number(extraMinutes) || 0) * 60;
+    if (br && typeof br.total === "number" && br.total > 0) {
+      if (extraSec > 0) {
+        var newTotal = br.total + extraSec;
+        var newLeft = Math.max(0, Number(br.left) || 0) + extraSec;
+        save("run", {
+          total: newTotal,
+          end: Date.now() + newLeft * 1000,
+          startedAt: br.startedAt || Date.now(),
+          paused: false,
+          left: null,
+          n: br.n || (day().sessions + 1),
+          priorityTasks: Array.isArray(br.priorityTasks) ? br.priorityTasks.slice(0, 3) : getPriorityTasks(),
+          creditedSec: br.creditedSec || 0,
+          sessionCounted: !!br.sessionCounted
+        });
+        save("break_run", null);
+        go(3);
+        return;
+      }
+      if ((Number(br.left) || 0) > 1) {
+        save("run", {
+          total: br.total,
+          end: Date.now() + br.left * 1000,
+          startedAt: br.startedAt || Date.now(),
+          paused: false,
+          left: null,
+          n: br.n || (day().sessions + 1),
+          priorityTasks: Array.isArray(br.priorityTasks) ? br.priorityTasks.slice(0, 3) : getPriorityTasks(),
+          creditedSec: br.creditedSec || 0,
+          sessionCounted: !!br.sessionCounted
+        });
+        save("break_run", null);
+        go(3);
+        return;
+      }
+      startRun(dur(), Array.isArray(br.priorityTasks) && br.priorityTasks.length ? br.priorityTasks : getPriorityTasks());
+      go(3);
+      return;
+    }
+    startRun(dur() + (Number(extraMinutes) || 0), getPriorityTasks());
+    go(3);
+  }
+  function endBreakToCheckin() {
+    save("run", null);
+    save("break_run", null);
+    if (window.parent !== window) {
+      location.href = "02-pre-session-cognitive-check-in.html";
+    } else {
+      location.href = "../app.html#halaman/02-pre-session-cognitive-check-in.html";
+    }
   }
 
   // [halaman (null = semua), pola teks tombol, tujuan (angka) atau fungsi]
@@ -150,15 +252,13 @@
     [[2], /mulai sesi fokus/, function () { captureCheckin("pre"); startRun(dur(), getPriorityTasks()); go(3); }],
     [[2], /tutup check-in/, 1],
     [[3], /keluar flow/, function () { stopRun(false); go(1); }],
-    [[3], /lewati/, function () { stopRun(true); go(4); }],
+    [[3], /lewati/, function () { enterMicroBreakFromRun(); }],
     [[3], /akhiri/, function () { stopRun(true); go(5); }],
     [[3], /jeda|lanjut/, function (el) { togglePause(el); }],
-    [[4], /kembali fokus/, function () { startRun(dur()); go(3); }],
-    [[4], /tunda/, function () {
-      var d = day();
-      if (d.snooze <= 0) { toast("Batas tunda habis. Saatnya istirahat sebentar."); return; }
-      d.snooze -= 1; save("day", d); startRun(5); go(3);
-    }],
+    [[4], /kembali fokus/, function () { resumeFromBreak(0); }],
+    [[4], /\+5 menit fokus|tunda/, function () { resumeFromBreak(5); }],
+    [[4], /akhiri/, function () { endBreakToCheckin(); }],
+    [[4], /lanjutkan/, function () { go(23); }],
     [[5], /lanjut sesi berikutnya/, function () { captureCheckin("post"); go(2); }],
     [[5], /akhiri hari kerja/, function () { captureCheckin("post"); go(6); }],
     [[5], /^tutup\s*close$/, 1],
@@ -493,7 +593,7 @@
 
   document.addEventListener("click", function (e) {
     var el = e.target.closest("a, button, [role=button]");
-    if (!el || el.closest("#fg-menu") || el.closest("#fk-assistant")) return;
+    if (!el || el.closest("#fg-menu") || el.closest("#fk-assistant") || el.hasAttribute("data-fk-guide-control")) return;
     // Halaman onboarding mengelola seluruh kliknya sendiri.
     if (page === 20) return;
 
@@ -541,6 +641,10 @@
     if (el.hasAttribute("data-fk-dur")) { e.preventDefault(); save("dur", +el.getAttribute("data-fk-dur")); renderHome(); return; }
     if (el.hasAttribute("data-fk-step")) { e.preventDefault(); save("dur", Math.max(5, Math.min(120, dur() + +el.getAttribute("data-fk-step")))); renderHome(); return; }
     var act = el.getAttribute("data-fk-act");
+    if (act === "break-resume") { e.preventDefault(); resumeFromBreak(0); return; }
+    if (act === "break-add5") { e.preventDefault(); resumeFromBreak(5); return; }
+    if (act === "break-end") { e.preventDefault(); endBreakToCheckin(); return; }
+    if (act === "break-stretch") { e.preventDefault(); go(23); return; }
     if (act === "resend") { e.preventDefault(); verifyResend(); return; }
     if (act === "vcheck") { e.preventDefault(); verifyCheck(false); return; }
     if (act === "vback" || act === "logout") { e.preventDefault(); logout(); return; }
@@ -795,7 +899,11 @@
 
   // ---------- Insight & Burnout Radar ----------
   var insightRange = 7;
-  function dateKey(d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  function dateKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function normalizeDateKey(value) {
+    var match = String(value || "").match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    return match ? match[1] + "-" + pad(Number(match[2])) + "-" + pad(Number(match[3])) : "";
+  }
   function lastDays(n) {
     var out = [], now = new Date();
     for (var i = n - 1; i >= 0; i--) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); out.push(dateKey(d)); }
@@ -827,7 +935,7 @@
       if (text !== undefined) node.textContent = text;
       return node;
     }
-    var svg = el("svg", { viewBox: "0 0 " + width + " " + height, role: "img", "aria-label": options.ariaLabel || "Grafik garis Insight Fukoria", width: "100%", height: "auto", preserveAspectRatio: "xMidYMid meet" });
+    var svg = el("svg", { viewBox: "0 0 " + width + " " + height, role: "img", "aria-label": options.ariaLabel || "Grafik garis Insight Fukoria", width: "100%", height: height, preserveAspectRatio: "xMidYMid meet" });
     for (var g = 0; g <= 4; g++) {
       var gy = top + plotH * g / 4, gv = max - (max - min) * g / 4;
       svg.appendChild(el("line", { x1: left, y1: gy, x2: width - right, y2: gy, stroke: "rgba(148,163,184,.18)", "stroke-width": 1 }));
@@ -859,12 +967,26 @@
     var days = lastDays(insightRange), daySet = {};
     days.forEach(function (d) { daySet[d] = true; });
     var history = load("history", []); if (!Array.isArray(history)) history = [];
-    var todayStats = day();
-    if (!history.some(function (r) { return r && r.date === today(); }) && todayStats.sessions) history.push({ date: today(), sessions: todayStats.sessions, focusSec: todayStats.focusSec });
-    var hist = history.filter(function (r) { return r && daySet[r.date]; });
+    var historyByDate = {};
+    history.forEach(function (r) {
+      var key = r && normalizeDateKey(r.date);
+      if (!key) return;
+      if (!historyByDate[key]) historyByDate[key] = { date: key, sessions: 0, focusSec: 0 };
+      historyByDate[key].sessions += Number(r.sessions) || 0;
+      historyByDate[key].focusSec += Number(r.focusSec) || 0;
+    });
+    var todayStats = day(), todayKey = today();
+    if ((Number(todayStats.sessions) || 0) > 0 || (Number(todayStats.focusSec) || 0) > 0 || !historyByDate[todayKey]) {
+      historyByDate[todayKey] = {
+        date: todayKey,
+        sessions: Number(todayStats.sessions) || 0,
+        focusSec: Number(todayStats.focusSec) || 0
+      };
+    }
+    var hist = Object.keys(historyByDate).filter(function (key) { return !!daySet[key]; }).map(function (key) { return historyByDate[key]; });
     var w = wellnessData();
-    var checkins = w.checkins.filter(function (c) { return c && daySet[c.date]; });
-    var breaks = w.breaks.filter(function (b) { return b && daySet[b.date]; });
+    var checkins = w.checkins.filter(function (c) { return c && daySet[normalizeDateKey(c.date)]; });
+    var breaks = w.breaks.filter(function (b) { return b && daySet[normalizeDateKey(b.date)]; });
     var totalFocus = hist.reduce(function (a, r) { return a + (Number(r.focusSec) || 0); }, 0);
     var totalSessions = hist.reduce(function (a, r) { return a + (Number(r.sessions) || 0); }, 0);
     var completedBreaks = breaks.filter(function (b) { return b.completed; }).length;
@@ -872,6 +994,20 @@
     var avgEnergy = energyRows.length ? energyRows.reduce(function (a, c) { return a + Number(c.energy); }, 0) / energyRows.length : null;
     var avgClarityRows = checkins.filter(function (c) { return Number(c.clarity) >= 1 && Number(c.clarity) <= 3; });
     var avgClarity = avgClarityRows.length ? avgClarityRows.reduce(function (a, c) { return a + Number(c.clarity); }, 0) / avgClarityRows.length : null;
+    var difficultyRows = checkins.filter(function (c) { return Number(c.difficulty) >= 1 && Number(c.difficulty) <= 3; });
+    var avgDifficulty = difficultyRows.length ? difficultyRows.reduce(function (a, c) { return a + Number(c.difficulty); }, 0) / difficultyRows.length : null;
+    var symptomLabels = { eye: "Mata kering", neck: "Tegang leher", headache: "Sakit kepala" };
+    var symptomCounts = {};
+    checkins.forEach(function (c) {
+      (Array.isArray(c.symptoms) ? c.symptoms : []).forEach(function (symptom) {
+        if (symptomLabels[symptom]) symptomCounts[symptom] = (symptomCounts[symptom] || 0) + 1;
+      });
+    });
+    var symptomSummary = Object.keys(symptomCounts).sort(function (a, b) {
+      return symptomCounts[b] - symptomCounts[a];
+    }).slice(0, 3).map(function (key) {
+      return symptomLabels[key] + " (" + symptomCounts[key] + ")";
+    }).join(", ") || "Belum ada keluhan tercatat.";
     var focusLimit = Number(load("limit", 8)) * 3600 * Math.max(1, days.length);
     var loadPct = safePct(totalFocus / Math.max(1, focusLimit) * 100);
     var missedPct = breaks.length ? safePct((breaks.length - completedBreaks) / breaks.length * 100) : null;
@@ -917,6 +1053,8 @@
     setText('[data-insight="break-explain"]', breaks.length ? "Dari " + breaks.length + " kali layar jeda 20 detik dibuka, " + completedBreaks + " selesai sampai timer habis." : "Belum ada jeda 20 detik yang tercatat pada periode ini.");
     setText('[data-insight="energy-average"]', avgEnergy === null ? "—" : avgEnergy.toFixed(1) + " / 5");
     setText('[data-insight="clarity-average"]', avgClarity === null ? "—" : avgClarity.toFixed(1) + " / 3");
+    setText('[data-insight="difficulty-average"]', avgDifficulty === null ? "—" : avgDifficulty.toFixed(1) + " / 3");
+    setText('[data-insight="symptoms-summary"]', symptomSummary);
     setText('[data-insight="checkin-count"]', String(checkins.length));
     var chart = $('[data-insight="daily-chart"]');
     var focusValues = days.map(function (date) {
@@ -931,10 +1069,10 @@
       legend: "Garis menunjukkan durasi fokus tercatat per hari; titik yang lebih tinggi berarti durasi lebih lama."
     });
     var energyChart = $('[data-insight="energy-chart"]');
-    var buckets = [{label:"06–09",from:6,to:9},{label:"09–12",from:9,to:12},{label:"12–15",from:12,to:15},{label:"15–18",from:15,to:18},{label:"18–22",from:18,to:22}];
+    var buckets = [{label:"06-09",from:6,to:9},{label:"09-12",from:9,to:12},{label:"12-15",from:12,to:15},{label:"15-18",from:15,to:18},{label:"18-22",from:18,to:22},{label:"22-06",from:22,to:6,overnight:true}];
     var energyValues = buckets.map(function (bucket) {
       var values = energyRows.filter(function (c) {
-        var h = new Date(c.at).getHours(); return h >= bucket.from && h < bucket.to;
+        var h = new Date(Number(c.at)).getHours(); return bucket.overnight ? (h >= bucket.from || h < bucket.to) : (h >= bucket.from && h < bucket.to);
       }).map(function (c) { return Number(c.energy); });
       return values.length ? values.reduce(function (a,b) { return a+b; },0)/values.length : null;
     });
@@ -992,7 +1130,7 @@
     var r = run(); if (!r) return;
     var left = leftOf(r);
     setText('[data-fk="timer"]', mmss(left)); ring(left / r.total);
-    if (!r.paused && left <= 0) { stopRun(true); go(4); }
+    if (!r.paused && left <= 0) { enterMicroBreakFromRun(); }
   }
   function ready(sess) {
     if (sess) SESSION = sess;
@@ -1034,13 +1172,37 @@
       paintPause(pauseBtn()); tickFlow(); setInterval(tickFlow, 250);
     }
     if (page === 4) {
-      setText('[data-fk="snooze"]', "+5 Menit Tunda (Sisa: " + day().snooze + "x)");
-      var t0 = Date.now(), bar = $('[data-fk="breakbar"]'), breakId = beginBreakLog();
+      var br = load("break_run", null);
+      var baseMinutes = br && br.total ? Math.round(br.total / 60) : dur();
+      var nextTotalMinutes = baseMinutes + 5;
+      setText('[data-fk="add5-sub"]', "Sesi menjadi " + nextTotalMinutes + " menit");
+      var actionsEl = $('[data-fk="break-actions"]');
+      if (actionsEl) actionsEl.classList.add("hidden");
+      var t0 = Date.now(), bar = $('[data-fk="breakbar"]'), ringEl = $('[data-fk="breakring"]'), breakId = beginBreakLog();
+      var ringLen = ringEl ? parseFloat(ringEl.getAttribute("stroke-dasharray")) || 490 : 0;
+      var finishMicroBreak = function () {
+        finishBreakLog(breakId);
+        setText('[data-fk="breaktimer"]', "00:00");
+        if (bar) bar.style.width = "100%";
+        if (ringEl && ringLen) ringEl.setAttribute("stroke-dashoffset", "0");
+        setText('[data-fk="break-badge"]', "Micro-Break · Selesai");
+        setText('[data-fk="break-title"]', "Waktunya selesai!");
+        var sub = $('[data-fk="break-subtitle"]');
+        if (sub) { sub.textContent = "Apa yang ingin Anda lakukan?"; sub.classList.remove("hidden"); }
+        var doneIcon = $('[data-fk="break-done-icon"]');
+        if (doneIcon) doneIcon.classList.remove("hidden");
+        if (actionsEl) actionsEl.classList.remove("hidden");
+        var menuEl = document.getElementById("fg-menu");
+        if (menuEl) menuEl.style.display = "";
+        toast("Mantap! Jeda mata 20 detik tercatat.");
+      };
       var iv = setInterval(function () {
-        var left = 20 - (Date.now() - t0) / 1000;
+        var elapsed = (Date.now() - t0) / 1000;
+        var left = Math.max(0, 20 - elapsed);
         setText('[data-fk="breaktimer"]', mmss(Math.ceil(left)));
-        if (bar) bar.style.width = Math.min(100, (20 - left) / 20 * 100) + "%";
-        if (left <= 0) { clearInterval(iv); finishBreakLog(breakId); setText('[data-fk="breaktimer"]', "Selesai"); toast("Mantap! Jeda mata 20 detik tercatat."); }
+        if (bar) bar.style.width = Math.min(100, elapsed / 20 * 100) + "%";
+        if (ringEl && ringLen) ringEl.setAttribute("stroke-dashoffset", String(ringLen * Math.max(0, left / 20)));
+        if (left <= 0) { clearInterval(iv); finishMicroBreak(); }
       }, 200);
     }
     if (page === 6) initInsights();
@@ -1068,6 +1230,7 @@
     var m = document.createElement("a");
     m.id = "fg-menu"; m.href = "../daftar-layar.html"; m.setAttribute("aria-label", "Daftar semua halaman");
     m.innerHTML = '<span aria-hidden="true">&#9776;</span> Halaman';
+    if (page === 4) m.style.display = "none";
     document.body.appendChild(m);
   }
   function boot() {

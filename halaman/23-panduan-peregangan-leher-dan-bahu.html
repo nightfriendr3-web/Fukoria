@@ -3,7 +3,7 @@
 <link rel="icon" type="image/png" href="../aset/favicon.png">
 <link rel="apple-touch-icon" href="../aset/app-icon-192.png">
 <link rel="stylesheet" href="../aset/fukoria.css">
-<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=9"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=5"></script>
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=10"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=8"></script><script defer src="../aset/neck-stretch-guide.js?v=1"></script>
 
   <meta charset="UTF-8">
   <title>Panduan: Peregangan Leher &amp; Bahu — Fukoria</title>
@@ -128,69 +128,144 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </g>
   </svg>
 
-  <div class="relative z-10 min-h-[1024px] flex flex-col justify-between p-gutter-md lg:p-gutter-xl max-w-4xl mx-auto" data-stitch-vh="min-h-[1024px]===min-h-screen">
-    <header class="flex flex-wrap items-center justify-between gap-gutter-md">
-      <a href="07-perpustakaan-istirahat-break-library.html" class="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md rounded-md text-text-secondary hover:text-text-primary hover:bg-bg-surface/60">
-        <span class="material-symbols-outlined text-label-lg">arrow_back</span>
-        <span data-design-text-token="label-lg" class="text-label-lg">Kembali ke Perpustakaan</span>
-      </a>
-      <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-focus-container/80 border border-accent-purple/30 text-accent-purple">
-        <span class="material-symbols-outlined text-label-sm">self_improvement</span>
-        <span data-design-text-token="label-sm" class="text-label-sm">Peregangan Tubuh</span>
-      </span>
-      <span data-design-text-token="label-lg" class="text-label-lg text-text-secondary tabular-nums">3 menit</span>
+  <div class="relative z-10 min-h-[1024px] flex flex-col justify-between p-gutter-md lg:p-gutter-xl max-w-6xl mx-auto gap-gutter-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="flex flex-wrap items-center justify-between gap-gutter-md bg-bg-surface/60 backdrop-blur-xl border border-text-primary/10 rounded-lg px-gutter-md py-gutter-sm shadow-lg">
+      <div class="flex items-center gap-gutter-md">
+        <a href="07-perpustakaan-istirahat-break-library.html" class="inline-flex items-center gap-gutter-xs min-h-[40px] px-gutter-sm rounded-md text-text-secondary hover:text-text-primary hover:bg-bg-elevated/60">
+          <span class="material-symbols-outlined text-label-lg">arrow_back</span>
+          <span data-design-text-token="label-lg" class="text-label-lg">Kembali ke Perpustakaan</span>
+        </a>
+        <div class="hidden sm:flex items-center gap-gutter-xs border-l border-text-primary/10 pl-gutter-md">
+          <img src="../aset/logo-256.png" alt="Fukoria" class="w-6 h-6">
+          <span class="font-headline font-semibold text-text-primary">Fukoria</span>
+          <span class="text-text-secondary">|</span>
+          <span class="text-body-md text-text-primary font-medium">Peregangan Leher &amp; Bahu</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-md flex-wrap">
+        <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-focus-container/80 border border-accent-purple/30 text-accent-purple">
+          <span class="material-symbols-outlined text-label-sm">self_improvement</span>
+          <span data-design-text-token="label-sm" class="text-label-sm">3 menit</span>
+        </span>
+        <div class="flex items-center gap-gutter-sm">
+          <span id="fk-step-count" data-design-text-token="label-sm" class="text-label-sm text-text-secondary">Langkah 1 dari 4</span>
+          <div id="fk-step-dots" class="flex items-center gap-1.5" aria-label="Indikator langkah peregangan"></div>
+        </div>
+      </div>
     </header>
 
-    <main class="flex flex-col items-center text-center gap-gutter-lg my-auto py-gutter-lg">
-      <div>
+    <main class="flex-1 flex flex-col justify-center gap-gutter-lg my-auto">
+      <div class="text-center">
         <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary">Peregangan Leher &amp; Bahu</h1>
-        <p data-design-text-token="body-md" class="text-body-md text-text-secondary mt-gutter-xs">Lepaskan ketegangan di leher dan bahu setelah duduk lama.</p>
+        <p data-design-text-token="body-md" class="text-body-md text-text-secondary mt-gutter-xs">Video, ilustrasi gerakan, dan instruksi berjalan sinkron sesuai langkah aktif.</p>
       </div>
 
-      <!-- 4-Step Indicator -->
-      <div class="flex items-center gap-gutter-sm">
-        <span class="w-3 h-3 rounded-full bg-accent-purple shadow-md shadow-accent-purple/40"></span>
-        <span class="w-6 h-0.5 bg-border-subtle"></span>
-        <span class="w-3 h-3 rounded-full bg-border-subtle"></span>
-        <span class="w-6 h-0.5 bg-border-subtle"></span>
-        <span class="w-3 h-3 rounded-full bg-border-subtle"></span>
-        <span class="w-6 h-0.5 bg-border-subtle"></span>
-        <span class="w-3 h-3 rounded-full bg-border-subtle"></span>
-        <span data-design-text-token="label-sm" class="text-label-sm text-text-secondary ml-gutter-sm">Gerakan 1 dari 4</span>
-      </div>
-
-      <article class="w-full max-w-xl bg-bg-surface/65 backdrop-blur-2xl border border-text-primary/15 rounded-xl p-gutter-xl flex flex-col items-center gap-gutter-lg shadow-2xl">
-        <!-- Neck Rotation Vector Illustration -->
-        <svg width="120" height="120" viewBox="0 0 120 120" fill="none" aria-hidden="true">
-          <circle cx="60" cy="46" r="20" stroke="#E8E6E3" stroke-width="2.5"></circle>
-          <path d="M32 96 C32 76, 88 76, 88 96" stroke="#E8E6E3" stroke-width="2.5" stroke-linecap="round"></path>
-          <path d="M24 46 A36 36 0 1 1 92 62" stroke="#A78BFA" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round"></path>
-          <polygon points="92,66 84,58 96,55" fill="#A78BFA"></polygon>
-        </svg>
-
-        <div class="flex flex-col gap-gutter-xs">
-          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Putar Kepala Pelan</h2>
-          <p data-design-text-token="body-md" class="text-body-md text-text-secondary">Putar kepala pelan-pelan searah jarum jam 5x, lalu berlawanan arah 5x.</p>
-        </div>
-
-        <div class="w-full max-w-xs flex flex-col gap-gutter-sm">
-          <span data-design-text-token="display-timer-mobile" class="font-display text-display-timer-mobile text-accent-purple tabular-nums">00:34</span>
-          <div class="w-full h-2 rounded-full bg-bg-elevated overflow-hidden">
-            <div class="h-full w-[75%] rounded-full bg-gradient-to-r from-accent-focus to-accent-purple"></div>
+      <!-- Stage Aktif: 3 Panel Sinkron (Video | Ilustrasi/Animasi | Instruksi & Kontrol) -->
+      <section id="fk-guide-stage" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+        <!-- 1. Video Demonstrasi Gerakan -->
+        <article id="fk-video-card" class="lg:col-span-5 bg-bg-surface/70 backdrop-blur-2xl border border-text-primary/15 rounded-xl overflow-hidden flex flex-col justify-between shadow-2xl">
+          <div class="relative bg-bg-primary aspect-video w-full flex items-center justify-center overflow-hidden">
+            <video id="fk-stretch-video" class="w-full h-full object-cover" playsinline muted aria-label="Video demonstrasi peregangan leher dan bahu"></video>
+            <canvas id="fk-stretch-canvas" width="640" height="360" class="hidden w-full h-full object-cover"></canvas>
           </div>
-        </div>
+          <div class="px-gutter-md py-gutter-sm bg-bg-elevated/80 border-t border-text-primary/10 flex flex-col gap-gutter-xs">
+            <div class="w-full h-1.5 rounded-full bg-bg-primary overflow-hidden">
+              <div id="fk-video-bar" class="h-full rounded-full bg-gradient-to-r from-accent-focus to-accent-purple" style="width:0%"></div>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm text-text-secondary">
+              <div class="flex items-center gap-gutter-sm">
+                <button type="button" id="fk-video-play" data-fk-guide-control="1" aria-label="Jeda demonstrasi" class="w-9 h-9 rounded-md hover:bg-bg-surface text-text-primary inline-flex items-center justify-center">
+                  <span class="material-symbols-outlined">pause</span>
+                </button>
+                <span id="fk-video-time" class="font-display text-label-sm text-text-primary tabular-nums">0:00 / 0:45</span>
+              </div>
+              <div class="flex items-center gap-gutter-xs">
+                <button type="button" id="fk-video-sound" data-fk-guide-control="1" aria-label="Matikan audio jeda" class="w-9 h-9 rounded-md hover:bg-bg-surface text-text-secondary hover:text-text-primary inline-flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[20px]">volume_up</span>
+                </button>
+                <button type="button" id="fk-video-fs" data-fk-guide-control="1" aria-label="Layar penuh video" class="w-9 h-9 rounded-md hover:bg-bg-surface text-text-secondary hover:text-text-primary inline-flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[20px]">fullscreen</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
 
-        <p data-design-text-token="label-sm" class="text-label-sm text-text-secondary">Jangan paksakan jika terasa sakit.</p>
-      </article>
+        <!-- 2. Ilustrasi / Animasi Gerakan -->
+        <article class="lg:col-span-3 bg-bg-surface/70 backdrop-blur-2xl border border-text-primary/15 rounded-xl p-gutter-lg flex flex-col items-center justify-center gap-gutter-sm shadow-2xl text-center">
+          <span data-design-text-token="label-sm" class="text-label-sm text-accent-purple uppercase tracking-wider">Ilustrasi Gerakan</span>
+          <div id="fk-stretch-svg-wrap" class="flex items-center justify-center py-gutter-sm min-h-[180px]"></div>
+          <span id="fk-total-left" data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary tabular-nums">Sisa total: 3:00</span>
+        </article>
+
+        <!-- 3. Tulisan Instruksi & Kontrol -->
+        <article class="lg:col-span-4 bg-bg-surface/70 backdrop-blur-2xl border border-text-primary/15 rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-md shadow-2xl">
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="inline-flex items-center gap-gutter-xs text-accent-teal text-label-sm font-medium">
+                <span class="material-symbols-outlined text-[18px]">lightbulb</span>
+                <span>Instruksi Gerakan</span>
+              </span>
+              <span id="fk-step-timer" class="font-display text-label-lg text-accent-purple tabular-nums">00:45</span>
+            </div>
+
+            <h2 id="fk-step-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Miringkan Kepala ke Kanan</h2>
+            <p id="fk-step-instruction" data-design-text-token="body-md" class="text-body-md text-text-secondary leading-relaxed">
+              Duduk tegak dan rilekskan kedua bahu. Miringkan kepala perlahan ke arah kanan hingga terasa tarikan lembut di sisi kiri leher. Tahan dengan nyaman.
+            </p>
+            <div class="w-full h-2 rounded-full bg-bg-elevated overflow-hidden mt-1">
+              <div id="fk-step-bar" class="h-full rounded-full bg-gradient-to-r from-accent-focus to-accent-purple" style="width:0%"></div>
+            </div>
+            <p id="fk-step-note" data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary/90">Jangan menarik paksa kepala dan hentikan jika terasa sakit.</p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-text-primary/10">
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <button type="button" id="fk-guide-pause" data-fk-guide-control="1" class="min-h-[44px] px-gutter-md rounded-md bg-break-container/70 border border-accent-break/40 text-on-break-container hover:bg-break-container inline-flex items-center justify-center gap-gutter-xs transition-colors">
+                <span class="material-symbols-outlined text-[20px]">pause</span>
+                <span data-fk-pause-label class="text-label-lg font-medium">Jeda</span>
+              </button>
+              <button type="button" id="fk-guide-next" data-fk-guide-control="1" class="min-h-[44px] px-gutter-md rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus font-semibold hover:opacity-90 inline-flex items-center justify-center gap-gutter-xs transition-opacity">
+                <span data-fk-next-label class="text-label-lg">Lanjut</span>
+                <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+              </button>
+            </div>
+            <button type="button" id="fk-guide-prev" data-fk-guide-control="1" class="min-h-[38px] px-gutter-md rounded-md bg-transparent text-text-secondary hover:text-text-primary hover:bg-bg-elevated/50 inline-flex items-center justify-center gap-gutter-xs text-label-sm transition-colors">
+              <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+              <span>Gerakan Sebelumnya</span>
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <!-- Stage Selesai -->
+      <section id="fk-guide-done" class="hidden w-full max-w-xl mx-auto bg-bg-surface/75 backdrop-blur-2xl border border-accent-break/30 rounded-xl p-gutter-xl flex flex-col items-center text-center gap-gutter-lg shadow-2xl">
+        <div class="w-16 h-16 rounded-full bg-break-container border border-accent-break/40 text-accent-break flex items-center justify-center shadow-lg shadow-accent-break/20">
+          <span class="material-symbols-outlined text-[36px]">check_circle</span>
+        </div>
+        <div>
+          <h2 class="font-headline text-headline-md text-text-primary">Peregangan Leher &amp; Bahu Selesai!</h2>
+          <p class="text-body-md text-text-secondary mt-1">4 gerakan selama 3 menit selesai. Leher dan bahu siap kembali beraktivitas dengan nyaman.</p>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-gutter-md w-full">
+          <button type="button" id="fk-guide-restart" data-fk-guide-control="1" class="min-h-[44px] px-gutter-lg rounded-md bg-bg-elevated/70 border border-text-primary/15 text-text-primary hover:bg-bg-elevated inline-flex items-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-[20px]">replay</span>
+            <span>Ulangi</span>
+          </button>
+          <button type="button" id="fk-guide-resume-focus" data-fk-guide-control="1" class="min-h-[44px] px-gutter-lg rounded-md bg-focus-container border border-accent-focus/40 text-on-focus-container hover:opacity-90 inline-flex items-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-[20px]">play_arrow</span>
+            <span>Kembali Fokus</span>
+          </button>
+          <a href="07-perpustakaan-istirahat-break-library.html" class="min-h-[44px] px-gutter-lg rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus font-semibold inline-flex items-center gap-gutter-xs">
+            <span>Selesai</span>
+          </a>
+        </div>
+      </section>
     </main>
 
-    <footer class="flex items-center justify-center gap-gutter-md">
-      <button type="button" class="min-h-[44px] px-gutter-lg rounded-md bg-bg-elevated/60 border border-text-primary/10 text-text-primary hover:bg-bg-elevated">
-        <span data-design-text-token="label-lg" class="text-label-lg">Jeda</span>
-      </button>
-      <button type="button" class="min-h-[44px] px-gutter-lg rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus">
-        <span data-design-text-token="label-lg" class="text-label-lg">Gerakan Berikutnya</span>
-      </button>
+    <footer class="text-center text-caption-xs text-text-secondary/80">
+      Durasi total 3 menit (45 detik per gerakan) — selaras dengan kalender istirahat Fukoria.
     </footer>
   </div>
 
