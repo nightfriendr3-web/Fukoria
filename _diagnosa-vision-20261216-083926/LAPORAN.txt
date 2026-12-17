@@ -1,0 +1,149 @@
+﻿== Akun Cloudflare yang dipakai wrangler ==
+
+ Ôøà´©Å wrangler 4.173.1
+ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
+Getting User settings...
+­ƒæï You are logged in with an OAuth Token, associated with the email nightfriendr@gmail.com.
+­ƒöÉ Credentials are stored in: C:\Users\User\AppData\Roaming\xdg.config\.wrangler\config\default.toml
+ÔöîÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔö¼ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÉ
+Ôöé Account Name                     Ôöé Account ID                       Ôöé
+Ôö£ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔö╝ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöñ
+Ôöé Nightfriendr@gmail.com's Account Ôöé e7f6e02ff0cc5e23e6a32bc652d82b48 Ôöé
+ÔööÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔö┤ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÿ
+­ƒöô Token Permissions:
+Scope (Access)
+- user (read)
+- offline_access 
+- k2.read 
+- k2.write 
+- account (read)
+- workers (write)
+- workers_kv (write)
+- workers_routes (write)
+- workers_scripts (write)
+- workers_tail (read)
+- d1 (write)
+- pages (write)
+- zone (read)
+- ssl_certs (write)
+- ai (write)
+- ai-search (write)
+- ai-search (run)
+- agent-memory (write)
+- queues (write)
+- pipelines (write)
+- secrets_store (write)
+- artifacts (write)
+- flagship (write)
+- containers (write)
+- cloudchamber (write)
+- connectivity (admin)
+- email_routing (write)
+- email_sending (write)
+- browser (write)
+- challenge-widgets.write 
+- billing (write)
+
+== Daftar deployment Worker ==
+
+ Ôøà´©Å wrangler 4.173.1
+ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
+Created:     2026-12-07T13:19:16.499Z
+Author:      nightfriendr@gmail.com
+Source:      Upload
+Message:     Automatic deployment on upload.
+Version(s):  (100%) 96d59ec7-9345-4704-a496-5927d7fd71de
+                 Created:  2026-12-07T13:19:16.499Z
+                     Tag:  -
+                 Message:  -
+
+Created:     2026-12-07T13:34:15.485Z
+Author:      nightfriendr@gmail.com
+Source:      Unknown (deployment)
+Message:     -
+Version(s):  (100%) 8a1b3880-f9f6-47e1-a64e-8d4384a12ac1
+                 Created:  2026-12-07T13:34:14.054Z
+                     Tag:  -
+                 Message:  -
+
+Created:     2026-12-07T13:34:35.329Z
+Author:      nightfriendr@gmail.com
+Source:      Unknown (deployment)
+Message:     -
+
+== Isi ai-wrangler.jsonc ==
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fukoria-public-ai",
+  "main": "ai-worker.js",
+  "compatibility_date": "2026-12-15",
+  "ai": {
+    "binding": "AI"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "AI_RATE_LIMITER",
+        "class_name": "AIAssistantRateLimiter"
+      }
+    ]
+  },
+  "exports": {
+    "AIAssistantRateLimiter": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  }
+}
+
+== Baris penting di ai-worker.js ==
+2: const MODEL_ID = "@cf/meta/llama-3.2-11b-vision-instruct";
+4: const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+150: let image = null;
+151: if (input.image !== undefined && input.image !== null && input.image !== "") {
+152: if (typeof input.image !== "string") throw new Response("Gambar harus berupa JPEG base64.", { status: 415 });
+153: const match = input.image.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/);
+157: if (decodedBytes <= 0 || decodedBytes > MAX_IMAGE_BYTES) throw new Response("Ukuran gambar maksimal 2 MB.", { status: 413 });
+158: image = input.image;
+161: return { messages, image };
+244: if (!env.AI || typeof env.AI.run !== "function") {
+259: if (payload.image) aiInput.image = payload.image;
+260: result = await env.AI.run(MODEL_ID, aiInput);
+263: if (/5016|license|licence|acceptable use/i.test(detail)) {
+264: throw new Response("Model Vision belum diaktifkan untuk akun Cloudflare ini; persetujuan lisensi model diperlukan.", { status: 503 });
+267: throw new Response(payload.image
+268: ? "Workers AI Vision gagal memproses gambar. Coba lagi sebentar lagi."
+== Git ==
+ M Fukoria-Android/www/app.html
+ M Fukoria-Android/www/aset/assistant-cloud.js
+ M Fukoria-Android/www/aset/assistant.css
+ M Fukoria-Android/www/aset/assistant.js
+ M Fukoria-Android/www/aset/auth.js
+ M Fukoria-Android/www/aset/firestore-sync.js
+ M Fukoria-Android/www/aset/fukoria.js
+ M Fukoria-Android/www/halaman/01-workspace-utama-idle-state.html
+ M Fukoria-Android/www/halaman/02-pre-session-cognitive-check-in.html
+ M Fukoria-Android/www/halaman/03-active-focus-session-flow-mode.html
+ M Fukoria-Android/www/halaman/04-micro-break-overlay-20-20-20.html
+ M Fukoria-Android/www/halaman/05-post-session-check-in.html
+ M Fukoria-Android/www/halaman/06-insights-dan-burnout-radar.html
+ M Fukoria-Android/www/halaman/07-perpustakaan-istirahat-break-library.html
+ M Fukoria-Android/www/halaman/08-pengaturan-dan-wellness-guardrails.html
+ M Fukoria-Android/www/halaman/09-pengaturan-sesi-adaptif.html
+ M Fukoria-Android/www/halaman/10-pengaturan-mode-konteks.html
+ M Fukoria-Android/www/halaman/11-pengaturan-profil-dan-persona.html
+ M Fukoria-Android/www/halaman/12-pengaturan-tampilan.html
+ M Fukoria-Android/www/halaman/13-pengaturan-notifikasi.html
+ M Fukoria-Android/www/halaman/14-pengaturan-soundscape.html
+ M Fukoria-Android/www/halaman/15-pengaturan-posture-check.html
+ M Fukoria-Android/www/halaman/16-pengaturan-motivasi.html
+ M Fukoria-Android/www/halaman/17-pengaturan-data-dan-privasi.html
+ M Fukoria-Android/www/halaman/18-pengaturan-bantuan.html
+ M Fukoria-Android/www/halaman/19-landing-login-fukoria.html
+ M Fukoria-Android/www/halaman/20-quick-onboarding-3-langkah.html
+ M Fukoria-Android/www/halaman/21-edit-profil-modal.html
+ M Fukoria-Android/www/halaman/22-panduan-relaksasi-mata-20-20-20.html
+ M Fukoria-Android/www/halaman/23-panduan-peregangan-leher-dan-bahu.html
+eca3d5e Update Fukoria auth, onboarding, cache, and audit files
+406f4c2 fix: remove obsolete assistant placeholder notifications
+2794009 Merge pull request #4 from nightfriendr3-web/publish/ask-fukoria

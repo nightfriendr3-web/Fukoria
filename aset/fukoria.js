@@ -1017,14 +1017,8 @@ if (!window.__fkGuideFinishListenerBound) {
       e.preventDefault();
       e.stopPropagation();
 
-      // FK_FIX_BREAK_CONTINUE_TO_WORKSPACE_20261217
-      // Tombol Lanjutkan pada halaman 04 langsung kembali ke Workspace.
-      if (page === 4) {
-        go(23);
-        return;
-      }
-
-      // Pengaman untuk halaman lain: perilaku sebelumnya tetap dipertahankan.
+      // FK_FIX_GUIDE_SEQUENCE_RESTORE_20261217
+      // Gunakan satu pengendali urutan panduan untuk halaman Micro-Break.
       fkContinueNextGuide();
       return;
     }
@@ -1101,13 +1095,27 @@ if (!window.__fkGuideFinishListenerBound) {
   }, true);
   document.addEventListener("dragstart", function (e) { if (e.target.tagName === "IMG" || e.target.tagName === "A") e.preventDefault(); });
 
-  // ---------- F11: layar penuh ----------
+  // ---------- F11: layar penuh aplikasi (dokumen utama app.html) ----------
   document.addEventListener("keydown", function (e) {
-    if (e.key !== "F11" || window.fukoriaDesktop) return; // di aplikasi Windows, F11 ditangani Electron
+    if (e.key !== "F11" || window.fukoriaDesktop) return;
     e.preventDefault();
+
     try {
-      if (document.fullscreenElement) document.exitFullscreen();
-      else document.documentElement.requestFullscreen();
+      var hostDoc = document;
+
+      // Gunakan dokumen utama agar fullscreen tidak hilang
+      // ketika halaman di dalam iframe berganti.
+      if (window.parent && window.parent !== window) {
+        try {
+          if (window.parent.document) hostDoc = window.parent.document;
+        } catch (parentError) {}
+      }
+
+      if (hostDoc.fullscreenElement) {
+        hostDoc.exitFullscreen();
+      } else {
+        hostDoc.documentElement.requestFullscreen();
+      }
     } catch (x) {}
   });
 
@@ -1646,3 +1654,6 @@ if (!window.__fkGuideFinishListenerBound) {
     location.replace("../app.html#halaman/" + m[1] + location.search + location.hash);
   } catch (e) {}
 })();
+/* FUKORIA-AVATAR-LOADER begin */
+(function(){try{var s=document.querySelector('script[src*="fukoria.js"]');var b=s?s.src.replace(/fukoria\.js.*$/,''):'../aset/';var x=document.createElement('script');x.src=b+'avatar-crop.js?v=1';x.defer=true;document.head.appendChild(x);}catch(e){}})();
+/* FUKORIA-AVATAR-LOADER end */

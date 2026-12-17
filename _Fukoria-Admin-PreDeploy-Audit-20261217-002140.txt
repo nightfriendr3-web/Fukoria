@@ -1,0 +1,25 @@
+﻿[PASS] File ditemukan: admin-api\src\index.js
+[PASS] File ditemukan: admin-api\src\auth.js
+[PASS] File ditemukan: admin-api\src\firestore.js
+[PASS] File ditemukan: admin-api\wrangler.toml
+[PASS] File ditemukan: admin-dashboard\index.html
+[PASS] File ditemukan: admin-dashboard\admin.js
+[PASS] File ditemukan: admin-dashboard\admin.css
+[PASS] File ditemukan: admin-dashboard\firebase-config.js
+[PASS] File ditemukan: admin-dashboard\_headers
+[PASS] Nama Worker dan Firebase project ID sesuai konfigurasi yang diharapkan.
+[PASS] Origin Pages produksi tercantum di wrangler.toml.
+[PASS] Konfigurasi Firebase Web menunjukkan project fukoria.
+[FAIL] Pemeriksaan ADMIN_UIDS/email terverifikasi/token Bearer tidak terdeteksi pada auth.js.
+[PASS] Dashboard tampak mengambil Firebase ID token dan mengirim Authorization Bearer (perlu uji runtime).
+[PASS] Penanganan CORS dan OPTIONS terdeteksi pada Worker (perlu uji HTTP setelah deploy).
+[PASS] Kode akses Firestore terdeteksi.
+[PASS] Dashboard memuat admin.js.
+[PASS] Service Account JSON memiliki project_id, client_email, dan private_key yang sesuai (nilainya tidak ditampilkan).
+[PASS] File UID Admin berisi setidaknya satu UID dengan format masuk akal (tidak ditampilkan).
+[PASS] Wrangler berhasil mengakses akun Cloudflare.
+[WARN] Perintah Pages project list berhasil, tetapi nama fukoria-admin tidak terlihat. Status proyek perlu diperiksa di Cloudflare Dashboard.
+[PASS] Worker dry-run berhasil; tidak ada deployment.
+[WARN] Firebase Authorized Domains belum diverifikasi lewat Firebase Management API/Console.
+[WARN] Izin IAM Service Account untuk Firestore belum dibuktikan dengan panggilan API read-only.
+[WARN] CORS, login admin, akses non-admin, daftar pengguna, dan riwayat harus diuji melalui HTTP setelah deployment.

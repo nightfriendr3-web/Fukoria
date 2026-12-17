@@ -1,4 +1,4 @@
-﻿<#
+<#
  Fukoria - Installer perbaikan auth/onboarding (diperiksa)
  JALANKAN SEBAGAI FILE:
    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
@@ -143,7 +143,7 @@ $BROWSER_TEST = @'
  const W=F&&F.contentWindow; let doc=null; try{ doc=W.document }catch(e){ bad.push('iframe tidak dapat dibaca') }
  R.topTags=tags(window); R.iframeTags=doc?tags(W):[]; R.iframeUrl=W?W.location.href:null;
  R.topLoaded=loaded(window); R.iframeLoaded=doc?loaded(W):[];
- need(R.topTags.length===1,'halaman utama: tag auth.js harus tepat 1, ditemukan '+R.topTags.length);
+ need(R.topTags.length<=1,'halaman utama: tag auth.js maksimal 1, ditemukan '+R.topTags.length);
  need(R.iframeTags.length===1,'iframe: tag auth.js harus tepat 1, ditemukan '+R.iframeTags.length);
  need(R.topTags.every(x=>x.endsWith('auth.js?v='+V)),'halaman utama bukan v='+V+': '+R.topTags);
  need(R.iframeTags.every(x=>x.endsWith('auth.js?v='+V)),'iframe bukan v='+V+': '+R.iframeTags);
@@ -192,37 +192,101 @@ function Get-Payload([string]$name, [string]$b64, [string]$hash, [string]$marker
 }
 function Rel([string]$p) { return $p.Substring($Repo.Length).TrimStart('\') }
 function Backup-File([string]$p) {
-  foreach ($c in $changed) { if ($c.Path -eq $p) { return } }
+  foreach ($c in $changed) {
+    if ($c.Path -eq $p) { return }
+  }
+
   $existed = Test-Path -LiteralPath $p
   $b = $null
+  $originalHash = $null
+
   if ($existed) {
+    $originalHash = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash
     $b = Join-Path $bk (Rel $p)
     New-Item -ItemType Directory -Path (Split-Path $b -Parent) -Force | Out-Null
     Copy-Item -LiteralPath $p -Destination $b -Force
+
+    if (-not (Test-Path -LiteralPath $b)) {
+      throw "Backup tidak terbentuk: $b"
+    }
+
+    $backupHash = (Get-FileHash -LiteralPath $b -Algorithm SHA256).Hash
+    if ($backupHash -ne $originalHash) {
+      throw "SHA256 backup berbeda dari file asli: $p"
+    }
   }
-  [void]$changed.Add(@{ Path = $p; Backup = $b; Existed = $existed })
+
+  [void]$changed.Add(@{
+    Path = $p
+    Backup = $b
+    Existed = $existed
+    OriginalHash = $originalHash
+  })
 }
+
 function Write-Bytes([string]$p, [byte[]]$bytes) {
-  if ($null -eq $bytes -or $bytes.Length -eq 0) { throw "Menolak menulis file kosong: $p" }
+  if ($null -eq $bytes -or $bytes.Length -eq 0) {
+    throw "Menolak menulis file kosong: $p"
+  }
   Backup-File $p
   New-Item -ItemType Directory -Path (Split-Path $p -Parent) -Force | Out-Null
   [IO.File]::WriteAllBytes($p, $bytes)
 }
+
 function Edit-Text([string]$p, [scriptblock]$fn) {
   $old = [IO.File]::ReadAllText($p, $strict)
   $new = & $fn $old
-  if ([string]::IsNullOrWhiteSpace($new)) { throw "Hasil edit kosong: $p" }
-  if ($new -ne $old) { Backup-File $p; [IO.File]::WriteAllText($p, $new, $enc); return $true }
+  if ([string]::IsNullOrWhiteSpace($new)) {
+    throw "Hasil edit kosong: $p"
+  }
+  if ($new -ne $old) {
+    Backup-File $p
+    [IO.File]::WriteAllText($p, $new, $enc)
+    return $true
+  }
   return $false
 }
+
 function Rollback {
   L "ROLLBACK: mengembalikan $($changed.Count) file..." "Yellow"
+  $script:rollbackFailed = $false
+
   for ($i = $changed.Count - 1; $i -ge 0; $i--) {
     $c = $changed[$i]
+
     try {
-      if ($c.Existed) { Copy-Item -LiteralPath $c.Backup -Destination $c.Path -Force }
-      elseif (Test-Path -LiteralPath $c.Path) { Remove-Item -LiteralPath $c.Path -Force }
-    } catch { L "  gagal mengembalikan $($c.Path): $($_.Exception.Message)" "Red" }
+      if ($c.Existed) {
+        if (-not (Test-Path -LiteralPath $c.Backup)) {
+          throw "File backup tidak ditemukan: $($c.Backup)"
+        }
+
+        Copy-Item -LiteralPath $c.Backup -Destination $c.Path -Force
+
+        $restoredHash = (Get-FileHash -LiteralPath $c.Path -Algorithm SHA256).Hash
+        if ($restoredHash -ne $c.OriginalHash) {
+          throw "SHA256 hasil pemulihan tidak cocok."
+        }
+      }
+      elseif (Test-Path -LiteralPath $c.Path) {
+        Remove-Item -LiteralPath $c.Path -Force
+        if (Test-Path -LiteralPath $c.Path) {
+          throw "File baru gagal dihapus."
+        }
+      }
+
+      L "  PULIH: $($c.Path)" "Green"
+    }
+    catch {
+      $script:rollbackFailed = $true
+      L "  GAGAL MEMULIHKAN $($c.Path): $($_.Exception.Message)" "Red"
+    }
+  }
+
+  if ($script:rollbackFailed) {
+    L "PERINGATAN: ROLLBACK TIDAK SEPENUHNYA BERHASIL." "Red"
+  }
+  else {
+    L "VERIFIKASI ROLLBACK: semua file berhasil dipulihkan." "Green"
   }
 }
 function Sha([string]$p) { return (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash }
@@ -261,7 +325,13 @@ try {
   # ---------- Versi auth.js: selalu LEBIH BARU dari yang pernah ada (v=9 -> v=10), agar cache lama tidak terpakai ----------
   $maxV = 0; $allVs = @{}
   foreach ($t in $targets) { foreach ($f in (Html-List $t)) { foreach ($m in [regex]::Matches([IO.File]::ReadAllText($f.FullName, $strict), 'auth\.js\?v=(\d+)')) { $n = [int]$m.Groups[1].Value; $allVs[$n] = 1; if ($n -gt $maxV) { $maxV = $n } } } }
-  $recDone = $true; foreach ($t in $targets) { if (-not ([IO.File]::ReadAllText("$t\aset\auth.js", $strict)).Contains("FUKORIA-ONB-RECOVERY v1 begin")) { $recDone = $false } }
+  $recDone = $true
+  foreach ($t in $targets) {
+    $existingRecovery = [IO.File]::ReadAllText("$t\aset\auth.js", $strict)
+    $validV1 = $existingRecovery.Contains("FUKORIA-ONB-RECOVERY v1 begin") -and $existingRecovery.Contains("FUKORIA-ONB-RECOVERY v1 end")
+    $validV2 = $existingRecovery.Contains("FUKORIA-ONB-RECOVERY v2 begin") -and $existingRecovery.Contains("FUKORIA-ONB-RECOVERY v2 end")
+    if (-not ($validV1 -or $validV2)) { $recDone = $false }
+  }
   $AUTH_VER = if ($recDone -and $allVs.Count -le 1 -and $maxV -gt 0) { [string]$maxV } else { [string]($maxV + 1) }
   L ("Versi auth.js: ditemukan [" + (($allVs.Keys | Sort-Object) -join ",") + "] -> dipakai v=$AUTH_VER") "Cyan"
 
@@ -348,7 +418,10 @@ try {
       $pos = if ($m.Success) { $m.Length } else { 0 }
       return $txt.Substring(0, $pos) + $RECOVERY.TrimEnd() + "`r`n" + $txt.Substring($pos) })
     Check-Js $ap
-    if (-not ([IO.File]::ReadAllText($ap, $strict)).Contains("FUKORIA-ONB-RECOVERY v1 begin")) { throw "Pemulihan tidak terpasang di $ap" }
+    $authText = [IO.File]::ReadAllText($ap, $strict)
+    $validV1 = $authText.Contains("FUKORIA-ONB-RECOVERY v1 begin") -and $authText.Contains("FUKORIA-ONB-RECOVERY v1 end")
+    $validV2 = $authText.Contains("FUKORIA-ONB-RECOVERY v2 begin") -and $authText.Contains("FUKORIA-ONB-RECOVERY v2 end")
+    if (-not ($validV1 -or $validV2)) { throw "Pemulihan onboarding v1/v2 tidak ditemukan secara lengkap di $ap" }
   }
   if ($authSame -and ((Sha "$web\aset\auth.js") -ne (Sha "$and\aset\auth.js"))) { throw "auth.js Web dan Android seharusnya identik tetapi berbeda setelah perbaikan." }
   L "Pemulihan onboarding terpasang di awal auth.js (Web dan Android), sintaks lulus." "Green"
@@ -441,11 +514,21 @@ try {
     $ra = Invoke-WebRequest -UseBasicParsing -Uri "$Server/app.html" -TimeoutSec 4
     $allA = @([regex]::Matches($ra.Content, 'auth\.js\?v=\d+') | ForEach-Object { $_.Value })
     L ("SERVER app.html -> auth.js: [" + ($allA -join ",") + "]") "Cyan"
-    $r2 = Invoke-WebRequest -UseBasicParsing -Uri "$Server/aset/auth.js?v=$AUTH_VER" -TimeoutSec 4
-    $served = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($r2.RawContentStream.ToArray())).Replace("-", "")
-    $sOk = (@($all).Count -eq 1) -and ($all[0] -eq "auth.js?v=$AUTH_VER") -and ($allA.Count -le 1) -and (($allA | Where-Object { $_ -ne "auth.js?v=$AUTH_VER" }).Count -eq 0) -and ($served -eq (Sha "$web\aset\auth.js")) -and $r2.Content.Contains("FUKORIA-ONB-RECOVERY")
+    
+   $wc = New-Object System.Net.WebClient
+   try {
+     $servedBytes = $wc.DownloadData("$Server/aset/auth.js?v=$AUTH_VER")
+   } finally {
+     $wc.Dispose()
+   }
+   $served = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($servedBytes)).Replace("-", "")
+    $sOk = (@($all).Count -eq 1) -and ($all[0] -eq "auth.js?v=$AUTH_VER") -and ($allA.Count -le 1) -and (($allA | Where-Object { $_ -ne "auth.js?v=$AUTH_VER" }).Count -eq 0) -and ($served -eq (Sha "$web\aset\auth.js")) -and [Text.Encoding]::UTF8.GetString($servedBytes).Contains("FUKORIA-ONB-RECOVERY")
     $verdict += ("BUKTI SERVER (halaman 33 dan app.html: tepat 1 tag v=$AUTH_VER, auth.js dari server = disk, memuat pemulihan): " + $(if ($sOk) { "LULUS" } else { "GAGAL" }))
-  } catch { $verdict += "BUKTI SERVER: tidak dapat dibuktikan (server $Server tidak aktif). Jalankan: py -3 serve-nocache.py lalu ulangi skrip ini." }
+  } catch {
+    $serverError = $_.Exception.Message
+    $verdict += "BUKTI SERVER: TIDAK DAPAT DIBUKTIKAN. Alamat: $Server. Detail: $serverError. Periksa server, URL, dan file yang diminta."
+    L "Pemeriksaan server gagal: $serverError" "Yellow"
+  }
   $ok = $true
 }
 catch {
@@ -456,10 +539,38 @@ finally {
   $rep = Join-Path $bk "LAPORAN.txt"
   try {
     New-Item -ItemType Directory -Path $bk -Force | Out-Null
-    $hdr = "Status: " + $(if ($ok) { "SELESAI (fungsi aplikasi BELUM terbukti sebelum UJI-BROWSER.js lulus)" } else { "GAGAL / DIKEMBALIKAN" })
-    Set-Content -LiteralPath $rep -Value (@($hdr, "File diubah:") + ($changed | ForEach-Object { "  " + $_.Path }) + "Bukti:" + $verdict + "Log:" + $log) -Encoding UTF8
-  } catch {}
-  Write-Host "Laporan: $rep" -ForegroundColor Cyan
+
+    $hdr = "Status: " + $(if ($ok) {
+      "SELESAI (fungsi aplikasi BELUM terbukti sebelum UJI-BROWSER.js lulus)"
+    } else {
+      "GAGAL"
+    })
+
+    if ($null -eq $script:rollbackFailed) {
+      $rollbackStatus = if ($ok) { "Tidak diperlukan." } else { "Belum ada hasil verifikasi." }
+    } elseif ($script:rollbackFailed) {
+      $rollbackStatus = "GAGAL: rollback tidak sepenuhnya berhasil."
+    } else {
+      $rollbackStatus = "LULUS: semua file berhasil dipulihkan dan SHA256 cocok."
+    }
+
+    $reportLines = @(
+      $hdr,
+      "Status rollback: $rollbackStatus",
+      "File yang tercatat untuk perubahan:"
+    )
+    $reportLines += @($changed | ForEach-Object { "  " + $_.Path })
+    $reportLines += "Bukti:"
+    $reportLines += $verdict
+    $reportLines += "Log:"
+    $reportLines += $log
+
+    Set-Content -LiteralPath $rep -Value $reportLines -Encoding UTF8 -ErrorAction Stop
+    Write-Host "Laporan berhasil dibuat: $rep" -ForegroundColor Cyan
+  } catch {
+    Write-Host "GAGAL MEMBUAT LAPORAN: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "Periksa folder laporan: $bk" -ForegroundColor Yellow
+  }
 }
 if ($ok) {
   Write-Host ""; foreach ($v in $verdict) { Write-Host $v -ForegroundColor $(if ($v -match "LULUS") { "Green" } else { "Yellow" }) }

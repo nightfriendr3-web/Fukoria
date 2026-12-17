@@ -61,10 +61,15 @@
     var rows = (Array.isArray(messages) ? messages : [])
       .slice(-80)
       .map(function (m) {
-        return {
+        var row = {
           role: m && m.role === "user" ? "user" : "assistant",
           text: String(m && m.text || "").slice(0, 8000)
         };
+        var imageId = String(m && m.imageId || "");
+        if (row.role === "user" && /^[0-9a-f-]{36}$/i.test(imageId)) {
+          row.imageId = imageId;
+        }
+        return row;
       });
 
     while (

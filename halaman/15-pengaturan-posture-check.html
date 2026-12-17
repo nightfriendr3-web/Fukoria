@@ -3,7 +3,7 @@
 <link rel="icon" type="image/png" href="../aset/favicon.png">
 <link rel="apple-touch-icon" href="../aset/app-icon-192.png">
 <link rel="stylesheet" href="../aset/fukoria.css">
-<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=11"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=13"></script><script defer src="../aset/settings.js?v=3"></script>
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=12"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=13"></script><script defer src="../aset/settings.js?v=3"></script><script defer src="../aset/posture.js?v=1"></script>
 
   <meta charset="UTF-8">
   <title>Pengaturan: Posture Check — Fukoria</title>
@@ -176,11 +176,80 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </aside>
 
         <div class="flex-1 min-w-0 w-full flex flex-col gap-gutter-lg">
-          <article class="bg-warning-container/40 backdrop-blur-xl border border-accent-warning/30 rounded-lg p-gutter-lg flex items-start gap-gutter-md shadow-lg">
-            <span class="material-symbols-outlined text-accent-warning">info</span>
+          <!-- 1. Toggle & Camera Permission -->
+          <article class="bg-bg-surface/60 backdrop-blur-xl border border-text-primary/10 rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md shadow-lg">
             <div>
-              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Deteksi Postur Otomatis Belum Tersedia</h2>
-              <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Fitur pemeriksaan postur berbasis kamera (MediaPipe) belum tersedia pada versi Web PC saat ini. Kontrol pengaktifan, kalibrasi, sensitivitas, interval pengecekan, dan jenis peringatan otomatis telah dihapus agar tidak menyesatkan.</p>
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Aktifkan Posture Check-lite</h2>
+              <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Izin kamera: <span id="fk-posture-cam-status" class="text-accent-warning">Belum diizinkan</span></p>
+            </div>
+            <div class="flex items-center gap-gutter-md">
+              <button id="fk-posture-cam-toggle" type="button" class="min-h-[40px] px-gutter-md rounded-md bg-bg-elevated/70 border border-text-primary/15 text-text-primary hover:bg-bg-elevated text-label-sm">Nyalakan Kamera</button>
+              <input id="fk-posture-enabled" type="checkbox" aria-label="Aktifkan Posture Check-lite" class="w-5 h-5 rounded-sm bg-bg-primary border-border-subtle text-accent-focus cursor-pointer">
+            </div>
+          </article>
+
+          <!-- 2. Live Camera Preview + Calibration -->
+          <article class="bg-bg-surface/60 backdrop-blur-xl border border-text-primary/10 rounded-lg p-gutter-lg flex flex-col gap-gutter-md shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div>
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Pratinjau Kamera &amp; Kalibrasi</h2>
+                <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Nyalakan kamera, sejajarkan bahu dan kepala pada garis bantu, lalu kalibrasi.</p>
+              </div>
+              <span id="fk-posture-calib-badge" data-design-text-token="label-sm" class="px-gutter-sm py-1 rounded-full bg-warning-container text-on-warning-container text-label-sm">Belum dikalibrasi</span>
+            </div>
+
+            <div class="h-64 rounded-lg bg-bg-primary/80 border border-dashed border-accent-focus/40 relative flex flex-col items-center justify-center overflow-hidden">
+              <video id="fk-posture-video" class="hidden w-full h-full object-cover -scale-x-100" autoplay playsinline muted></video>
+              <canvas id="fk-posture-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+              <div id="fk-posture-placeholder" class="relative z-10 flex flex-col items-center justify-center gap-gutter-sm p-4 text-center">
+                <svg viewBox="0 0 240 140" class="w-48 h-28 text-accent-teal/60" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4">
+                  <circle cx="120" cy="40" r="22"></circle>
+                  <line x1="60" y1="95" x2="180" y2="95"></line>
+                  <line x1="120" y1="18" x2="120" y2="120"></line>
+                </svg>
+                <span data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">Garis bantu bahu &amp; telinga (Kamera nonaktif)</span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-0.5">
+                <span id="fk-posture-live-status" class="text-label-lg text-text-secondary">Kamera nonaktif</span>
+                <span id="fk-posture-engine-label" class="text-caption-xs text-text-secondary/80">Kamera nonaktif</span>
+              </div>
+              <button id="fk-posture-calibrate" type="button" class="min-h-[44px] px-gutter-md rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus text-label-lg">Kalibrasi Postur Tegak</button>
+            </div>
+          </article>
+
+          <!-- 3. Sensitivitas & 4. Interval & Peringatan -->
+          <article class="bg-bg-surface/60 backdrop-blur-xl border border-text-primary/10 rounded-lg p-gutter-lg flex flex-col gap-gutter-md shadow-lg">
+            <div class="flex flex-col gap-gutter-sm">
+              <span data-design-text-token="body-md" class="text-body-md text-text-primary">Sensitivitas</span>
+              <div class="grid grid-cols-3 gap-gutter-sm">
+                <button type="button" data-fk-choice="posture-sensitivity" data-fk-choice-value="Rendah" aria-pressed="false" class="min-h-[44px] rounded-md bg-bg-elevated/50 border border-text-primary/10 text-text-secondary text-label-lg">Rendah</button>
+                <button type="button" data-fk-choice="posture-sensitivity" data-fk-choice-value="Sedang" aria-pressed="true" class="min-h-[44px] rounded-md bg-focus-container border border-accent-focus text-on-focus-container text-label-lg">Sedang</button>
+                <button type="button" data-fk-choice="posture-sensitivity" data-fk-choice-value="Tinggi" aria-pressed="false" class="min-h-[44px] rounded-md bg-bg-elevated/50 border border-text-primary/10 text-text-secondary text-label-lg">Tinggi</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+              <label class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Interval pengecekan</span>
+                <select id="fk-posture-interval" class="rounded-md bg-bg-primary border border-border-subtle text-text-primary text-body-md px-gutter-sm py-2">
+                  <option>30 detik</option>
+                  <option selected>1 menit</option>
+                  <option>5 menit</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Jenis peringatan</span>
+                <select id="fk-posture-alert" class="rounded-md bg-bg-primary border border-border-subtle text-text-primary text-body-md px-gutter-sm py-2">
+                  <option>Visual</option>
+                  <option>Suara</option>
+                  <option selected>Keduanya</option>
+                </select>
+              </label>
+            </div>
+            <div class="flex justify-end">
+              <button id="fk-posture-test-alert" type="button" class="min-h-[40px] px-gutter-md rounded-md bg-bg-elevated/70 border border-text-primary/15 text-text-primary hover:bg-bg-elevated text-label-sm">Uji Peringatan</button>
             </div>
           </article>
 

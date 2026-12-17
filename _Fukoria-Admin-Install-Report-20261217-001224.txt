@@ -1,0 +1,40 @@
+﻿[PASS] File tersedia: admin-api\wrangler.toml
+[PASS] File tersedia: admin-api\src\index.js
+[PASS] File tersedia: admin-api\src\auth.js
+[PASS] File tersedia: admin-api\src\firestore.js
+[PASS] File tersedia: admin-dashboard\index.html
+[PASS] File tersedia: admin-dashboard\admin.js
+[PASS] File tersedia: admin-dashboard\admin.css
+[PASS] File tersedia: admin-dashboard\firebase-config.js
+[PASS] File tersedia: admin-dashboard\_headers
+[PASS] Backup Admin Web dibuat: D:\File Document Zen\File Zen\File Lomba Web\Fukoria Git\_backup-fukoria-admin-20261217-001224
+[PASS] Node syntax: admin-api\src\index.js
+[PASS] Node syntax: admin-api\src\auth.js
+[PASS] Node syntax: admin-api\src\firestore.js
+[PASS] Node syntax: admin-dashboard\admin.js
+[PASS] Node syntax: admin-dashboard\firebase-config.js
+[PASS] Worker name fukoria-admin-api
+[PASS] Worker entry point src/index.js
+[PASS] Firebase project ID fukoria
+[PASS] ADMIN_ORIGIN terdefinisi
+[PASS] ADMIN_UIDS digunakan oleh Worker
+[PASS] FIREBASE_WEB_API_KEY digunakan oleh Worker
+[PASS] SERVICE_ACCOUNT_EMAIL digunakan oleh Worker
+[PASS] SERVICE_ACCOUNT_PRIVATE_KEY digunakan oleh Worker
+[PASS] Dashboard mengambil Firebase ID token
+[PASS] Route session dan users ditemukan pada Dashboard
+[PASS] Firebase Dashboard mengarah ke project fukoria
+[WARNING] git diff --check menemukan peringatan pada cakupan Admin
+[INFO] warning: in the working copy of 'admin-api/src/index.js', LF will be replaced by CRLF the next time Git touches it
+[INFO] warning: in the working copy of 'admin-api/wrangler.toml', LF will be replaced by CRLF the next time Git touches it
+[INFO] warning: in the working copy of 'admin-dashboard/admin.css', LF will be replaced by CRLF the next time Git touches it
+[INFO] warning: in the working copy of 'admin-dashboard/admin.js', LF will be replaced by CRLF the next time Git touches it
+[INFO] warning: in the working copy of 'admin-dashboard/index.html', LF will be replaced by CRLF the next time Git touches it
+[WARNING] Wrangler CLI tidak ditemukan; dry-run dilewati.
+[INFO] Tidak ada secret yang dipasang atau dibaca.
+[INFO] Tidak ada Firebase Rules yang diubah.
+[INFO] Tidak ada Worker/Pages yang dideploy atau dibuat.
+[INFO] Tidak ada file sumber Admin yang ditimpa; proses ini adalah backup dan validasi lokal.
+
+SUMMARY PASS=26 FAIL=0 WARNING=2
+Generated: 2026-12-17T00:12:31.1748760+07:00

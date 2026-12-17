@@ -356,6 +356,9 @@
     var mount = document.getElementById("fk-guide-stage");
     if (!mount) return;
 
+    if (mount.__fkNeckStretchInitialized) return;
+    mount.__fkNeckStretchInitialized = true;
+
     var videoEl = document.getElementById("fk-stretch-video");
     var canvasEl = document.getElementById("fk-stretch-canvas");
     var videoCard = document.getElementById("fk-video-card");

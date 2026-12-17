@@ -328,6 +328,53 @@
     return apiRequest("/v1/soundscapes/" + encodeURIComponent(id), { method: "DELETE" }).then(function () { return soundscapeRef().doc(id).delete(); });
   }
 
+  function uploadAssistantAttachment(blob) {
+    if (!isOwnerReady()) {
+      return Promise.reject(new Error("Login dengan akun terverifikasi diperlukan untuk menyimpan grafik."));
+    }
+    if (!blob || blob.type !== "image/jpeg" || !Number.isSafeInteger(blob.size) ||
+        blob.size <= 0 || blob.size > 2 * 1024 * 1024) {
+      return Promise.reject(new Error("Lampiran harus JPEG dengan ukuran maksimal 2 MB."));
+    }
+
+    return apiRequest("/v1/assistant-attachments/upload", {
+      method: "POST",
+      headers: {
+        "Content-Type": "image/jpeg",
+        "X-File-Size": String(blob.size)
+      },
+      body: blob
+    }).then(function (ticket) {
+      if (!ticket || !/^[0-9a-f-]{36}$/i.test(String(ticket.id || "")) ||
+          ticket.contentType !== "image/jpeg" || ticket.size !== blob.size) {
+        throw new Error("Metadata lampiran dari Worker tidak valid.");
+      }
+      return {
+        id: String(ticket.id),
+        contentType: "image/jpeg",
+        size: blob.size
+      };
+    });
+  }
+
+  function getAssistantAttachmentUrl(id) {
+    if (!isOwnerReady()) {
+      return Promise.reject(new Error("Akun belum tersambung ke cloud."));
+    }
+    id = String(id || "");
+    if (!/^[0-9a-f-]{36}$/i.test(id)) {
+      return Promise.reject(new Error("ID lampiran tidak valid."));
+    }
+    return apiRequest(
+      "/v1/assistant-attachments/" + encodeURIComponent(id) + "/download-url",
+      { method: "GET" }
+    ).then(function (data) {
+      if (!data || typeof data.url !== "string" || !/^https:\/\//i.test(data.url)) {
+        throw new Error("Worker tidak mengembalikan URL lampiran yang valid.");
+      }
+      return data.url;
+    });
+  }
   function reconnect() {
     var current = window.firebase && firebase.auth && firebase.auth().currentUser;
     if (current && current.emailVerified && !remoteReady) activateUser(current);
@@ -340,6 +387,8 @@
     listFocusSessions: listFocusSessions, updateProfile: updateProfile,
     listSoundscapes: listSoundscapes, uploadSoundscape: uploadSoundscape,
     getSoundscapeUrl: getSoundscapeUrl, deleteSoundscape: deleteSoundscape,
+    uploadAssistantAttachment: uploadAssistantAttachment,
+    getAssistantAttachmentUrl: getAssistantAttachmentUrl,
     flush: flushAll,
     get uid() { return uid; }, get synced() { return !!(uid && db && remoteReady); }
   };

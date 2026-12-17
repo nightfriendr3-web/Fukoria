@@ -250,3 +250,15 @@
 }
 
 /* END FUKORIA ASK SELECTION V1 */
+/* FK_PERMANENT_ATTACHMENT_THUMBNAIL_V1 */
+#fk-assistant .at {
+  display: block;
+  width: auto;
+  max-width: min(100%, 260px);
+  max-height: 220px;
+  object-fit: contain;
+  margin: 0 0 8px;
+  border: 1px solid var(--line, #526987);
+  border-radius: 10px;
+  background: #101b2d;
+}

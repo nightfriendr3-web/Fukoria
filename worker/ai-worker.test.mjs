@@ -31,16 +31,22 @@ test("Web Insight produces JPEG and Assistant reuses stored chart context", asyn
   const insight = await readFile(new URL("../aset/insight.js", import.meta.url), "utf8");
   const assistant = await readFile(new URL("../aset/assistant.js", import.meta.url), "utf8");
   assert.match(insight, /toDataURL\('image\/jpeg'/);
-  assert.match(insight, /var prompt = 'Analisis grafik ini dan berikan kesimpulan singkat serta maksimal dua saran praktis\.'/);
+  assert.match(insight, /var prompt = ["']Analisis grafik ini dan berikan kesimpulan singkat serta maksimal dua saran praktis\.["']/);
   assert.doesNotMatch(insight, /Ringkasan angka yang tercatat:|KONTEKS GRAFIK FUKORIA/);
   assert.match(insight, /source: 'insight-chart',[^}]*image: img \|\| ''/);
   assert.match(assistant, /var API = 'https:\/\/fukoria-public-ai\.nightfriendr\.workers\.dev\/v1\/chat';/);
   assert.match(assistant, /if \(isInsight && !img\)/);
   assert.match(assistant, /Authorization: 'Bearer ' \+ tok/);
-  assert.match(assistant, /body: JSON\.stringify\(\{ messages: msgs, image: imageForModel \|\| null \}\)/);
+  assert.match(assistant, /body:\s*JSON\.stringify\(\{\s*messages:\s*msgs,\s*image:\s*imageForModel\s*\|\|\s*null,\s*knowledge:\s*\(/);
+  assert.match(assistant, /window\.FukoriaAssistantKnowledge\.slice\(0, 30\)/);
+  assert.match(assistant, /answer:\s*String\(item\.answer\s*\|\|\s*''\)\.slice\(0, 1200\)/);
+  assert.match(assistant, /FK_REUSE_PREVIOUS_VISION_ATTACHMENT_V1/);
+  assert.match(assistant, /for \(var vi = hist\.length - 1; vi >= 0; vi--\)/);
+  assert.match(assistant, /await attachmentUrlToDataUrl\(previousImage\.img\)/);
+  assert.match(assistant, /imageForModel = previousImage\.localImg/);
   assert.match(assistant, /fromInsight === true/);
   assert.match(assistant, /if \(!response\.ok \|\| !result\.answer\)/);
-  assert.match(assistant, /getAssistantAttachmentUrl\(previousImage\.imageId\)/);
+  assert.match(assistant, /data\.getAssistantAttachmentUrl\(m\.imageId\)/);
   assert.match(assistant, /attachmentUrlToDataUrl\(previousImage\.img\)/);
   assert.match(assistant, /Browser tidak dapat menjangkau endpoint AI \(jaringan, DNS, atau CORS\)/);
 });
@@ -114,6 +120,8 @@ test("Tanya AI renders the active zoom chart to JPEG and hands it to Assistant",
   assert.equal(canvasImageDrawn, true);
   assert.deepEqual(storedHandoff, {
     source: "insight-chart",
+    title: "Grafik aktif",
+    userText: "Jelaskan Grafik aktif tersebut.",
     prompt: "Analisis grafik ini dan berikan kesimpulan singkat serta maksimal dua saran praktis.",
     image: imageData,
     imageError: "",
@@ -217,15 +225,34 @@ test("text chat passes validated history to the configured Workers AI model", as
   let received;
   const response = await worker.fetch(makeRequest({ messages: [{ role: "user", content: "Halo" }] }), envFor(async (model, input) => {
     received = { model, input };
-    return { response: "Halo juga." };
+    return { choices: [{ message: { role: "assistant", content: "Halo juga." } }] };
   }));
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { answer: "Halo juga." });
-  assert.equal(received.model, "@cf/meta/llama-3.2-11b-vision-instruct");
+  assert.equal(received.model, "@cf/aisingapore/gemma-sea-lion-v4-27b-it");
   assert.equal(received.input.messages.at(-1).content, "Halo");
   assert.equal(received.input.image, undefined);
 });
 
+test("text response parser accepts common and nested Workers AI response formats", async () => {
+  const formats = [
+    [{ response: "Jawaban format response." }, "Jawaban format response."],
+    [{ result: { response: "Jawaban response bersarang." } }, "Jawaban response bersarang."],
+    [{ choices: [{ message: { content: "Jawaban choices." } }] }, "Jawaban choices."],
+    [{ result: { choices: [{ message: { content: "Jawaban result choices." } }] } }, "Jawaban result choices."],
+    [{ choices: [{ message: { content: [{ type: "text", text: "Jawaban berupa array teks." }] } }] }, "Jawaban berupa array teks."]
+  ];
+
+  for (const [modelResult, expected] of formats) {
+    const response = await worker.fetch(
+      makeRequest({ messages: [{ role: "user", content: "Halo" }] }),
+      envFor(async () => modelResult)
+    );
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { answer: expected });
+  }
+});
 test("JPEG data URI is passed to Workers AI for direct vision analysis", async () => {
   const image = "data:image/jpeg;base64," + Buffer.from("jpeg-test-bytes").toString("base64");
   let received;
@@ -346,3 +373,5 @@ test("rate limiter rejects the thirteenth request within a minute", async () => 
   assert.ok(response.headers.get("Retry-After"));
   assert.equal(limiter.sql.exec("SELECT bucket,count FROM assistant_rate_limit WHERE id=1").toArray().length, 1);
 });
+
+

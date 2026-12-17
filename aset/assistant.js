@@ -16,7 +16,7 @@
     p: ['11-pengaturan-profil-dan-persona', 'Pengaturan > Profil & Persona'], t: ['12-pengaturan-tampilan', 'Pengaturan > Tampilan'],
     n: ['13-pengaturan-notifikasi', 'Pengaturan > Notifikasi'], a: ['14-pengaturan-soundscape', 'Pengaturan > Soundscape'],
     c: ['15-pengaturan-posture-check', 'Pengaturan > Posture Check'], m: ['16-pengaturan-motivasi', 'Pengaturan > Motivasi'],
-    d: ['17-pengaturan-data-dan-privasi', 'Pengaturan > Data & Privasi'], b: ['18-pengaturan-bantuan', 'Pengaturan > Bantuan'],
+    d: ['17-pengaturan-data-dan-privasi', 'Pengaturan > Data & Privasi'], b: ['08-pengaturan-dan-wellness-guardrails', 'Pengaturan > Bantuan'],
     i: ['04-micro-break-overlay-20-20-20', 'Panduan Istirahat']
   };
   var GUIDES = [
@@ -28,7 +28,7 @@
     [/(tambah|buat).*preset/, 'a', /Tambah Preset Baru/, 'Tambah Preset Baru', 'menyimpan racikan suara baru'],
     [/(pengaturan|atur|setting).*(suara|audio|musik)|mixer|volume.*(suara|hujan|musik)|soundscape.*(pengaturan|atur)/, 'a', /^Mixer$/, 'Mixer', 'mengatur volume tiap lapisan suara'],
     [/suara notifikasi|nada notifikasi/, 'n', /^Suara Notifikasi/, 'Suara Notifikasi', 'memilih nada dan volume notifikasi'],
-    [/preset|soundscape|suara|musik/, 'h', /^Preset$/, 'Preset', 'memilih racikan suara'],
+    [/preset/, 'h', /^Preset$/, 'Preset', 'memilih racikan suara'],
     [/override/, 'g', /^Buka Override Darurat/, 'Buka Override Darurat', 'membuka kunci Hard Stop dengan alasan'],
     [/batas.*(jam|harian|kerja)/, 'g', /^Batas jam kerja harian/, 'Batas jam kerja harian', 'mengatur batas jam kerja per hari'],
     [/(soft|hard) stop/, 'g', /^Mode saat batas harian/, 'Soft Stop / Hard Stop', 'memilih tindakan saat batas tercapai'],
@@ -64,21 +64,59 @@
     [/impor|import|pulihkan/, 'd', '#fk-btn-import', 'Impor (.json)', 'memulihkan data dari cadangan'],
     [/reset onboarding|ulang onboarding/, 'd', '#fk-btn-reset-onb', 'Reset Onboarding', 'mengulang onboarding'],
     [/hapus.*data/, 'd', '#fk-btn-open-delete', 'Hapus Semua Data', 'menghapus data secara permanen'],
-    [/bantuan|faq/, 'b', /^Pertanyaan Umum/, 'Pertanyaan Umum (FAQ)', 'membaca jawaban pertanyaan umum'],
+    [/bantuan|faq/, 'g', '[data-tab="bantuan"]', 'Tab Bantuan', 'membuka bantuan Fukoria'],
     [/peregangan|napas|pernapasan|palming|20-20-20|istirahat/, 'i', /Relaksasi Mata/, 'Panduan Istirahat', 'membuka panduan jeda']
   ];
+  // FK_NAVIGATION_KNOWLEDGE_REPAIR_V1
   function guideFor(q) {
-    if (!/(dimana|di mana|letak|lokasi|mana|cara|bagaimana|gimana|tombol|ke mana|kemana)/i.test(q)) return null;
+    q = String(q || '').toLowerCase();
+
+// FK_ADD_SONG_GUIDE_REPAIR_V1
+  if (/((tambahkan|menambahkan|tambah(?:kan)?|unggah|mengunggah|upload|memasukkan|masukkan)[\s\S]{0,50}(lagu|musik|mp3)|(lagu|musik|mp3)[\s\S]{0,50}(sendiri|pribadi|dari perangkat))/i.test(q)) {
+    return {
+      page: '14-pengaturan-soundscape.html',
+      visual: 'add-song',
+      name: 'Tambahkan Lagumu',
+      text: 'Untuk menambahkan lagu sendiri: klik tombol **Preset** di halaman **Home**. Setelah menu terbuka, klik **Tambahkan Lagumu**. Fukoria akan membuka halaman Soundscape dan menampilkan area untuk menambahkan file MP3.'
+    };
+  }
+    if (!/(dimana|di mana|letak|lokasi|mana|cara|bagaimana|gimana|tombol|menu|buka|akses|ke mana|kemana)/i.test(q)) return null;
+
+    if (/(setting|pengaturan)/i.test(q)) {
+      return {
+        page: '01-workspace-utama-idle-state.html',
+        find: 'a[href="08-pengaturan-dan-wellness-guardrails.html"]',
+        name: 'Tombol Pengaturan',
+        text: 'Tombol **Pengaturan** berada di sidebar kiri, tepat di bawah **Istirahat**. Perhatikan tanda merah pada gambar berikut.'
+      };
+    }
+
+    if (/(guide|panduan)/i.test(q)) {
+      return {
+        page: '',
+        text: 'Tidak ditemukan tombol utama bernama **Guide**. Untuk bantuan umum, buka **Pengaturan â†’ tab Bantuan**. Untuk panduan aktivitas, Fukoria menyediakan halaman panduan masing-masing, seperti Relaksasi Mata, Box Breathing, dan peregangan.'
+      };
+    }
+
     for (var i = 0; i < GUIDES.length; i++) {
       var e = GUIDES[i];
-      if (!e[0].test(q.toLowerCase())) continue;
+      if (!e[0].test(q)) continue;
       var pg = P[e[1]];
-      return { page: pg[0] + '.html', find: e[2], name: e[3],
-        text: '**' + e[3] + '** ada di halaman **' + pg[1] + '**. Fungsinya untuk ' + e[4] + '.' };
+      return {
+        page: pg[0] + '.html',
+        find: e[2],
+        name: e[3],
+        text: '**' + e[3] + '** ada di halaman **' + pg[1] + '**. Fungsinya untuk ' + e[4] + '.'
+      };
     }
+
     if (/(tombol|menu)/i.test(q) && /(dimana|di mana|letak|lokasi|mana)/i.test(q)) {
-      return { page: '', text: 'Aku belum bisa memastikan letak tombol itu. Coba sebutkan nama tombol atau fiturnya seperti yang tertulis di Fukoria.' };
+      return {
+        page: '',
+        text: 'Aku belum bisa memastikan letak tombol itu. Coba sebutkan nama tombol atau fiturnya seperti yang tertulis di Fukoria.'
+      };
     }
+
     return null;
   }
 
@@ -90,7 +128,7 @@
     function close() { if (list) { out.push('</' + list + '>'); list = null; } }
     lines.forEach(function (ln) {
       var m;
-      if ((m = ln.match(/^\s*[-*•]\s+(.*)/))) { if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul'; } out.push('<li>' + m[1] + '</li>'); return; }
+      if ((m = ln.match(/^\s*[-*â€¢]\s+(.*)/))) { if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul'; } out.push('<li>' + m[1] + '</li>'); return; }
       if ((m = ln.match(/^\s*\d+[.)]\s+(.*)/))) { if (list !== 'ol') { close(); out.push('<ol>'); list = 'ol'; } out.push('<li>' + m[1] + '</li>'); return; }
       close();
       if ((m = ln.match(/^#{1,4}\s+(.*)/))) { out.push('<h4>' + m[1] + '</h4>'); return; }
@@ -643,7 +681,7 @@
   }
   function esc2(t) { return esc(t); }
   function renderList() {
-    root.querySelector('.ls').innerHTML = chats.map(function (c) { return '<div class="it' + (cur && cur.id === c.id ? ' on' : '') + '" data-id="' + c.id + '"><span class="tt">' + esc2(c.t) + '</span><span class="rn" data-rename="' + c.id + '" role="button" tabindex="0" title="Ganti nama">⋯</span><span class="x" data-del="' + c.id + '" role="button" tabindex="0" title="Arsipkan">×</span></div>';  }).join('') || '<div class="lt" style="text-transform:none">Belum ada percakapan</div>';
+    root.querySelector('.ls').innerHTML = chats.map(function (c) { return '<div class="it' + (cur && cur.id === c.id ? ' on' : '') + '" data-id="' + c.id + '"><span class="tt">' + esc2(c.t) + '</span><span class="rn" data-rename="' + c.id + '" role="button" tabindex="0" title="Ganti nama">â‹¯</span><span class="x" data-del="' + c.id + '" role="button" tabindex="0" title="Arsipkan">Ã—</span></div>';  }).join('') || '<div class="lt" style="text-transform:none">Belum ada percakapan</div>';
     root.querySelector('h2').textContent = cur ? cur.t : 'Fukoria Assistant';
   }
   async function openChat(c) {
@@ -662,6 +700,258 @@
     ms.appendChild(d); ms.scrollTop = ms.scrollHeight; return d;
   }
   function addGuide(bub, g) {
+    // FK_ADD_SONG_TWO_PANEL_GUIDE_V1
+    if (g.visual === 'add-song') {
+      var card = document.createElement('div');
+      card.className = 'gd';
+      card.style.cssText = 'margin-top:12px;padding:12px;border:1px solid var(--line,#ddd);border-radius:14px;';
+
+      var heading = document.createElement('div');
+      heading.textContent = 'Panduan visual menambahkan lagu';
+      heading.style.cssText = 'font-weight:700;margin-bottom:10px;';
+      card.appendChild(heading);
+
+      var grid = document.createElement('div');
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;';
+      card.appendChild(grid);
+
+      function makeSongPanel(title, description, page, selector, action) {
+        var panel = document.createElement('div');
+        panel.style.cssText = 'min-width:0;border:1px solid var(--line,#ddd);border-radius:10px;overflow:hidden;background:var(--card,transparent);';
+
+        var caption = document.createElement('div');
+        caption.textContent = title;
+        caption.style.cssText = 'font-weight:700;padding:9px 10px 3px;';
+        panel.appendChild(caption);
+
+        var note = document.createElement('div');
+        note.textContent = description;
+        note.style.cssText = 'font-size:12px;padding:0 10px 8px;opacity:.8;';
+        panel.appendChild(note);
+
+        var viewport = document.createElement('div');
+        viewport.style.cssText = 'position:relative;width:100%;height:230px;overflow:hidden;background:#f2f2f2;';
+        panel.appendChild(viewport);
+
+        var frame = document.createElement('iframe');
+        frame.title = title;
+        frame.src = pageUrl(page);
+        frame.style.cssText = 'width:1280px;height:800px;border:0;transform-origin:top left;pointer-events:none;';
+        viewport.appendChild(frame);
+
+        // FK_ADD_SONG_LIGHTBOX_V1
+        viewport.style.cursor = 'zoom-in';
+        viewport.title = 'Klik untuk memperbesar panduan';
+
+        var lightbox = null;
+        var placeholder = null;
+        var originalFrameStyle = '';
+
+        function closeSongLightbox() {
+          if (!lightbox) return;
+
+          window.removeEventListener('resize', fitLargeFrame);
+          document.removeEventListener('keydown', closeOnEscape);
+
+          if (placeholder && placeholder.parentNode) {
+            placeholder.parentNode.insertBefore(frame, placeholder);
+            placeholder.parentNode.removeChild(placeholder);
+          }
+
+          frame.setAttribute('style', originalFrameStyle);
+          lightbox.remove();
+          lightbox = null;
+          placeholder = null;
+          document.body.style.overflow = '';
+          resizeFrame();
+        }
+
+        function closeOnEscape(event) {
+          if (event.key === 'Escape') closeSongLightbox();
+        }
+
+        function fitLargeFrame() {
+          if (!lightbox) return;
+
+          var stage = lightbox.querySelector('.fk-song-lightbox-stage');
+          var canvas = lightbox.querySelector('.fk-song-lightbox-canvas');
+          if (!stage || !canvas) return;
+
+          var scale = Math.min(
+            stage.clientWidth / 1280,
+            stage.clientHeight / 800
+          );
+
+          canvas.style.width = (1280 * scale) + 'px';
+          canvas.style.height = (800 * scale) + 'px';
+          frame.style.transform = 'scale(' + scale + ')';
+        }
+
+        function openSongLightbox() {
+          if (lightbox) return;
+
+          originalFrameStyle = frame.getAttribute('style') || '';
+          placeholder = document.createComment('FK_SONG_FRAME_POSITION');
+          viewport.insertBefore(placeholder, frame);
+
+          lightbox = document.createElement('div');
+          lightbox.setAttribute('role', 'dialog');
+          lightbox.setAttribute('aria-modal', 'true');
+          lightbox.setAttribute('aria-label', 'Perbesar panduan ' + title);
+
+          lightbox.style.cssText =
+            'position:fixed;inset:0;z-index:2147483647;' +
+            'background:rgba(0,0,0,.88);display:flex;' +
+            'flex-direction:column;align-items:center;' +
+            'justify-content:center;padding:16px;box-sizing:border-box;';
+
+          var header = document.createElement('div');
+          header.style.cssText =
+            'width:min(94vw,1440px);display:flex;' +
+            'align-items:center;justify-content:space-between;' +
+            'gap:12px;color:white;padding:8px 0;';
+
+          var label = document.createElement('strong');
+          label.textContent = title;
+          label.style.cssText = 'font-size:16px;';
+
+          var closeButton = document.createElement('button');
+          closeButton.type = 'button';
+          closeButton.textContent = '×';
+          closeButton.setAttribute('aria-label', 'Tutup gambar besar');
+          closeButton.style.cssText =
+            'border:0;border-radius:9px;background:#e53935;' +
+            'color:white;font-size:28px;font-weight:700;' +
+            'width:44px;height:44px;cursor:pointer;';
+
+          header.appendChild(label);
+          header.appendChild(closeButton);
+          lightbox.appendChild(header);
+
+          var stage = document.createElement('div');
+          stage.className = 'fk-song-lightbox-stage';
+          stage.style.cssText =
+            'width:min(94vw,1440px);height:82vh;' +
+            'display:flex;align-items:center;justify-content:center;' +
+            'overflow:auto;background:#0D1321;border-radius:12px;';
+
+          var canvas = document.createElement('div');
+          canvas.className = 'fk-song-lightbox-canvas';
+          canvas.style.cssText =
+            'position:relative;flex:none;overflow:hidden;';
+
+          frame.style.cssText =
+            'position:absolute;left:0;top:0;width:1280px;height:800px;' +
+            'border:0;transform-origin:top left;pointer-events:none;' +
+            'background:#0D1321;';
+
+          canvas.appendChild(frame);
+          stage.appendChild(canvas);
+          lightbox.appendChild(stage);
+          document.body.appendChild(lightbox);
+
+          document.body.style.overflow = 'hidden';
+
+          closeButton.addEventListener('click', closeSongLightbox);
+          lightbox.addEventListener('click', function (event) {
+            if (event.target === lightbox) closeSongLightbox();
+          });
+
+          window.addEventListener('resize', fitLargeFrame);
+          document.addEventListener('keydown', closeOnEscape);
+
+          fitLargeFrame();
+          closeButton.focus();
+        }
+
+        viewport.addEventListener('click', openSongLightbox);
+
+        var presetOpened = false;
+
+        function resizeFrame() {
+          if (lightbox) { fitLargeFrame(); return; } // FK_LIGHTBOX_RESIZE_FIX_V1
+          if (!viewport.clientWidth) return;
+          var scale = viewport.clientWidth / 1280;
+          frame.style.transform = 'scale(' + scale + ')';
+          viewport.style.height = Math.max(180, 800 * scale) + 'px';
+        }
+
+        function markTarget() {
+          try {
+            var doc = frame.contentDocument;
+            if (!doc) return false;
+
+            if (action === 'open-preset') {
+              var preset = doc.querySelector('button[data-fk-preset="1"]');
+              if (!preset) return false;
+
+              var addButton = doc.querySelector('button[data-add]');
+              if (!addButton) {
+                if (!presetOpened) {
+                  presetOpened = true;
+                  preset.click();
+                }
+                return false;
+              }
+            }
+
+            var target = doc.querySelector(selector);
+            if (!target) return false;
+
+            if (action === 'wait-visible') {
+              var style = frame.contentWindow.getComputedStyle(target);
+              if (style.display === 'none' || style.visibility === 'hidden') return false;
+              if (target.getBoundingClientRect().height < 1) return false;
+            }
+
+            target.style.setProperty('outline', '4px solid #e53935', 'important');
+            target.style.setProperty('outline-offset', '5px', 'important');
+            target.style.setProperty('border-radius', '12px', 'important');
+            target.scrollIntoView({ block: 'center', inline: 'center' });
+            return true;
+          } catch (err) {
+            return false;
+          }
+        }
+
+        frame.addEventListener('load', function () {
+          var attempts = 0;
+          var timer = setInterval(function () {
+            attempts++;
+            resizeFrame();
+            if (markTarget() || attempts >= 45) clearInterval(timer);
+          }, 300);
+        });
+
+        grid.appendChild(panel);
+        return panel;
+      }
+
+      makeSongPanel(
+        '1. Buka Preset di Home',
+        'Klik Preset, lalu cari Tambahkan Lagumu.',
+        P.h[0] + '.html',
+        'button[data-add]',
+        'open-preset'
+      );
+
+      makeSongPanel(
+        '2. Area unggah lagu',
+        'Halaman Soundscape akan membuka area untuk memilih MP3.',
+        '14-pengaturan-soundscape.html#tambah',
+        '#fk-up',
+        'wait-visible'
+      );
+
+      var link = document.createElement('a');
+      link.href = pageUrl('14-pengaturan-soundscape.html#tambah');
+      link.textContent = 'Buka Pengaturan Soundscape';
+      link.style.cssText = 'display:inline-block;margin-top:12px;font-weight:700;text-decoration:underline;';
+      card.appendChild(link);
+
+      bub.appendChild(card);
+      return;
+    }
     if (!g.page) return;
     function openGuide() {
       if (inShell) location.hash = 'halaman/' + g.page;
@@ -997,6 +1287,36 @@
       // Gambar hanya dikirim untuk pesan yang memang membawa lampiran baru.
       // Pertanyaan lanjutan menggunakan riwayat teks, bukan gambar lama.
       var imageForModel = img || '';
+
+      // FK_REUSE_PREVIOUS_VISION_ATTACHMENT_V1
+      // Pertanyaan lanjutan memakai kembali gambar terakhir dalam percakapan ini.
+      if (!imageForModel) {
+        for (var vi = hist.length - 1; vi >= 0; vi--) {
+          var previousImage = hist[vi];
+
+          if (!previousImage || previousImage.role !== 'user') continue;
+
+          if (previousImage.localImg) {
+            imageForModel = previousImage.localImg;
+            break;
+          }
+
+          if (previousImage.img) {
+            try {
+              imageForModel = /^data:image\/jpeg;base64,/i.test(String(previousImage.img))
+                ? previousImage.img
+                : await attachmentUrlToDataUrl(previousImage.img);
+            } catch (contextError) {
+              console.warn(
+                '[Fukoria] Gambar percakapan sebelumnya tidak dapat dipulihkan:',
+                contextError && contextError.message
+              );
+            }
+
+            if (imageForModel) break;
+          }
+        }
+      }
       if (/\b(hari apa|tanggal berapa|tanggal hari ini|jam berapa|pukul berapa|hari ini hari)\b/.test(q) && !imageForModel) {
         reply('Sekarang **' + jakarta() + '** (waktu perangkatmu).');
         return;
@@ -1149,8 +1469,8 @@
     var s = document.createElement('style'); s.textContent = CSS + PREMIUM_CSS; document.head.appendChild(s);
     root = document.createElement('section'); root.id = 'fka2';
     root.innerHTML = '<div class="sb"><div class="sbh"><div class="nc" data-nw role="tab" tabindex="0">+ Chat baru</div></div><div class="lt">Riwayat</div><div class="ls"></div></div><div class="rs" title="Geser untuk melebarkan"></div>' +
-      '<div class="mn"><div class="tp"><div class="tg" data-tg role="tab" tabindex="0" title="Buka/tutup riwayat" aria-label="Buka atau tutup riwayat">☰</div><h2>Fukoria Assistant</h2></div><div class="ms" aria-live="polite"></div>' +
-      '<div class="cm"><textarea aria-label="Pesan" placeholder="Tanyakan sesuatu tentang Fukoria atau hal lainnya..."></textarea><div class="sd" role="tab" tabindex="0" aria-label="Kirim" title="Kirim">↑</div></div><div class="st" aria-live="polite"></div></div>';
+      '<div class="mn"><div class="tp"><div class="tg" data-tg role="tab" tabindex="0" title="Buka/tutup riwayat" aria-label="Buka atau tutup riwayat">â˜°</div><h2>Fukoria Assistant</h2></div><div class="ms" aria-live="polite"></div>' +
+      '<div class="cm"><textarea aria-label="Pesan" placeholder="Tanyakan sesuatu tentang Fukoria atau hal lainnya..."></textarea><div class="sd" role="tab" tabindex="0" aria-label="Kirim" title="Kirim">â†‘</div></div><div class="st" aria-live="polite"></div></div>';
     function hideOthers() { [].slice.call(host.children).forEach(function (c) { if (c !== root && c.tagName !== 'SCRIPT' && c.tagName !== 'STYLE' && !c.hasAttribute('data-fka2-hid')) { c.style.display = 'none'; c.setAttribute('data-fka2-hid', ''); } }); }
     host.appendChild(root); hideOthers();
     var guard = setInterval(function () { if (!root.isConnected) { host.appendChild(root); hideOthers(); } }, 500); setTimeout(function () { clearInterval(guard); }, 20000);
@@ -1235,3 +1555,4 @@
   var tries = 0;
   (function boot() { if (document.getElementById('fk-assistant') || tries > 12) { if (mount()) return; } if (++tries < 30) setTimeout(boot, 250); })();
 })();
+

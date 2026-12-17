@@ -235,13 +235,61 @@ async function applyRateLimit(env, uid) {
   }
 }
 
-function responseText(result) {
+function responseText(result, depth = 0) {
+  if (depth > 6 || result == null) return "";
+
   if (typeof result === "string") return result.trim();
-  if (result && typeof result.response === "string") return result.response.trim();
-  if (result && typeof result.description === "string") return result.description.trim();
+
+  if (Array.isArray(result)) {
+    return result
+      .map(item => responseText(item, depth + 1))
+      .filter(Boolean)
+      .join("\n")
+      .trim();
+  }
+
+  if (typeof result !== "object") return "";
+
+  const directKeys = [
+    "response",
+    "output_text",
+    "generated_text",
+    "text",
+    "description"
+  ];
+
+  for (const key of directKeys) {
+    if (typeof result[key] === "string" && result[key].trim()) {
+      return result[key].trim();
+    }
+  }
+
+  if (result.message) {
+    const messageText = responseText(result.message.content, depth + 1);
+    if (messageText) return messageText;
+  }
+
+  if (Array.isArray(result.choices)) {
+    for (const choice of result.choices) {
+      const choiceText = responseText(
+        choice && choice.message
+          ? choice.message.content
+          : choice && choice.text,
+        depth + 1
+      );
+      if (choiceText) return choiceText;
+    }
+  }
+
+  for (const key of ["result", "output", "data", "content"]) {
+    if (result[key] !== undefined) {
+      const nestedText = responseText(result[key], depth + 1);
+      if (nestedText) return nestedText;
+    }
+  }
+
   return "";
 }
-
 function describeAiError(error) {
   let text = String(error && error.message || error || "").replace(/\s+/g, " ");
   if (error && error.code !== undefined && !text.includes(String(error.code))) text = "kode " + error.code + ": " + text;

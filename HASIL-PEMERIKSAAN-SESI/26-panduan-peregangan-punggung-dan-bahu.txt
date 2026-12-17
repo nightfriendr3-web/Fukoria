@@ -1,0 +1,449 @@
+﻿<!DOCTYPE html><html lang="id" class="dark"><head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="../aset/favicon.png">
+<link rel="apple-touch-icon" href="../aset/app-icon-192.png">
+<link rel="stylesheet" href="../aset/fukoria.css">
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=10"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=9"></script><script defer src="../aset/fukoria-break-guides.js?v=2"></script>
+
+  <meta charset="UTF-8">
+  <title>Panduan: Peregangan Punggung &amp; Bahu â€” Fukoria</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="0e026e4ec56befb6===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'bg-primary': '#0D1321',
+        'bg-navy-end': '#1B2838',
+        'bg-surface': '#141C2E',
+        'bg-elevated': '#1C263B',
+        'border-subtle': '#29354D',
+        'text-primary': '#E8E6E3',
+        'text-secondary': '#9CA3AF',
+        'primary': '#6C8EEF',
+        'on-primary': '#00174A',
+        'accent-focus': '#6C8EEF',
+        'on-accent-focus': '#00174A',
+        'accent-indigo': '#818CF8',
+        'accent-purple': '#A78BFA',
+        'on-accent-purple': '#1E0A4B',
+        'accent-teal': '#5EEAD4',
+        'on-accent-teal': '#00201C',
+        'accent-break': '#81C995',
+        'on-accent-break': '#00210E',
+        'accent-warning': '#F4A261',
+        'on-accent-warning': '#2F1400',
+        'accent-danger': '#E07A6E',
+        'on-accent-danger': '#400202',
+        'energy-1': '#E07A6E',
+        'energy-2': '#F4A261',
+        'energy-3': '#FBBF24',
+        'energy-4': '#81C995',
+        'energy-5': '#34D399',
+        'focus-container': '#182442',
+        'on-focus-container': '#DBE1FF',
+        'break-container': '#122B24',
+        'on-break-container': '#A9F3BC',
+        'warning-container': '#332011',
+        'on-warning-container': '#FFDCC4',
+        'danger-container': '#361816',
+        'on-danger-container': '#FFDAD5',
+        'sepia-bg': '#F5F0E8',
+        'sepia-text': '#3D3929',
+        'forest-bg': '#1B2A1F',
+        'forest-accent': '#7BC8A4',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"JetBrains Mono"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-timer': ['72px', { lineHeight: '80px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-timer-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'caption-xs': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '300ms',
+        'surface-enter': '400ms',
+        'surface-exit': '300ms',
+        'flow-transition': '500ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'flow-transition': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+        'flow-transition': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .bg-vertical-curtain {
+      background-color: #0D1321;
+      background-image: repeating-linear-gradient(90deg, rgba(108, 142, 239, 0.04) 0px, rgba(167, 139, 250, 0.04) 2px, transparent 2px, transparent 48px);
+    }
+  </style>
+<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#0D1321"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fukoria"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="../aset/app-icon-192.png"></head>
+<body class="bg-vertical-curtain text-text-primary font-body antialiased">
+  <div class="relative z-10 min-h-[1024px] flex flex-col justify-between p-gutter-md lg:p-gutter-xl max-w-6xl mx-auto gap-gutter-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="flex flex-wrap items-center justify-between gap-gutter-md bg-bg-surface/60 backdrop-blur-xl border border-text-primary/10 rounded-lg px-gutter-md py-gutter-sm shadow-lg">
+      <div class="flex items-center gap-gutter-md">
+        <a href="01-workspace-utama-idle-state.html" data-fk-back="1" data-fk-guide-control="1" class="inline-flex items-center gap-gutter-xs min-h-[40px] px-gutter-sm rounded-md text-text-secondary hover:text-text-primary hover:bg-bg-elevated/60">
+          <span class="material-symbols-outlined text-label-lg">arrow_back</span>
+          <span data-design-text-token="label-lg" class="text-label-lg">Kembali</span>
+        </a>
+        <div class="hidden sm:flex items-center gap-gutter-xs border-l border-text-primary/10 pl-gutter-md">
+          <img src="../aset/logo-256.png" alt="Fukoria" class="w-6 h-6">
+          <span class="font-headline font-semibold text-text-primary">Fukoria</span>
+          <span class="text-text-secondary">|</span>
+          <span class="text-body-md text-text-primary font-medium">Peregangan Punggung &amp; Bahu</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-md flex-wrap">
+        <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-focus-container/80 border border-accent-focus/30 text-accent-focus">
+          <span class="material-symbols-outlined text-label-sm">accessibility_new</span>
+          <span data-design-text-token="label-sm" class="text-label-sm">5 menit</span>
+        </span>
+        <div class="flex items-center gap-gutter-sm">
+          <span id="fk-step-count" data-design-text-token="label-sm" class="text-label-sm text-text-secondary">Langkah 1 dari 5</span>
+          <div id="fk-step-dots" class="flex items-center gap-1.5" aria-label="Indikator langkah peregangan punggung"></div>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 flex flex-col justify-center gap-gutter-lg my-auto">
+      <div class="text-center">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary">Peregangan Punggung &amp; Bahu</h1>
+        <p data-design-text-token="body-md" class="text-body-md text-text-secondary mt-gutter-xs">Video demonstrasi postur, ilustrasi gerakan, dan instruksi berjalan sinkron sesuai langkah aktif.</p>
+      </div>
+
+      <!-- Stage Aktif: 3 Panel Sinkron (Video | Ilustrasi/Animasi | Instruksi & Kontrol) -->
+      <section id="fk-guide-stage" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+        <!-- 1. Video Demonstrasi Gerakan -->
+        <article id="fk-video-card" class="lg:col-span-5 bg-bg-surface/70 backdrop-blur-2xl border border-text-primary/15 rounded-xl overflow-hidden flex flex-col justify-between shadow-2xl">
+          <div class="relative bg-bg-primary aspect-video w-full flex items-center justify-center overflow-hidden">
+            <video id="fk-stretch-video" class="w-full h-full object-cover" playsinline muted aria-label="Video demonstrasi peregangan punggung dan bahu"></video>
+            <canvas id="fk-stretch-canvas" width="640" height="360" class="hidden w-full h-full object-cover"></canvas>
+          </div>
+          <div class="px-gutter-md py-gutter-sm bg-bg-elevated/80 border-t border-text-primary/10 flex flex-col gap-gutter-xs">
+            <div class="w-full h-1.5 rounded-full bg-bg-primary overflow-hidden">
+              <div id="fk-video-bar" class="h-full rounded-full bg-gradient-to-r from-accent-focus to-accent-purple" style="width:0%"></div>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm text-text-secondary">
+              <div class="flex items-center gap-gutter-sm">
+                <button type="button" id="fk-video-play" data-fk-guide-control="1" aria-label="Jeda demonstrasi" class="w-9 h-9 rounded-md hover:bg-bg-surface text-text-primary inline-flex items-center justify-center">
+                  <span class="material-symbols-outlined">pause</span>
+                </button>
+                <span id="fk-video-time" class="font-display text-label-sm text-text-primary tabular-nums">0:00 / 1:00</span>
+              </div>
+              <div class="flex items-center gap-gutter-xs">
+                <button type="button" id="fk-video-sound" data-fk-guide-control="1" aria-label="Matikan audio jeda" class="w-9 h-9 rounded-md hover:bg-bg-surface text-text-secondary hover:text-text-primary inline-flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[20px]">volume_up</span>
+                </button>
+                <button type="button" id="fk-video-fs" data-fk-guide-control="1" aria-label="Layar penuh video" class="w-9 h-9 rounded-md hover:bg-bg-surface text-text-secondary hover:text-text-primary inline-flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[20px]">fullscreen</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 2. Ilustrasi / Animasi Gerakan -->
+        <article class="lg:col-span-3 bg-bg-surface/70 backdrop-blur-2xl border border-text-primary/15 rounded-xl p-gutter-lg flex flex-col items-center justify-center gap-gutter-sm shadow-2xl text-center">
+          <span data-design-text-token="label-sm" class="text-label-sm text-accent-focus uppercase tracking-wider">Ilustrasi Gerakan</span>
+          <div id="fk-stretch-svg-wrap" class="flex items-center justify-center py-gutter-sm min-h-[180px]"></div>
+          <span id="fk-total-left" data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary tabular-nums">Sisa total: 5:00</span>
+        </article>
+
+        <!-- 3. Tulisan Instruksi & Kontrol -->
+        <article class="lg:col-span-4 bg-bg-surface/70 backdrop-blur-2xl border border-text-primary/15 rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-md shadow-2xl">
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="inline-flex items-center gap-gutter-xs text-accent-teal text-label-sm font-medium">
+                <span class="material-symbols-outlined text-[18px]">lightbulb</span>
+                <span>Instruksi Gerakan</span>
+              </span>
+              <span id="fk-step-timer" class="font-display text-label-lg text-accent-focus tabular-nums">01:00</span>
+            </div>
+
+            <h2 id="fk-step-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Cat Stretch (Lengkungkan Punggung)</h2>
+            <p id="fk-step-instruction" data-design-text-token="body-md" class="text-body-md text-text-secondary leading-relaxed">
+              Duduk tegak dengan tangan bertumpu ringan di lutut. Buang napas sambil melengkungkan punggung ke belakang (bentuk huruf C) dan tundukkan dagu.
+            </p>
+            <div class="w-full h-2 rounded-full bg-bg-elevated overflow-hidden mt-1">
+              <div id="fk-step-bar" class="h-full rounded-full bg-gradient-to-r from-accent-focus to-accent-purple" style="width:0%"></div>
+            </div>
+            <p id="fk-step-note" data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary/90">Rasakan peregangan lembut di sepanjang punggung atas dan tengah.</p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-text-primary/10">
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <button type="button" id="fk-guide-pause" data-fk-guide-control="1" class="min-h-[44px] px-gutter-md rounded-md bg-break-container/70 border border-accent-break/40 text-on-break-container hover:bg-break-container inline-flex items-center justify-center gap-gutter-xs transition-colors">
+                <span class="material-symbols-outlined text-[20px]">pause</span>
+                <span data-fk-pause-label class="text-label-lg font-medium">Jeda</span>
+              </button>
+              <button type="button" id="fk-guide-next" data-fk-guide-control="1" class="min-h-[44px] px-gutter-md rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus font-semibold hover:opacity-90 inline-flex items-center justify-center gap-gutter-xs transition-opacity">
+                <span data-fk-next-label class="text-label-lg">Lanjut</span>
+                <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+              </button>
+            </div>
+            <button type="button" id="fk-guide-prev" data-fk-guide-control="1" class="min-h-[38px] px-gutter-md rounded-md bg-transparent text-text-secondary hover:text-text-primary hover:bg-bg-elevated/50 inline-flex items-center justify-center gap-gutter-xs text-label-sm transition-colors">
+              <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+              <span>Gerakan Sebelumnya</span>
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <!-- Stage Selesai -->
+      <section id="fk-guide-done" class="hidden w-full max-w-xl mx-auto bg-bg-surface/75 backdrop-blur-2xl border border-accent-break/30 rounded-xl p-gutter-xl flex flex-col items-center text-center gap-gutter-lg shadow-2xl">
+        <div class="w-16 h-16 rounded-full bg-break-container border border-accent-break/40 text-accent-break flex items-center justify-center shadow-lg shadow-accent-break/20">
+          <span class="material-symbols-outlined text-[36px]">check_circle</span>
+        </div>
+        <div>
+          <h2 class="font-headline text-headline-md text-text-primary">Peregangan Punggung &amp; Bahu Selesai!</h2>
+          <p class="text-body-md text-text-secondary mt-1">5 gerakan selama 5 menit selesai. Otot punggung, dada, dan bahu siap kembali beraktivitas.</p>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-gutter-md w-full">
+          <button type="button" id="fk-guide-restart" data-fk-guide-control="1" class="min-h-[44px] px-gutter-lg rounded-md bg-bg-elevated/70 border border-text-primary/15 text-text-primary hover:bg-bg-elevated inline-flex items-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-[20px]">replay</span>
+            <span>Ulangi</span>
+          </button>
+          <button type="button" id="fk-guide-resume-focus" data-fk-guide-control="1" class="min-h-[44px] px-gutter-lg rounded-md bg-focus-container border border-accent-focus/40 text-on-focus-container hover:opacity-90 inline-flex items-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-[20px]">play_arrow</span>
+            <span>Kembali Fokus</span>
+          </button>
+          <a href="01-workspace-utama-idle-state.html" data-fk-back="1" data-fk-guide-control="1" class="min-h-[44px] px-gutter-lg rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus font-semibold inline-flex items-center gap-gutter-xs">
+            <span>Selesai</span>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="text-center text-caption-xs text-text-secondary/80">
+      Durasi total 5 menit (60 detik per gerakan) â€” selaras dengan jadwal istirahat Fukoria.
+    </footer>
+  </div>
+
+<section id="fk-soundscape-page-panel"
+ class="w-full max-w-4xl mx-auto my-6 rounded-2xl border border-teal-300/20 bg-slate-950/80 backdrop-blur-xl p-4 sm:p-5 text-slate-100 shadow-xl"
+ aria-label="Kontrol Soundscape Fukoria">
+ <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <div>
+   <p class="text-xs uppercase tracking-widest text-teal-300">Fukoria Soundscape</p>
+   <h2 class="text-lg font-semibold mt-1">Temani aktivitasmu dengan suara</h2>
+   <p class="text-xs text-slate-400 mt-1" data-fk-sound-status>Memeriksa mesin audio...</p>
+  </div>
+  <button type="button" data-fk-sound-refresh
+   class="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm hover:bg-white/10">
+   Perbarui daftar
+  </button>
+ </div>
+ <div class="mb-5 rounded-xl bg-white/5 p-3">
+  <div class="flex justify-between gap-3 text-sm mb-2">
+   <label for="fk-sound-master">Volume Master</label>
+   <output data-fk-master-value>60%</output>
+  </div>
+  <input id="fk-sound-master" data-fk-master type="range" min="0" max="100" value="60" class="w-full accent-teal-300">
+ </div>
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" data-fk-sound-list>
+  <p class="text-sm text-slate-400">Memuat kanal suara...</p>
+ </div>
+ <p class="text-xs text-slate-500 mt-4">
+  Suara bawaan dan MP3 milikmu menggunakan mesin audio utama Fukoria.
+ </p>
+</section>
+
+<script>
+(function () {
+ "use strict";
+ if (window.__fkSoundscapePagePanel) return;
+ window.__fkSoundscapePagePanel = true;
+ var panel = document.getElementById("fk-soundscape-page-panel");
+ if (!panel) return;
+ var statusEl = panel.querySelector("[data-fk-sound-status]");
+ var listEl = panel.querySelector("[data-fk-sound-list]");
+ var master = panel.querySelector("[data-fk-master]");
+ var masterValue = panel.querySelector("[data-fk-master-value]");
+ var refreshButton = panel.querySelector("[data-fk-sound-refresh]");
+ var engine = null;
+ var tracks = [];
+ function getEngine() {
+  try {
+   if (window.parent && window.parent !== window && window.parent.fkEngine) return window.parent.fkEngine;
+   return window.fkEngine || null;
+  } catch (e) { return null; }
+ }
+ function readMaster() {
+  try {
+   var pw = window.parent && window.parent !== window ? window.parent : window;
+   var raw = pw.localStorage.getItem("fk_sound_vol");
+   if (raw === null) raw = pw.localStorage.getItem("sound_vol");
+   var n = raw === null ? 0.6 : Number(raw);
+   return Math.max(0, Math.min(1, isFinite(n) ? n : 0.6));
+  } catch (e) { return 0.6; }
+ }
+ function setStatus(msg) { statusEl.textContent = msg; }
+ function channelVolume(id) {
+  try {
+   var w = window.parent && window.parent !== window ? window.parent : window;
+   var raw = w.localStorage.getItem("fk_sound_channel_" + id);
+   if (raw === null) raw = w.localStorage.getItem("sound_channel_" + id);
+   var n = raw === null ? 1 : Number(raw);
+   return Math.max(0, Math.min(1, isFinite(n) ? n : 1));
+  } catch (e) { return 1; }
+ }
+ function render() {
+  listEl.innerHTML = "";
+  if (!tracks.length) {
+   var empty = document.createElement("p");
+   empty.className = "text-sm text-slate-400";
+   empty.textContent = "Belum ada kanal suara yang tersedia.";
+   listEl.appendChild(empty);
+   return;
+  }
+  tracks.forEach(function (track) {
+   if (!track || !track.id) return;
+   var row = document.createElement("article");
+   row.className = "rounded-xl border border-white/10 bg-white/5 p-3";
+   var top = document.createElement("div");
+   top.className = "flex items-center justify-between gap-2";
+   var info = document.createElement("div"); info.className = "min-w-0";
+   var name = document.createElement("p"); name.className = "font-medium text-sm truncate"; name.textContent = track.name || track.id;
+   var kind = document.createElement("p"); kind.className = "text-xs text-slate-400 mt-1"; kind.textContent = track.built ? "Suara bawaan" : "MP3 milikmu";
+   info.appendChild(name); info.appendChild(kind);
+   var button = document.createElement("button"); button.type = "button";
+   button.className = "shrink-0 rounded-lg px-3 py-2 text-sm font-medium bg-teal-300/15 text-teal-200 hover:bg-teal-300/25";
+   button.textContent = engine.channels && engine.channels[track.id] && engine.channels[track.id].playing ? "Hentikan" : "Putar";
+   button.addEventListener("click", function () {
+    try {
+     engine.unlock();
+     var playing = engine.channels && engine.channels[track.id] && engine.channels[track.id].playing;
+     if (playing) { engine.stop(track.id); button.textContent = "Putar"; setStatus((track.name || track.id) + " dihentikan."); }
+     else { engine.play(track, channelVolume(track.id), Number(master.value) / 100); button.textContent = "Hentikan"; setStatus("Permintaan pemutaran: " + (track.name || track.id) + "."); }
+     setTimeout(render, 700);
+    } catch (err) { setStatus("Kontrol suara gagal dijalankan."); }
+   });
+   top.appendChild(info); top.appendChild(button); row.appendChild(top);
+   var volumeWrap = document.createElement("div"); volumeWrap.className = "mt-3";
+   var volumeHead = document.createElement("div"); volumeHead.className = "flex justify-between text-xs text-slate-400 mb-1";
+   var volumeLabel = document.createElement("label"); volumeLabel.textContent = "Volume kanal";
+   var volumeOutput = document.createElement("output");
+   var volume = document.createElement("input");
+   volume.type = "range"; volume.min = "0"; volume.max = "100";
+   volume.value = Math.round(channelVolume(track.id) * 100);
+   volume.className = "w-full accent-teal-300";
+   volume.setAttribute("aria-label", "Volume " + (track.name || track.id));
+   volumeOutput.textContent = volume.value + "%";
+   volumeHead.appendChild(volumeLabel); volumeHead.appendChild(volumeOutput);
+   volumeWrap.appendChild(volumeHead); volumeWrap.appendChild(volume);
+   volume.addEventListener("input", function () {
+    var v = Number(volume.value) / 100;
+    volumeOutput.textContent = volume.value + "%";
+    engine.setChannelVol(track.id, v);
+   });
+   row.appendChild(volumeWrap); listEl.appendChild(row);
+  });
+ }
+ function loadTracks() {
+  engine = getEngine();
+  if (!engine || typeof engine.listTracks !== "function") { setStatus("Mesin Soundscape belum tersedia. Buka Fukoria melalui app.html."); listEl.innerHTML = ""; return; }
+  setStatus("Memuat kanal suara dan MP3 milikmu...");
+  Promise.resolve(engine.listTracks()).then(function (items) {
+   tracks = Array.isArray(items) ? items : [];
+   render();
+   setStatus(tracks.length + " kanal tersedia.");
+  }).catch(function () { setStatus("Daftar suara gagal dimuat."); });
+ }
+ master.value = Math.round(readMaster() * 100);
+ masterValue.textContent = master.value + "%";
+ master.addEventListener("input", function () {
+  masterValue.textContent = master.value + "%";
+  if (!engine) engine = getEngine();
+  if (engine && typeof engine.setVol === "function") engine.setVol(Number(master.value) / 100);
+ });
+ refreshButton.addEventListener("click", loadTracks);
+ loadTracks();
+})();
+</script>
+<script id="fk-soundscape-dropdown-revision-20261216">
+(function () {
+ "use strict";
+ if (window.__fkSoundscapeDropdownRevision20261216) return;
+ window.__fkSoundscapeDropdownRevision20261216 = true;
+ function init() {
+  const panel = document.getElementById("fk-soundscape-page-panel");
+  if (!panel || !panel.parentNode) return;
+  const host = document.createElement("div");
+  host.id = "fk-soundscape-dropdown-host";
+  host.style.cssText = "position:fixed;top:12px;right:12px;z-index:100000;display:block;width:max-content;max-width:calc(100vw - 24px)";
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.id = "fk-soundscape-dropdown-trigger";
+  trigger.setAttribute("aria-expanded", "false");
+  trigger.setAttribute("aria-controls", "fk-soundscape-page-panel");
+  trigger.innerHTML = '<span class="material-symbols-rounded" aria-hidden="true">music_note</span><span>Nada</span><span class="material-symbols-rounded" aria-hidden="true">expand_more</span>';
+  trigger.style.cssText = "display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border:1px solid rgba(45,212,191,.35);border-radius:12px;background:rgba(15,23,42,.96);color:#ccfbf1;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.22)";
+  panel.style.cssText = "position:absolute;top:calc(100% + 8px);right:0;left:auto;display:none;width:260px;min-width:0;max-width:calc(100vw - 24px);max-height:min(70vh,420px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;box-sizing:border-box;margin:0;padding:12px;background:rgba(2,6,23,.98);border:1px solid rgba(45,212,191,.28);border-radius:14px;box-shadow:0 14px 36px rgba(0,0,0,.42);z-index:100001";
+  const list = panel.querySelector("[data-fk-sound-list]");
+  if (list) { list.style.display = "grid"; list.style.gridTemplateColumns = "minmax(0,1fr)"; list.style.width = "100%"; list.style.minWidth = "0"; }
+  panel.querySelectorAll("article").forEach(function (card) { card.style.minWidth = "0"; card.style.width = "100%"; card.style.boxSizing = "border-box"; });
+  host.appendChild(trigger); host.appendChild(panel); document.body.appendChild(host);
+  function closePanel() { panel.style.display = "none"; trigger.setAttribute("aria-expanded", "false"); }
+  trigger.addEventListener("click", function (event) {
+   event.stopPropagation();
+   const isOpen = panel.style.display !== "none";
+   if (isOpen) closePanel();
+   else { panel.style.display = "block"; trigger.setAttribute("aria-expanded", "true"); }
+  });
+  panel.addEventListener("click", function (event) { event.stopPropagation(); });
+  document.addEventListener("click", function (event) { if (!host.contains(event.target)) closePanel(); }, true);
+  document.addEventListener("keydown", function (event) { if (event.key === "Escape") closePanel(); });
+  window.addEventListener("pagehide", closePanel);
+ }
+ if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
+ else init();
+})();
+</script>
+</body></html>
+

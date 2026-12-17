@@ -90,7 +90,7 @@
     }
     try { localStorage.setItem(KEY, JSON.stringify({ chats: chats.slice(0, 40), cur: cur && cur.id })); localStorage.setItem('fk_chat2_ui', JSON.stringify(ui)); } catch (e) {}
     if (cur && cur.id && cloudOK && cloudStore) {
-      var id = cur.id, snapshot = hist.slice(-80).map(function (m) { return { role: m.role, text: String(m.text || '') }; });
+      var id = cur.id, snapshot = hist.slice(-80).map(function (m) { return { role: m.role, text: String(m.text || ''), imageId: m.role === 'user' && /^[0-9a-f-]{36}$/i.test(String(m.imageId || '')) ? String(m.imageId) : null }; });
       cloudQueue = cloudQueue.then(function () { return cloudStore.save(snapshot, id); }).catch(function (e) { cloudError = e; if (st) st.textContent = 'Gagal menyimpan riwayat ke cloud: ' + (e && e.message || 'kesalahan tidak diketahui'); });
     }
   }
@@ -102,22 +102,77 @@
     }).then(function () { return cloudStore.list(); }).then(async function (rows) {
       var known = Object.create(null);
       (rows || []).forEach(function (r) { known[r.id] = true; });
-      // Migrasikan riwayat lokal lama satu kali ke akun yang sedang terverifikasi.
+      // Migrasi dilakukan per percakapan agar satu kegagalan tidak memblokir AI.
       for (var i = (localChats || []).length - 1; i >= 0; i--) {
-        var old = localChats[i];
+        var old = (localChats || [])[i];
         if (!old || !Array.isArray(old.m) || !old.m.length) continue;
-        // ID berawalan c_ pernah dibuat oleh Firestore; jika tidak ada di daftar aktif, jangan hidupkan ulang arsipnya.
+
         if (/^c_/.test(String(old.id || '')) || known[old.id]) continue;
-        var created = await cloudStore.create();
-        var msgs = old.m.slice(-80).map(function (m) { return { role: m && m.role === 'user' ? 'user' : 'assistant', text: String(m && m.text || '') }; });
-        await cloudStore.save(msgs, created.id);
-        var first = msgs.find(function (m) { return m.role === 'user' && m.text; });
-        var oldTitle = String(old.t || '').trim();
-        if (oldTitle && first && oldTitle !== first.text.slice(0, 90)) await cloudStore.rename(created.id, oldTitle);
-        rows.push({ id: created.id, title: oldTitle || (first ? first.text.slice(0, 90) : 'Percakapan baru'), messages: msgs, updatedAt: Date.now() });
-        known[created.id] = true;
-      }
-      chats = (rows || []).map(function (r) { return { id: r.id, t: String(r.title || 'Percakapan baru'), at: r.updatedAt && r.updatedAt.toMillis ? r.updatedAt.toMillis() : Date.now(), m: Array.isArray(r.messages) ? r.messages.map(function (m) { return { role: m.role === 'user' ? 'user' : 'assistant', text: String(m.text || '') }; }) : [] }; });
+
+        var created = null;
+
+        try {
+          created = await cloudStore.create();
+          if (!created || !created.id) {
+            throw new Error('Firestore tidak mengembalikan ID chat yang valid.');
+          }
+
+          var msgs = old.m.slice(-80).map(function (m) {
+            return {
+              role: m && m.role === 'user' ? 'user' : 'assistant',
+              text: String(m && m.text || ''),
+              imageId: m && m.role === 'user' &&
+                /^[0-9a-f-]{36}$/i.test(String(m.imageId || ''))
+                  ? String(m.imageId) : null
+            };
+          });
+
+          await cloudStore.save(msgs, created.id);
+
+          var first = msgs.find(function (m) {
+            return m.role === 'user' && m.text;
+          });
+
+          var oldTitle = String(old.t || '').trim();
+          var migratedTitle = oldTitle ||
+            (first ? first.text.slice(0, 90) : 'Percakapan baru');
+
+          if (oldTitle && first &&
+              oldTitle !== first.text.slice(0, 90)) {
+            try {
+              await cloudStore.rename(created.id, oldTitle);
+            } catch (renameError) {
+              console.warn('[Fukoria] Migrasi judul chat gagal:',
+                renameError && renameError.message);
+              migratedTitle = first.text.slice(0, 90);
+            }
+          }
+
+          rows.push({
+            id: created.id,
+            title: migratedTitle,
+            messages: msgs,
+            updatedAt: Date.now()
+          });
+
+          known[created.id] = true;
+
+        } catch (migrationError) {
+          console.error('[Fukoria] Migrasi satu chat lama gagal:',
+            migrationError && migrationError.message);
+
+          if (created && created.id) {
+            try {
+              await cloudStore.softDelete(created.id);
+            } catch (cleanupError) {
+              console.warn('[Fukoria] Pembersihan dokumen migrasi gagal:',
+                cleanupError && cleanupError.message);
+            }
+          }
+
+          continue;
+        }
+      }      chats = (rows || []).map(function (r) { return { id: r.id, t: String(r.title || 'Percakapan baru'), at: r.updatedAt && r.updatedAt.toMillis ? r.updatedAt.toMillis() : Date.now(), m: Array.isArray(r.messages) ? r.messages.map(function (m) { return { role: m.role === 'user' ? 'user' : 'assistant', text: String(m.text || ''), imageId: m.role === 'user' && /^[0-9a-f-]{36}$/i.test(String(m.imageId || '')) ? String(m.imageId) : null }; }) : [] }; });
       chats.sort(function (a, b) { return b.at - a.at; });
       cloudOK = true; cloudError = null; renderList(); save();
       if (st) st.textContent = 'Riwayat tersimpan di akun Fukoria.';
@@ -139,10 +194,10 @@
   async function openChat(c) {
     if (!c) return;
     if (cloudOK && cloudStore) {
-      try { var row = await cloudStore.open(c.id); c.t = String(row.title || c.t); c.m = Array.isArray(row.messages) ? row.messages.map(function (m) { return { role: m.role === 'user' ? 'user' : 'assistant', text: String(m.text || '') }; }) : []; }
+      try { var row = await cloudStore.open(c.id); c.t = String(row.title || c.t); c.m = Array.isArray(row.messages) ? row.messages.map(function (m) { return { role: m.role === 'user' ? 'user' : 'assistant', text: String(m.text || ''), imageId: m.role === 'user' && /^[0-9a-f-]{36}$/i.test(String(m.imageId || '')) ? String(m.imageId) : null }; }) : []; }
       catch (e) { st.textContent = 'Tidak dapat membuka percakapan: ' + (e && e.message || 'kesalahan'); return; }
     }
-    cur = c; hist = c.m || []; renderHist(); renderList(); if (innerWidth <= 700) setOpen(false);
+    cur = c; hist = c.m || []; await restoreAttachmentUrls(hist); renderHist(); renderList(); if (innerWidth <= 700) setOpen(false);
   }
   function newChat() { cur = null; hist = []; renderHist(); renderList(); st.textContent = cloudOK ? 'Percakapan baru. Kirim pesan untuk memulai.' : 'Menunggu koneksi riwayat cloud.'; ta.focus(); if (innerWidth <= 700) setOpen(false); }
   function setOpen(o) { ui.open = o; root.classList.toggle('cl', !o); save(); }
@@ -174,6 +229,52 @@
     });
     fr.src = pageUrl(g.page);
   }
+  // FK_PERMANENT_ATTACHMENT_V1
+  async function restoreAttachmentUrls(messages) {
+    var data = window.FukoriaData;
+    if (!data || typeof data.getAssistantAttachmentUrl !== 'function') return;
+    for (var i = 0; i < messages.length; i++) {
+      var m = messages[i];
+      if (m && m.role === 'user' && m.imageId && /^[0-9a-f-]{36}$/i.test(String(m.imageId))) {
+        try {
+          m.img = await data.getAssistantAttachmentUrl(m.imageId);
+        } catch (e) {
+          m.img = '';
+          m.imageUnavailable = true;
+        }
+      }
+    }
+  }
+
+  function attachmentBlob(dataUrl) {
+    if (!/^data:image\/jpeg;base64,/i.test(String(dataUrl || ''))) {
+      throw new Error('Grafik harus berupa gambar JPEG.');
+    }
+    var parts = dataUrl.split(',');
+    var raw = atob(parts[1]);
+    var bytes = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    return new Blob([bytes], { type: 'image/jpeg' });
+  }
+
+  async function uploadAssistantImage(dataUrl) {
+    var data = window.FukoriaData;
+    if (!data || typeof data.uploadAssistantAttachment !== 'function') {
+      throw new Error('Layanan penyimpanan lampiran belum dipasang. Gambar belum dikirim.');
+    }
+    var blob = attachmentBlob(dataUrl);
+    if (!blob.size || blob.size > 2 * 1024 * 1024) {
+      throw new Error('Ukuran gambar melebihi batas 2 MB.');
+    }
+    var result = await data.uploadAssistantAttachment(blob);
+    var id = result && (result.id || result.imageId);
+    if (!/^[0-9a-f-]{36}$/i.test(String(id || ''))) {
+      throw new Error('Server tidak mengembalikan ID lampiran yang valid.');
+    }
+    var url = await data.getAssistantAttachmentUrl(id);
+    if (!url) throw new Error('URL gambar tidak berhasil dibuat.');
+    return { id: String(id), url: String(url) };
+  }
   function renderHist() {
     ms.innerHTML = '';
     if (!hist.length) {
@@ -185,39 +286,138 @@
   }
   function setBusy(b) { busy = b; sd.classList.toggle('off', b); }
   async function ask(text, img) {
-    text = String(text || '').trim(); if (!text || busy) return;
+    text = String(text || '').trim();
+    if (!text || busy) return;
+
     var q = text.toLowerCase();
-    setBusy(true); st.textContent = 'Menghubungkan riwayat percakapan...';
-    var ready = await cloudReady;
-    if (!ready || !cloudOK || !cloudStore) { setBusy(false); st.textContent = 'Pesan belum dikirim. Riwayat Firestore tidak siap: ' + (cloudError && cloudError.message || 'login terverifikasi dan koneksi diperlukan'); return; }
-    try {
-      if (!cur) { var made = await cloudStore.create(); cur = { id: made.id, t: 'Percakapan baru', at: Date.now(), m: [] }; chats.unshift(cur); hist = cur.m; }
-      else if (!cur.id) throw new Error('ID percakapan tidak valid.');
-    } catch (e) { setBusy(false); st.textContent = 'Gagal membuat percakapan cloud: ' + (e && e.message || 'kesalahan'); return; }
-    setBusy(false); st.textContent = '';
-    var isFirstMessage = !hist.some(function (m) { return m.role === 'user'; });
-    if (isFirstMessage) cur.t = text.replace(/\s+/g, ' ').slice(0, 90);
-    renderList();
-    hist.push({ role: 'user', text: text, img: img ? 'x' : undefined });
-    bubble('user', (img ? '<img class="at" alt="Grafik" src="' + img + '">' : '') + md(text));
-    hist[hist.length - 1].img = undefined; // gambar tidak disimpan (hemat penyimpanan)
-    var em = ms.querySelector('.em'); if (em) em.remove();
-    ta.value = ''; st.textContent = '';
-    // 1. Jawaban lokal yang pasti benar
-    if (/\b(hari apa|tanggal berapa|tanggal hari ini|jam berapa|pukul berapa|hari ini hari)\b/.test(q) && !img) return reply('Sekarang **' + jakarta() + '** (waktu perangkatmu).');
-    var g = !img && guideFor(q);
-    if (g) { var b = bubble('bot', md(g.text)); hist.push({ role: 'assistant', text: g.text }); save(); addGuide(b, g); return; }
-    // 2. Tanya AI lewat Worker
     setBusy(true);
-    var dots = bubble('bot', '<span class="dt"><i></i><i></i><i></i></span>');
-    getToken().then(function (tok) {
-      if (!tok) throw new Error('Masuk dulu dengan akun Fukoria yang terverifikasi untuk memakai AI.');
-      var msgs = hist.slice(-10).map(function (m) { return { role: m.role, content: m.text }; });
-      return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ messages: msgs }) });
-    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.answer) throw new Error(j.error || ('Layanan AI error (' + r.status + ')')); return j.answer; }); })
-      .then(function (ans) { dots.remove(); hist.push({ role: 'assistant', text: ans }); save(); bubble('bot', md(ans)); })
-      .catch(function (e) { dots.remove(); hist.pop(); save(); bubble('bot', '<p>' + esc(e && e.message || 'AI belum bisa menjawab.') + '</p>'); st.textContent = 'Coba kirim lagi.'; })
-      .then(function () { setBusy(false); ta.focus(); });
+    st.textContent = 'Menghubungkan riwayat percakapan...';
+
+    var ready = await cloudReady;
+    if (!ready || !cloudOK || !cloudStore) {
+      setBusy(false);
+      st.textContent = 'Pesan belum dikirim. Riwayat Firestore tidak siap: ' +
+        (cloudError && cloudError.message || 'login terverifikasi dan koneksi diperlukan');
+      return;
+    }
+
+    try {
+      if (!cur) {
+        var made = await cloudStore.create();
+        cur = { id: made.id, t: 'Percakapan baru', at: Date.now(), m: [] };
+        chats.unshift(cur);
+        hist = cur.m;
+      } else if (!cur.id) {
+        throw new Error('ID percakapan tidak valid.');
+      }
+
+      // Upload gambar secara terpisah. Jika gagal, pesan teks dan
+      // ringkasan angka grafik tetap dapat dikirim ke AI.
+      var attachment = null;
+      var attachmentWarning = '';
+
+      if (img) {
+        st.textContent = 'Menyimpan grafik...';
+
+        try {
+          attachment = await uploadAssistantImage(img);
+        } catch (uploadError) {
+          attachmentWarning =
+            'Gambar tidak berhasil disimpan. Ringkasan data grafik tetap dikirim ke AI.';
+
+          console.warn(
+            '[Fukoria] Upload grafik gagal; pengiriman teks dilanjutkan:',
+            uploadError && uploadError.message
+          );
+        }
+      }
+
+      var isFirstMessage = !hist.some(function (m) { return m.role === 'user'; });
+      if (isFirstMessage) cur.t = text.replace(/\s+/g, ' ').slice(0, 90);
+
+      var userMessage = {
+        role: 'user',
+        text: text,
+        imageId: attachment ? attachment.id : null,
+        img: attachment ? attachment.url : ''
+      };
+
+      hist.push(userMessage);
+      renderList();
+      var userHtml = (userMessage.img
+        ? '<img class="at" alt="Grafik terlampir" src="' + esc(userMessage.img) + '">'
+        : '') + md(text);
+
+      bubble('user', userHtml);
+      var em = ms.querySelector('.em');
+      if (em) em.remove();
+
+      ta.value = '';
+      st.textContent = '';
+      save();
+
+      if (/\b(hari apa|tanggal berapa|tanggal hari ini|jam berapa|pukul berapa|hari ini hari)\b/.test(q) && !img) {
+        reply('Sekarang **' + jakarta() + '** (waktu perangkatmu).');
+        setBusy(false);
+        return;
+      }
+
+      var g = !img && guideFor(q);
+      if (g) {
+        var guideBubble = bubble('bot', md(g.text));
+        hist.push({ role: 'assistant', text: g.text });
+        save();
+        addGuide(guideBubble, g);
+        setBusy(false);
+        return;
+      }
+
+      st.textContent = 'Menunggu jawaban AI...';
+      var dots = bubble('bot', '<span class="dt"><i></i><i></i><i></i></span>');
+
+      try {
+        var tok = await getToken();
+        if (!tok) throw new Error('Masuk dulu dengan akun Fukoria yang terverifikasi untuk memakai AI.');
+
+        // Worker saat ini menerima teks. Ringkasan angka grafik harus sudah ada dalam prompt.
+        var msgs = hist.slice(-10).map(function (m) {
+          return { role: m.role, content: m.text };
+        });
+
+        var response = await fetch(API, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + tok
+          },
+          body: JSON.stringify({ messages: msgs })
+        });
+
+        var result = await response.json().catch(function () { return {}; });
+        if (!response.ok || !result.answer) {
+          throw new Error(result.error || ('Layanan AI error (' + response.status + ')'));
+        }
+
+        dots.remove();
+        hist.push({ role: 'assistant', text: result.answer });
+        save();
+        bubble('bot', md(result.answer));
+        st.textContent = '';
+      } catch (e) {
+        dots.remove();
+        // Jangan hapus pesan pengguna: pesan dan imageId tetap berada di riwayat.
+        var errorText = 'AI belum dapat menjawab: ' + String(e && e.message || 'kesalahan tidak diketahui');
+        hist.push({ role: 'assistant', text: errorText });
+        save();
+        bubble('bot', '<p>' + esc(errorText) + '</p>');
+        st.textContent = 'Pesan dan lampiran tetap tersimpan. Kamu dapat mencoba lagi.';
+      }
+    } catch (e) {
+      st.textContent = 'Pengiriman dibatalkan: ' + String(e && e.message || 'kesalahan tidak diketahui');
+    } finally {
+      setBusy(false);
+      if (ta) ta.focus();
+    }
   }
   function reply(text) { bubble('bot', md(text)); hist.push({ role: 'assistant', text: text }); save(); }
 

@@ -1,0 +1,19 @@
+﻿[2026-12-17 00.19.15] Mode: PREFLIGHT SAJA
+[2026-12-17 00.19.15] Target: Admin Web saja; tidak mengubah aplikasi utama atau Android.
+[2026-12-17 00.19.15] PASS: index.js ditemukan.
+[2026-12-17 00.19.15] PASS: auth.js ditemukan.
+[2026-12-17 00.19.15] PASS: firestore.js ditemukan.
+[2026-12-17 00.19.15] PASS: wrangler.toml ditemukan.
+[2026-12-17 00.19.15] PASS: index.html ditemukan.
+[2026-12-17 00.19.15] PASS: admin.js ditemukan.
+[2026-12-17 00.19.15] PASS: admin.css ditemukan.
+[2026-12-17 00.19.15] PASS: firebase-config.js ditemukan.
+[2026-12-17 00.19.15] PASS: _headers ditemukan.
+[2026-12-17 00.19.15] PASS: Firebase Service Account JSON ditemukan.
+[2026-12-17 00.19.15] PASS: Daftar UID Admin ditemukan.
+[2026-12-17 00.19.15] PASS: URL Pages produksi tercantum di konfigurasi Worker.
+[2026-12-17 00.19.15] PASS: Struktur Service Account, project ID, UID admin, dan Firebase Web API key tervalidasi tanpa menampilkan nilainya.
+[2026-12-17 00.19.21] PASS: Node --check seluruh JavaScript Admin.
+[2026-12-17 00.19.21] PASS: Backup Admin dibuat: D:\File Document Zen\File Zen\File Lomba Web\Fukoria Git\_backup-fukoria-admin-deploy-20261217-001915
+[2026-12-17 00.19.47] PASS: Worker dry-run berhasil. Belum ada deployment.
+[2026-12-17 00.19.47] SELESAI: PREFLIGHT SAJA. Tidak ada secret yang diunggah dan tidak ada deployment.

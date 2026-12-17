@@ -37,6 +37,7 @@
     appearance: { theme: 'Dark', blueLight: true, font: 'Normal (16px)', highContrast: false, reduceMotion: false, flowMode: true },
     notifications: { push: true, banner: true, sound: 'Lonceng lembut', tone: 'Halus', quiet: true, quietStart: '22:00', quietEnd: '07:00', daily: true, dailyTime: '08:30' },
     soundscape: { rain: 60, lofi: 40, whiteNoise: 25, autoplay: true, fade: true, stop: 'Stop: Ikuti sesi', selected: 'Nulis Skripsi', presets: [] },
+    posture: { enabled: false, sensitivity: 'Sedang', interval: '1 menit', alertType: 'Keduanya', calibratedAt: null, baseline: null },
     motivation: { targetDays: 5, frequency: '5 hari / minggu', ritual: true, ritualTime: '21:00', closeTabs: true, gratitude: true, tidyDesk: false },
     overrideLog: []
   };
@@ -45,7 +46,7 @@
 
   function merge(base, extra) {
     Object.keys(extra || {}).forEach(function (k) {
-      if (k === 'posture' || k === 'demo') return; // Drop obsolete deleted sections
+      if (k === 'demo') return; // Drop obsolete Mode Demo key only
       if (extra[k] && typeof extra[k] === 'object' && !Array.isArray(extra[k]) && base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) {
         base[k] = merge(base[k], extra[k]);
       } else {
@@ -101,7 +102,6 @@
   function read() {
     var saved = storageLoad('settings', null);
     var s = saved && typeof saved === 'object' ? merge(clone(DEFAULTS), saved) : clone(DEFAULTS);
-    delete s.posture;
     delete s.demo;
     if (!saved || !saved.guardrails || typeof saved.guardrails.dailyLimit !== 'number') {
       var coreLimit = Number(storageLoad('limit', 0));
@@ -127,7 +127,6 @@
 
   function persist(syncOptions) {
     try {
-      delete state.posture;
       delete state.demo;
       storageSave('settings', state);
       if (syncOptions && syncOptions.syncLimit) {
