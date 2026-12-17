@@ -1,21 +1,33 @@
 // Fukoria — autentikasi Firebase (Email/Password) + penjaga halaman.
 // Tidak ada login simulasi, OTP buatan sendiri, atau kode demo. Jika Firebase gagal, akses DITOLAK (fail closed).
-/* FUKORIA-ONB-RECOVERY v1 begin */
+/* FUKORIA-ONB-RECOVERY v2 begin */
 (function () {
   try {
-    var ls = window.localStorage, uid = ls.getItem("fk_data_owner_uid");
-    if (!uid || ls.getItem("fk_onb_" + uid) !== null) return;
-    var p = JSON.parse(ls.getItem("fk_profile") || "null");
-    if (!p || typeof p !== "object") return;
-    function pick(k) {
-      var s = [p, p.identity, p.profile, p.context, p.answers];
-      for (var i = 0; i < s.length; i++) if (s[i] && typeof s[i] === "object" && s[i][k]) return s[i][k];
+    var ls = window.localStorage;
+    if (ls.getItem("fk_guest") === "1") return;                       // akun tamu: jangan sentuh
+    var uid = ls.getItem("fk_data_owner_uid");                        // pemilik data lokal
+    if (!uid || typeof uid !== "string" || uid.length < 6) return;    // UID kosong/tidak wajar
+    if (ls.getItem("fk_onb_" + uid) !== null) return;                 // flag yang sudah ada (0 atau 1) TIDAK PERNAH ditimpa
+    var raw = ls.getItem("fk_profile"); if (!raw) return;
+    var p = JSON.parse(raw);
+    if (!p || typeof p !== "object" || Array.isArray(p)) return;
+    var owner = p.uid || p.ownerUid || p.userId;                      // bila profil menyebut pemiliknya, harus sama
+    if (owner && owner !== uid) return;
+    if (p.completed === false || p.onboardingCompleted === false || p.partial === true || p.draft === true) return;
+    function text(k) {
+      var s = [p], i, v;
+      for (var key in p) if (p[key] && typeof p[key] === "object" && !Array.isArray(p[key])) s.push(p[key]);
+      for (i = 0; i < s.length; i++) { v = s[i][k]; if (typeof v === "string" && v.replace(/\s/g, "")) return v; }
       return null;
     }
-    if (Number(p.completedAt) > 0 && Number(p.schemaVersion) >= 2 && pick("nickname") && pick("activityStatus")) ls.setItem("fk_onb_" + uid, "1");
+    var at = Number(p.completedAt), ver = Number(p.schemaVersion);
+    if (!(at > 0 && at <= Date.now() + 172800000)) return;            // waktu selesai nyata (ms epoch)
+    if (!(ver >= 2)) return;
+    if (!text("nickname") || !text("activityStatus")) return;
+    ls.setItem("fk_onb_" + uid, "1");
   } catch (e) {}
 })();
-/* FUKORIA-ONB-RECOVERY v1 end */
+/* FUKORIA-ONB-RECOVERY v2 end */
 (function () {
   "use strict";
   var SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
@@ -294,30 +306,6 @@
 
   API.ready = !inApp ? Promise.resolve({ kind: "none", user: null }) : (function () {
     var needApp = !PUBLIC[page];
-    // Preview katalog layar: hanya melewati guard antarmuka.
-    var fromScreenList = /(?:^|\/)daftar-layar\.html(?:$|[?#])/i.test(document.referrer || "");
-    if (fromScreenList && needApp) { try { sessionStorage.setItem("fk_screen_preview", "1"); } catch (e) {} }
-    var previewMode = fromScreenList;
-    try { previewMode = previewMode || sessionStorage.getItem("fk_screen_preview") === "1"; } catch (e) {}
-    if (previewMode && needApp) {
-      // Preview tetap melewati guard, tetapi jangan menyamarkan akun Firebase.
-      return state().then(function (user) {
-        reveal();
-
-        if (user && user.emailVerified) {
-          // Akun terverifikasi ditemukan: keluar dari mode preview lama.
-          try { sessionStorage.removeItem("fk_screen_preview"); } catch (e) {}
-          return { kind: "user", user: user };
-        }
-
-        // Tidak ada akun terverifikasi: preview tetap dapat digunakan sebagai tamu.
-        return { kind: "guest", user: null };
-      }, function () {
-        // Firebase gagal dimuat: jangan mematikan akses katalog preview.
-        reveal();
-        return { kind: "guest", user: null };
-      });
-    }
     // Tamu: boleh ke halaman aplikasi tanpa Firebase (tetap BUKAN akun terverifikasi)
     if (isGuest() && needApp) { reveal(); return Promise.resolve({ kind: "guest", user: null }); }
     return state().then(function (user) {

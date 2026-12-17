@@ -1085,7 +1085,13 @@ function fkMixerWire() {
         },
         stop: function (id) { stopChannel(id); },
         setVol: function (v) { setVol(v); },
-        setChannelVol: function (id, v) { setChannelVol(id, v); }
+        setChannelVol: function (id, v) { setChannelVol(id, v); },
+        listTracks: function () {
+          return listMine().then(function (a) {
+            mine = a;
+            return all();
+          });
+        }
       };
       return;
     }

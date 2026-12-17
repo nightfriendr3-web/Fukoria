@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fukoria-public-ai",
+  "main": "ai-worker.js",
+  "compatibility_date": "2026-12-15",
+  "ai": {
+    "binding": "AI"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "AI_RATE_LIMITER",
+        "class_name": "AIAssistantRateLimiter"
+      }
+    ]
+  },
+  "exports": {
+    "AIAssistantRateLimiter": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  }
+}

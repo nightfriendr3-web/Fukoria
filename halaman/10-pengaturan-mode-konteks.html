@@ -3,7 +3,7 @@
 <link rel="icon" type="image/png" href="../aset/favicon.png">
 <link rel="apple-touch-icon" href="../aset/app-icon-192.png">
 <link rel="stylesheet" href="../aset/fukoria.css">
-<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=10"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=5"></script>
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=11"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=13"></script><script defer src="../aset/settings.js?v=3"></script>
 
   <meta charset="UTF-8">
   <title>Pengaturan: Mode Konteks — Fukoria</title>
@@ -179,7 +179,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         <div class="flex-1 min-w-0 w-full flex flex-col gap-gutter-lg">
           <!-- 4 Big Mode Cards -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+          <div id="fk-context-grid" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
             <button type="button" class="text-left bg-bg-surface/60 backdrop-blur-xl border border-text-primary/10 hover:border-accent-focus/50 rounded-lg p-gutter-lg flex flex-col gap-gutter-sm shadow-lg transition-colors duration-state-change">
               <div class="flex items-center justify-between w-full">
                 <span class="w-11 h-11 rounded-md bg-focus-container text-accent-focus flex items-center justify-center"><span class="material-symbols-outlined">school</span></span>
@@ -232,13 +232,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <div>
                 <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Jadwalkan Otomatis</h2>
                 <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Aktifkan mode tertentu secara otomatis selama rentang tanggal pilihan.</p>
+                <p id="fk-sched-status" data-design-text-token="caption-xs" class="text-caption-xs text-accent-teal mt-1">Jadwal otomatis nonaktif.</p>
               </div>
-              <input type="checkbox" checked aria-label="Aktifkan jadwal otomatis" class="w-5 h-5 rounded-sm bg-bg-primary border-border-subtle text-accent-focus">
+              <input id="fk-sched-enabled" type="checkbox" data-fk-setting="contextSchedule.enabled" aria-label="Aktifkan jadwal otomatis" class="w-5 h-5 rounded-sm bg-bg-primary border-border-subtle text-accent-focus">
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
               <label class="flex flex-col gap-gutter-xs">
                 <span data-design-text-token="label-sm" class="text-label-sm text-text-secondary">Pilih Mode</span>
-                <select class="rounded-md bg-bg-primary border border-border-subtle text-text-primary text-body-md px-gutter-sm py-2">
+                <select id="fk-sched-mode" data-fk-setting="contextSchedule.mode" class="rounded-md bg-bg-primary border border-border-subtle text-text-primary text-body-md px-gutter-sm py-2">
                   <option selected>Mode Ujian</option>
                   <option>Mode Deadline</option>
                   <option>Mode Santai</option>
@@ -247,22 +248,54 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               </label>
               <label class="flex flex-col gap-gutter-xs">
                 <span data-design-text-token="label-sm" class="text-label-sm text-text-secondary">Tanggal Mulai</span>
-                <input type="date" value="2026-12-01" class="rounded-md bg-bg-primary border border-border-subtle text-text-primary text-body-md px-gutter-sm py-2">
+                <input id="fk-sched-start" type="date" data-fk-setting="contextSchedule.startDate" value="" class="rounded-md bg-bg-primary border border-border-subtle text-text-primary text-body-md px-gutter-sm py-2">
               </label>
               <label class="flex flex-col gap-gutter-xs">
                 <span data-design-text-token="label-sm" class="text-label-sm text-text-secondary">Tanggal Selesai</span>
-                <input type="date" value="2026-12-14" class="rounded-md bg-bg-primary border border-border-subtle text-text-primary text-body-md px-gutter-sm py-2">
+                <input id="fk-sched-end" type="date" data-fk-setting="contextSchedule.endDate" value="" class="rounded-md bg-bg-primary border border-border-subtle text-text-primary text-body-md px-gutter-sm py-2">
               </label>
             </div>
           </article>
 
           <div class="flex justify-end">
-            <button type="button" class="min-h-[44px] px-gutter-lg rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus shadow-lg shadow-accent-focus/20">
+            <button id="fk-add-custom-mode" type="button" class="min-h-[44px] px-gutter-lg rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus shadow-lg shadow-accent-focus/20">
               <span data-design-text-token="label-lg" class="text-label-lg">+ Buat Mode Sendiri</span>
             </button>
           </div>
         </div>
       </main>
+
+      <!-- Modal Buat Mode Sendiri -->
+      <div id="modal-custom-context" class="hidden fixed inset-0 z-50 bg-bg-primary/80 backdrop-blur-lg flex items-center justify-center p-gutter-md">
+        <div class="w-full max-w-md bg-bg-surface border border-text-primary/15 rounded-xl p-gutter-lg flex flex-col gap-gutter-md shadow-2xl">
+          <div class="flex items-center justify-between">
+            <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Buat Mode Konteks</h3>
+            <button id="fk-close-custom-mode" type="button" aria-label="Tutup modal" class="text-text-secondary hover:text-text-primary"><span class="material-symbols-outlined">close</span></button>
+          </div>
+          <label class="flex flex-col gap-1">
+            <span data-design-text-token="label-sm" class="text-label-sm text-text-secondary">Nama Mode</span>
+            <input id="fk-cm-name" type="text" placeholder="Contoh: Mode Skripsi" maxlength="32" class="rounded-md bg-bg-primary border border-border-subtle text-text-primary text-body-md px-gutter-sm py-2">
+          </label>
+          <div class="grid grid-cols-3 gap-gutter-sm">
+            <label class="flex flex-col gap-1">
+              <span data-design-text-token="label-sm" class="text-label-sm text-text-secondary">Fokus (mnt)</span>
+              <input id="fk-cm-focus" type="number" min="10" max="90" value="30" class="rounded-md bg-bg-primary border border-border-subtle text-text-primary text-body-md px-gutter-sm py-2">
+            </label>
+            <label class="flex flex-col gap-1">
+              <span data-design-text-token="label-sm" class="text-label-sm text-text-secondary">Jeda (mnt)</span>
+              <input id="fk-cm-break" type="number" min="3" max="30" value="5" class="rounded-md bg-bg-primary border border-border-subtle text-text-primary text-body-md px-gutter-sm py-2">
+            </label>
+            <label class="flex flex-col gap-1">
+              <span data-design-text-token="label-sm" class="text-label-sm text-text-secondary">Batas (jam)</span>
+              <input id="fk-cm-limit" type="number" min="2" max="12" value="8" class="rounded-md bg-bg-primary border border-border-subtle text-text-primary text-body-md px-gutter-sm py-2">
+            </label>
+          </div>
+          <div class="flex justify-end gap-gutter-sm">
+            <button id="fk-cancel-custom-mode" type="button" class="min-h-[44px] px-gutter-md rounded-md bg-bg-elevated text-text-primary text-label-lg">Batal</button>
+            <button id="fk-save-custom-mode" type="button" class="min-h-[44px] px-gutter-md rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus font-semibold text-label-lg">Simpan Mode</button>
+          </div>
+        </div>
+      </div>
 
       <nav aria-label="Navigasi mobile" class="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-bg-surface/90 backdrop-blur-xl border-t border-text-primary/10 grid grid-cols-4 h-14">
         <a href="01-workspace-utama-idle-state.html" class="flex flex-col items-center justify-center gap-0.5 text-text-secondary"><span class="material-symbols-outlined">home</span><span data-design-text-token="caption-xs" class="text-caption-xs">Home</span></a>

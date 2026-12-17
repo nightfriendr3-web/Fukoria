@@ -1,4 +1,4 @@
-// Fukoria Storage API — Cloudflare Workers + Tigris.
+﻿// Fukoria Storage API â€” Cloudflare Workers + Tigris.
 // Semua upload/download diproksikan melalui Worker agar ukuran dan kuota global dapat ditegakkan.
 const FIREBASE_PROJECT_ID = "fukoria";
 const MAX_FILE_BYTES = 80 * 1024 * 1024;
@@ -14,7 +14,8 @@ const ALLOWED_ORIGINS = new Set([
   "https://localhost",
   "http://localhost:8080",
   "http://localhost:8100",
-  "http://localhost:8001"
+  "http://localhost:8001",
+  "http://127.0.0.1:8001"
 ]);
 const encoder = new TextEncoder();
 let jwksCache = null;
@@ -110,13 +111,16 @@ async function presign(env, method, objectKey, contentType, expiresSeconds) {
 function validContentType(type) { return /^audio\/[a-z0-9.+-]+$/i.test(type || "") || type === "video/mp4"; }
 function validId(id) { return /^[0-9a-f-]{36}$/i.test(id || ""); }
 function objectKey(uid, id) { return "users/" + uid + "/soundscape/" + id; }
+function attachmentObjectKey(uid, id) {
+  return "users/" + uid + "/assistant-attachments/" + id;
+}
 function base64url(text) { return btoa(text).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_"); }
-async function makeDownloadToken(env, uid, id) {
-  const payload = base64url(JSON.stringify({ uid, id, exp: Math.floor(Date.now() / 1000) + 3600 }));
+async function makeDownloadToken(env, uid, id, kind) {
+  const payload = base64url(JSON.stringify({ uid, id, kind: kind || "soundscape", exp: Math.floor(Date.now() / 1000) + 3600 }));
   const signature = hex(await hmac(encoder.encode(env.TIGRIS_SECRET_ACCESS_KEY), payload));
   return payload + "." + signature;
 }
-async function verifyDownloadToken(env, token, expectedId) {
+async function verifyDownloadToken(env, token, expectedId, expectedKind) {
   const parts = String(token || "").split(".");
   if (parts.length !== 2 || !env.TIGRIS_SECRET_ACCESS_KEY) throw new Response("Token unduhan tidak valid.", { status: 401 });
   const expected = hex(await hmac(encoder.encode(env.TIGRIS_SECRET_ACCESS_KEY), parts[0]));
@@ -125,7 +129,7 @@ async function verifyDownloadToken(env, token, expectedId) {
   if (diff !== 0) throw new Response("Token unduhan tidak valid.", { status: 401 });
   let claims; try { claims = decodePart(parts[0]); } catch (_) { throw new Response("Token unduhan tidak valid.", { status: 401 }); }
   const now = Math.floor(Date.now() / 1000);
-  if (!claims || typeof claims.uid !== "string" || !claims.uid || claims.uid.length > 128 || claims.id !== expectedId || !validId(claims.id) || !Number.isFinite(claims.exp) || claims.exp <= now) {
+  if (!claims || typeof claims.uid !== "string" || !claims.uid || claims.uid.length > 128 || claims.id !== expectedId || !validId(claims.id) || claims.kind !== (expectedKind || "soundscape") || !Number.isFinite(claims.exp) || claims.exp <= now) {
     throw new Response("Token unduhan kedaluwarsa atau tidak cocok.", { status: 401 });
   }
   return claims.uid;
@@ -143,6 +147,30 @@ async function streamObject(request, env, uid, id, cors) {
   headers.set("Accept-Ranges", result.headers.get("Accept-Ranges") || "bytes");
   ["Content-Length", "Content-Range"].forEach(function (name) { const value = result.headers.get(name); if (value) headers.set(name, value); });
   return new Response(result.body, { status: result.status, headers });
+}
+async function streamAssistantAttachment(request, env, uid, id, cors) {
+  await quotaCall(env, "read", {});
+  const key = attachmentObjectKey(uid, id);
+  const signed = await presign(env, "GET", key, null, URL_TTL_SECONDS);
+  const result = await fetch(signed);
+
+  if (!result.ok) {
+    return json(
+      { error: result.status === 404 ? "Lampiran tidak ditemukan." : "Tigris gagal mengirim lampiran." },
+      result.status === 404 ? 404 : 502,
+      cors
+    );
+  }
+
+  const headers = new Headers(cors);
+  headers.set("Content-Type", "image/jpeg");
+  headers.set("Cache-Control", "private, no-store");
+  headers.set("X-Content-Type-Options", "nosniff");
+
+  const length = result.headers.get("Content-Length");
+  if (length) headers.set("Content-Length", length);
+
+  return new Response(result.body, { status: 200, headers });
 }
 function quotaStub(env) {
   if (!env.FUKORIA_QUOTA) throw new Error("Pengaman kuota belum dikonfigurasi. Upload dinonaktifkan.");
@@ -262,6 +290,20 @@ export default {
       return json({ ok: true, service: "fukoria-storage-api", storageConfigured: !!(env.TIGRIS_BUCKET && env.TIGRIS_ACCESS_KEY_ID && env.TIGRIS_SECRET_ACCESS_KEY), quotaGuardConfigured: !!env.FUKORIA_QUOTA, baselineConfigured: env.TIGRIS_BASELINE_BYTES !== undefined && /^\d+$/.test(String(env.TIGRIS_BASELINE_BYTES)) }, 200, cors);
     }
     try {
+      const attachmentContentMatch = url.pathname.match(/^\/v1\/assistant-attachments\/([0-9a-f-]{36})\/content$/i);
+      if (request.method === "GET" && attachmentContentMatch) {
+        if (env.TIGRIS_BASELINE_BYTES === undefined || !/^\d+$/.test(String(env.TIGRIS_BASELINE_BYTES))) {
+          return json({ error: "Penyimpanan dinonaktifkan sampai baseline Tigris diverifikasi." }, 503, cors);
+        }
+        const attachmentId = attachmentContentMatch[1];
+        const attachmentUid = await verifyDownloadToken(
+          env,
+          url.searchParams.get("token"),
+          attachmentId,
+          "assistant-attachment"
+        );
+        return await streamAssistantAttachment(request, env, attachmentUid, attachmentId, cors);
+      }
       const contentMatch = url.pathname.match(/^\/v1\/soundscapes\/([0-9a-f-]{36})\/content$/i);
       if (request.method === "GET" && contentMatch) {
         if (env.TIGRIS_BASELINE_BYTES === undefined || !/^\d+$/.test(String(env.TIGRIS_BASELINE_BYTES))) return json({ error: "Akses Soundscape dinonaktifkan sampai baseline bucket Tigris dikonfigurasi." }, 503, cors);
@@ -277,11 +319,111 @@ export default {
         const status = await quotaCall(env, "status", { uid });
         return json({ ...status, safeStorageLimitBytes: MAX_STORAGE_BYTES, safeAccountStorageLimitBytes: MAX_ACCOUNT_STORAGE_BYTES, safeClassALimit: MAX_CLASS_A_MONTH, safeClassBLimit: MAX_CLASS_B_MONTH }, 200, cors);
       }
+      if (request.method === "POST" && url.pathname === "/v1/assistant-attachments/upload") {
+        const contentType = String(request.headers.get("Content-Type") || "").toLowerCase().trim();
+        const expectedSize = Number(request.headers.get("X-File-Size"));
+
+        if (contentType !== "image/jpeg") {
+          return json({ error: "Lampiran hanya menerima JPEG." }, 415, cors);
+        }
+        if (!Number.isSafeInteger(expectedSize) || expectedSize <= 0 ||
+            expectedSize > 2 * 1024 * 1024 || !request.body) {
+          return json({ error: "Ukuran lampiran maksimal 2 MB." }, 413, cors);
+        }
+
+        const id = crypto.randomUUID();
+        const key = attachmentObjectKey(uid, id);
+        const reservationId = crypto.randomUUID();
+
+        await quotaCall(env, "reserve", { id: reservationId, key, size: expectedSize, uid });
+
+        let actualSize = 0;
+        let uploadAttempted = false;
+
+        try {
+          const signed = await presign(env, "PUT", key, contentType, URL_TTL_SECONDS);
+          const countedBody = request.body.pipeThrough(new TransformStream({
+            transform(chunk, controller) {
+              actualSize += chunk.byteLength;
+              if (actualSize > expectedSize || actualSize > 2 * 1024 * 1024) {
+                throw new Error("Ukuran aktual lampiran melebihi batas.");
+              }
+              controller.enqueue(chunk);
+            },
+            flush() {
+              if (actualSize !== expectedSize) {
+                throw new Error("Ukuran lampiran tidak cocok dengan metadata upload.");
+              }
+            }
+          }));
+
+          uploadAttempted = true;
+          const uploaded = await fetch(signed, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "image/jpeg",
+              "Content-Length": String(expectedSize)
+            },
+            body: countedBody
+          });
+
+          if (!uploaded.ok) {
+            const errorBody = await uploaded.text().catch(() => "");
+            const getXmlValue = (tag) => {
+              const match = errorBody.match(new RegExp("<" + tag + ">([\\s\\S]*?)</" + tag + ">","i"));
+              return match ? match[1].replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").slice(0, 300) : "";
+            };
+            const errorCode = getXmlValue("Code") || "UnknownError";
+            const errorMessage = getXmlValue("Message") || "Tidak ada pesan dari Tigris.";
+            const requestId = uploaded.headers.get("x-amz-request-id") || uploaded.headers.get("x-request-id") || "unknown";
+
+            console.error("TIGRIS_ATTACHMENT_UPLOAD_ERROR", JSON.stringify({
+              status: uploaded.status,
+              code: errorCode,
+              message: errorMessage,
+              requestId: requestId
+            }));
+
+            throw new Error("Tigris menolak upload (" + uploaded.status + "): " + errorCode + " - " + errorMessage);
+          }
+
+          await quotaCall(env, "commit", { id: reservationId });
+
+          return json({
+            id,
+            contentType: "image/jpeg",
+            size: actualSize
+          }, 200, cors);
+
+        } catch (error) {
+          let cleanupConfirmed = false;
+
+          if (uploadAttempted) {
+            try {
+              const cleanupUrl = await presign(env, "DELETE", key, null, URL_TTL_SECONDS);
+              const cleanup = await fetch(cleanupUrl, { method: "DELETE" });
+              cleanupConfirmed = cleanup.ok || cleanup.status === 404;
+            } catch (_) {}
+          }
+
+          if (cleanupConfirmed) {
+            await quotaCall(env, "delete", { key }).catch(() => {});
+          }
+
+          if (!uploadAttempted || cleanupConfirmed) {
+            await quotaCall(env, "rollback", { id: reservationId }).catch(() => {});
+          } else {
+            console.error("Pembersihan lampiran belum terkonfirmasi; reservasi kuota dipertahankan.");
+          }
+
+          throw error;
+        }
+      }
       if (request.method === "POST" && url.pathname === "/v1/soundscapes/upload") {
         const name = decodeURIComponent(request.headers.get("X-File-Name") || "").trim();
         const contentType = String(request.headers.get("Content-Type") || "").toLowerCase();
         const expectedSize = Number(request.headers.get("X-File-Size"));
-        if (name.length < 2 || name.length > 40) return json({ error: "Nama lagu harus 2–40 karakter." }, 400, cors);
+        if (name.length < 2 || name.length > 40) return json({ error: "Nama lagu harus 2â€“40 karakter." }, 400, cors);
         if (!validContentType(contentType)) return json({ error: "Format file tidak didukung." }, 415, cors);
         if (!Number.isSafeInteger(expectedSize) || expectedSize <= 0 || expectedSize > MAX_FILE_BYTES || !request.body) return json({ error: "Ukuran file maksimal 80 MB." }, 413, cors);
         const id = crypto.randomUUID(), key = objectKey(uid, id), reservationId = crypto.randomUUID();
@@ -319,6 +461,14 @@ export default {
           }
           throw error;
         }
+      }
+      const attachmentDownloadMatch = url.pathname.match(/^\/v1\/assistant-attachments\/([0-9a-f-]{36})\/download-url$/i);
+      if (request.method === "GET" && attachmentDownloadMatch) {
+        const attachmentId = attachmentDownloadMatch[1];
+        const token = await makeDownloadToken(env, uid, attachmentId, "assistant-attachment");
+        const downloadUrl = url.origin + "/v1/assistant-attachments/" +
+          encodeURIComponent(attachmentId) + "/content?token=" + encodeURIComponent(token);
+        return json({ url: downloadUrl, expiresIn: 3600 }, 200, cors);
       }
       const match = url.pathname.match(/^\/v1\/soundscapes\/([0-9a-f-]{36})(?:\/(download-url))?$/i);
       if (!match) return json({ error: "Endpoint tidak ditemukan." }, 404, cors);

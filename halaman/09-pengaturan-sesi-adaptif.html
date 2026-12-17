@@ -3,7 +3,7 @@
 <link rel="icon" type="image/png" href="../aset/favicon.png">
 <link rel="apple-touch-icon" href="../aset/app-icon-192.png">
 <link rel="stylesheet" href="../aset/fukoria.css">
-<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=10"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=5"></script>
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=11"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=13"></script><script defer src="../aset/settings.js?v=3"></script>
 
   <meta charset="UTF-8">
   <title>Pengaturan: Sesi Adaptif — Fukoria</title>
@@ -199,9 +199,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Aktifkan Sesi Adaptif</h2>
               <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">OFF = timer tetap (berguna untuk demo dan perbandingan data).</p>
             </div>
-            <label class="inline-flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-full bg-focus-container border border-accent-focus/40 cursor-pointer">
-              <input type="checkbox" checked class="w-5 h-5 rounded-sm bg-bg-primary border-border-subtle text-accent-focus focus:ring-accent-focus">
-              <span data-design-text-token="label-lg" class="text-label-lg text-on-focus-container">ON</span>
+            <label id="fk-adaptif-pill" class="inline-flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-full bg-focus-container border border-accent-focus/40 cursor-pointer">
+              <input type="checkbox" checked data-fk-setting="adaptive.enabled" class="w-5 h-5 rounded-sm bg-bg-primary border-border-subtle text-accent-focus focus:ring-accent-focus">
+              <span id="fk-adaptif-status" data-design-text-token="label-lg" class="text-label-lg text-on-focus-container">ON</span>
             </label>
           </article>
 
@@ -218,7 +218,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <span data-design-text-token="body-md" class="text-body-md text-text-primary">Durasi sesi default</span>
                   <span id="sesi-val" data-design-text-token="label-lg" class="font-display text-label-lg text-accent-focus tabular-nums">25 mnt</span>
                 </div>
-                <input type="range" min="15" max="60" value="25" oninput="document.getElementById(&#39;sesi-val&#39;).textContent = this.value + &#39; mnt&#39;" class="w-full h-2 rounded-full bg-bg-primary accent-accent-focus cursor-pointer">
+                <input type="range" min="15" max="60" step="5" value="25" data-fk-setting="adaptive.focus" class="w-full h-2 rounded-full bg-bg-primary accent-accent-focus cursor-pointer">
                 <div class="flex justify-between text-caption-xs text-text-secondary"><span>15 mnt</span><span>60 mnt</span></div>
               </label>
 
@@ -227,7 +227,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <span data-design-text-token="body-md" class="text-body-md text-text-primary">Durasi jeda</span>
                   <span id="jeda-val" data-design-text-token="label-lg" class="font-display text-label-lg text-accent-break tabular-nums">5 mnt</span>
                 </div>
-                <input type="range" min="3" max="15" value="5" oninput="document.getElementById(&#39;jeda-val&#39;).textContent = this.value + &#39; mnt&#39;" class="w-full h-2 rounded-full bg-bg-primary accent-accent-break cursor-pointer">
+                <input type="range" min="3" max="15" step="1" value="5" data-fk-setting="adaptive.break" class="w-full h-2 rounded-full bg-bg-primary accent-accent-break cursor-pointer">
                 <div class="flex justify-between text-caption-xs text-text-secondary"><span>3 mnt</span><span>15 mnt</span></div>
               </label>
             </div>
@@ -235,9 +235,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <div class="flex flex-col gap-gutter-sm">
               <span data-design-text-token="body-md" class="text-body-md text-text-primary">Sensitivitas</span>
               <div class="grid grid-cols-3 gap-gutter-sm">
-                <button type="button" class="min-h-[44px] rounded-md bg-bg-elevated/50 border border-text-primary/10 text-text-secondary hover:text-text-primary text-label-lg">Santai</button>
-                <button type="button" aria-pressed="true" class="min-h-[44px] rounded-md bg-focus-container border border-accent-focus text-on-focus-container text-label-lg">Normal</button>
-                <button type="button" class="min-h-[44px] rounded-md bg-bg-elevated/50 border border-text-primary/10 text-text-secondary hover:text-text-primary text-label-lg">Ketat</button>
+                <button type="button" data-fk-choice="adaptive-sensitivity" data-fk-choice-value="Santai" aria-pressed="false" class="min-h-[44px] rounded-md bg-bg-elevated/50 border border-text-primary/10 text-text-secondary hover:text-text-primary text-label-lg">Santai</button>
+                <button type="button" data-fk-choice="adaptive-sensitivity" data-fk-choice-value="Normal" aria-pressed="true" class="min-h-[44px] rounded-md bg-focus-container border border-accent-focus text-on-focus-container text-label-lg">Normal</button>
+                <button type="button" data-fk-choice="adaptive-sensitivity" data-fk-choice-value="Ketat" aria-pressed="false" class="min-h-[44px] rounded-md bg-bg-elevated/50 border border-text-primary/10 text-text-secondary hover:text-text-primary text-label-lg">Ketat</button>
               </div>
             </div>
           </article>
@@ -257,7 +257,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                     <th class="py-2.5 px-gutter-md">Rekomendasi Jeda</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-text-primary/10 text-label-lg">
+                <tbody id="fk-adaptif-preview-body" class="divide-y divide-text-primary/10 text-label-lg">
                   <tr>
                     <td class="py-3 px-gutter-md text-energy-5">Energi 4–5 &amp; mata tidak lelah</td>
                     <td class="py-3 px-gutter-md font-display text-text-primary">40 mnt</td>
@@ -287,20 +287,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
               <label class="p-gutter-md rounded-md bg-bg-surface/70 border border-text-primary/10 flex flex-col gap-gutter-xs">
                 <div class="flex justify-between"><span data-design-text-token="label-lg" class="text-label-lg text-text-primary">Energi</span><span id="sim-e" class="font-display text-label-lg text-accent-teal">4</span></div>
-                <input id="in-e" type="range" min="1" max="5" value="4" oninput="calcSim()" class="w-full h-2 rounded-full bg-bg-primary accent-accent-teal cursor-pointer">
+                <input id="in-e" type="range" min="1" max="5" value="4" class="w-full h-2 rounded-full bg-bg-primary accent-accent-teal cursor-pointer">
               </label>
               <label class="p-gutter-md rounded-md bg-bg-surface/70 border border-text-primary/10 flex flex-col gap-gutter-xs">
                 <div class="flex justify-between"><span data-design-text-token="label-lg" class="text-label-lg text-text-primary">Fokus</span><span id="sim-f" class="font-display text-label-lg text-accent-focus">4</span></div>
-                <input id="in-f" type="range" min="1" max="5" value="4" oninput="calcSim()" class="w-full h-2 rounded-full bg-bg-primary accent-accent-focus cursor-pointer">
+                <input id="in-f" type="range" min="1" max="5" value="4" class="w-full h-2 rounded-full bg-bg-primary accent-accent-focus cursor-pointer">
               </label>
               <label class="p-gutter-md rounded-md bg-bg-surface/70 border border-text-primary/10 flex flex-col gap-gutter-xs">
                 <div class="flex justify-between"><span data-design-text-token="label-lg" class="text-label-lg text-text-primary">Kelelahan Mata</span><span id="sim-m" class="font-display text-label-lg text-accent-warning">2</span></div>
-                <input id="in-m" type="range" min="1" max="5" value="2" oninput="calcSim()" class="w-full h-2 rounded-full bg-bg-primary accent-accent-warning cursor-pointer">
+                <input id="in-m" type="range" min="1" max="5" value="2" class="w-full h-2 rounded-full bg-bg-primary accent-accent-warning cursor-pointer">
               </label>
             </div>
             <div class="p-gutter-md rounded-md bg-bg-primary/70 border border-accent-focus/40 flex flex-wrap items-center justify-between gap-gutter-sm">
               <span data-design-text-token="body-md" class="text-body-md text-text-primary">Durasi sesi berikutnya: <strong id="sim-result" class="font-display text-accent-teal">40 menit</strong></span>
-              <button type="button" onclick="resetSim()" class="min-h-[44px] px-gutter-md rounded-md bg-bg-elevated/70 border border-text-primary/10 text-text-primary hover:bg-bg-elevated text-label-lg">Reset ke default</button>
+              <button id="fk-reset-sim" type="button" class="min-h-[44px] px-gutter-md rounded-md bg-bg-elevated/70 border border-text-primary/10 text-text-primary hover:bg-bg-elevated text-label-lg">Reset ke default</button>
             </div>
           </article>
         </div>
@@ -315,26 +315,4 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </nav>
     </div>
   </div>
-  <script>
-    function calcSim() {
-      var e = parseInt(document.getElementById('in-e').value, 10);
-      var f = parseInt(document.getElementById('in-f').value, 10);
-      var m = parseInt(document.getElementById('in-m').value, 10);
-      document.getElementById('sim-e').textContent = e;
-      document.getElementById('sim-f').textContent = f;
-      document.getElementById('sim-m').textContent = m;
-      var mins = 25;
-      if (e <= 2 || m >= 4) mins = 15;
-      else if (e >= 4 && m <= 2 && f >= 3) mins = 40;
-      document.getElementById('sim-result').textContent = mins + ' menit';
-    }
-    function resetSim() {
-      document.getElementById('in-e').value = 4;
-      document.getElementById('in-f').value = 4;
-      document.getElementById('in-m').value = 2;
-      calcSim();
-    }
-  </script>
-
-
 </body></html>

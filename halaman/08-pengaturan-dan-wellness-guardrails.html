@@ -3,8 +3,8 @@
 <link rel="icon" type="image/png" href="../aset/favicon.png">
 <link rel="apple-touch-icon" href="../aset/app-icon-192.png">
 <link rel="stylesheet" href="../aset/fukoria.css">
-<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=10"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=5"></script>
-  <script defer src="../aset/settings.js?v=1"></script>
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=11"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=13"></script>
+  <script defer src="../aset/settings.js?v=3"></script>
 
   <meta charset="UTF-8">
   <title>Pengaturan &amp; Wellness Guardrails — Fukoria</title>
@@ -402,9 +402,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Membuka kunci Hard Stop dengan menuliskan alasan. Setiap alasan tercatat otomatis di laporan Insights.</p>
                 </div>
               </div>
-              <button type="button" onclick="openModal(&#39;modal-override&#39;)" class="min-h-[44px] px-gutter-md rounded-md bg-warning-container border border-accent-warning/50 text-on-warning-container hover:opacity-90">
-                <span data-design-text-token="label-lg" class="text-label-lg">Buka Override Darurat</span>
-              </button>
+              <div class="flex flex-col gap-1 items-start sm:items-end">
+                <button type="button" onclick="openModal(&#39;modal-override&#39;)" class="min-h-[44px] px-gutter-md rounded-md bg-warning-container border border-accent-warning/50 text-on-warning-container hover:opacity-90">
+                  <span data-design-text-token="label-lg" class="text-label-lg">Buka Override Darurat</span>
+                </button>
+                <span id="fk-override-status" data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">Belum ada riwayat override tercatat.</span>
+              </div>
             </article>
           </section>
 
@@ -790,57 +793,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <!-- PANEL 8: POSTURE CHECK-LITE -->
           <section id="panel-posture" role="tabpanel" class="settings-panel hidden flex flex-col gap-gutter-lg">
             <article class="bg-bg-surface/60 backdrop-blur-xl border border-text-primary/10 rounded-lg p-gutter-lg flex flex-col gap-gutter-lg shadow-lg">
-              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div>
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Posture Check-lite</h2>
+                <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Pemeriksaan postur tubuh secara ringan dan opsional.</p>
+              </div>
+
+              <div class="p-gutter-md rounded-md bg-warning-container/40 border border-accent-warning/30 flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-accent-warning">info</span>
                 <div>
-                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Posture Check-lite</h2>
-                  <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Deteksi postur membungkuk secara ringan dan opsional.</p>
+                  <p data-design-text-token="body-md" class="text-body-md text-text-primary">Deteksi Postur Otomatis Belum Tersedia</p>
+                  <p data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">Pemeriksaan postur berbasis kamera belum aktif di versi web ini. Kontrol kalibrasi dan deteksi otomatis dinonaktifkan.</p>
                 </div>
-                <label class="inline-flex items-center gap-gutter-sm px-gutter-md py-2 rounded-full bg-bg-elevated/70 border border-text-primary/10 cursor-pointer">
-                  <input type="checkbox" class="w-5 h-5 rounded-sm bg-bg-primary border-border-subtle text-accent-focus">
-                  <span data-design-text-token="label-lg" class="text-label-lg text-text-primary">Aktifkan</span>
-                </label>
-              </div>
-
-              <div class="p-gutter-md rounded-md bg-break-container/50 border border-accent-break/30 flex items-center gap-gutter-sm">
-                <span class="material-symbols-outlined text-accent-break">verified_user</span>
-                <p data-design-text-token="label-lg" class="text-label-lg text-on-break-container">Video tidak direkam atau dikirim. Semua analisis berjalan lokal di browser.</p>
-              </div>
-
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-                <div class="p-gutter-md rounded-md bg-bg-elevated/50 border border-text-primary/10 flex items-center justify-between gap-gutter-sm">
-                  <div>
-                    <p data-design-text-token="body-md" class="text-body-md text-text-primary">Status Izin Kamera</p>
-                    <p data-design-text-token="caption-xs" class="text-caption-xs text-accent-warning">Belum diizinkan</p>
-                  </div>
-                  <button type="button" class="min-h-[44px] px-gutter-sm rounded-md bg-bg-primary border border-border-subtle text-label-lg text-text-primary">Minta Izin</button>
-                </div>
-
-                <div class="p-gutter-md rounded-md bg-bg-elevated/50 border border-text-primary/10 flex items-center justify-between gap-gutter-sm">
-                  <div>
-                    <p data-design-text-token="body-md" class="text-body-md text-text-primary">Kalibrasi Postur Tegak</p>
-                    <p data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">Duduk tegak lalu tekan tombol</p>
-                  </div>
-                  <button type="button" class="min-h-[44px] px-gutter-sm rounded-md bg-focus-container border border-accent-focus/40 text-label-lg text-on-focus-container">Kalibrasi</button>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-                <label class="flex flex-col gap-gutter-xs">
-                  <span data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Sensitivitas Deteksi</span>
-                  <select class="rounded-md bg-bg-primary border border-border-subtle text-text-primary text-body-md px-gutter-sm py-2">
-                    <option>Rendah</option>
-                    <option selected>Normal</option>
-                    <option>Tinggi</option>
-                  </select>
-                </label>
-                <label class="flex flex-col gap-gutter-xs">
-                  <span data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Interval Cek</span>
-                  <select class="rounded-md bg-bg-primary border border-border-subtle text-text-primary text-body-md px-gutter-sm py-2">
-                    <option>Setiap 5 menit</option>
-                    <option selected>Setiap 10 menit</option>
-                    <option>Setiap 15 menit</option>
-                  </select>
-                </label>
               </div>
             </article>
           </section>
@@ -853,7 +816,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Motivasi &amp; Personalisasi</h2>
                   <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Menghargai disiplin istirahat, bukan jam kerja terlama.</p>
                 </div>
-                <span data-design-text-token="label-sm" class="px-gutter-sm py-1 rounded-full bg-break-container text-on-break-container border border-accent-break/40 text-label-sm">6 Hari Sehat</span>
+                <span id="fk-p8-motiv-streak" data-design-text-token="label-sm" class="px-gutter-sm py-1 rounded-full bg-break-container text-on-break-container border border-accent-break/40 text-label-sm">0 Hari Sehat</span>
               </div>
 
               <!-- Lencana Istirahat Disiplin -->
@@ -914,7 +877,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <div class="p-gutter-md rounded-lg bg-gradient-to-br from-focus-container to-bg-elevated border border-accent-focus/30 flex flex-wrap items-center justify-between gap-gutter-md">
                 <div>
                   <p data-design-text-token="label-sm" class="text-label-sm text-accent-teal">Kartu Ringkasan Mingguan</p>
-                  <p data-design-text-token="body-md" class="text-body-md text-text-primary">Fokus Sehat: 18 jam • Kepatuhan Jeda: 92%</p>
+                  <p id="fk-p8-motiv-summary" data-design-text-token="body-md" class="text-body-md text-text-primary">Fokus Minggu Ini: 0 jam • Belum ada data jeda</p>
                 </div>
                 <button type="button" class="min-h-[44px] px-gutter-md rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus font-semibold">
                   <span data-design-text-token="label-lg" class="text-label-lg">Bagikan Gambar</span>
@@ -934,20 +897,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <div class="p-gutter-md rounded-md bg-break-container/50 border border-accent-break/30 flex items-center gap-gutter-sm">
                 <span class="material-symbols-outlined text-accent-break">smartphone</span>
                 <p data-design-text-token="label-lg" class="text-label-lg text-on-break-container">Data hanya tersimpan di perangkat ini. Tidak ada server eksternal yang membaca riwayat Anda.</p>
-              </div>
-
-              <!-- Mode Demo Presentasi -->
-              <div class="p-gutter-md rounded-md bg-focus-container/50 border border-accent-focus/40 flex flex-wrap items-center justify-between gap-gutter-md">
-                <div>
-                  <div class="flex items-center gap-gutter-xs">
-                    <span class="material-symbols-outlined text-accent-focus text-[20px]">science</span>
-                    <p data-design-text-token="body-md" class="font-semibold text-body-md text-text-primary">Mode Demo (Presentasi Juri)</p>
-                  </div>
-                  <p data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">Isi otomatis data contoh 14 hari agar grafik Insights langsung penuh saat demo.</p>
-                </div>
-                <button type="button" class="min-h-[44px] px-gutter-md rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus font-semibold">
-                  <span data-design-text-token="label-lg" class="text-label-lg">Aktifkan Mode Demo</span>
-                </button>
               </div>
 
               <!-- Export / Import -->
@@ -1035,7 +984,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <textarea rows="3" placeholder="Contoh: Harus mengirim tugas akhir sebelum pukul 23:59..." class="w-full rounded-md bg-bg-primary border border-border-subtle text-text-primary text-body-md p-gutter-sm"></textarea>
       <div class="flex justify-end gap-gutter-sm">
         <button type="button" onclick="closeModal(&#39;modal-override&#39;)" class="min-h-[44px] px-gutter-md rounded-md bg-bg-elevated text-text-primary text-label-lg">Batal</button>
-        <button type="button" onclick="closeModal(&#39;modal-override&#39;)" class="min-h-[44px] px-gutter-md rounded-md bg-warning-container border border-accent-warning/50 text-on-warning-container text-label-lg">Catat &amp; Buka Kunci</button>
+        <button type="button" class="min-h-[44px] px-gutter-md rounded-md bg-warning-container border border-accent-warning/50 text-on-warning-container text-label-lg">Catat &amp; Buka Kunci</button>
       </div>
     </div>
   </div>
@@ -1050,7 +999,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Seluruh riwayat sesi, skor energi, lencana, dan pengaturan lokal akan dihapus permanen.</p>
       <div class="flex justify-end gap-gutter-sm">
         <button type="button" onclick="closeModal(&#39;modal-delete&#39;)" class="min-h-[44px] px-gutter-md rounded-md bg-bg-elevated text-text-primary text-label-lg">Batal</button>
-        <button type="button" onclick="closeModal(&#39;modal-delete&#39;)" class="min-h-[44px] px-gutter-md rounded-md bg-danger-container border border-accent-danger/50 text-on-danger-container text-label-lg">Ya, Hapus Permanen</button>
+        <button type="button" class="min-h-[44px] px-gutter-md rounded-md bg-danger-container border border-accent-danger/50 text-on-danger-container text-label-lg">Ya, Hapus Permanen</button>
       </div>
     </div>
   </div>
@@ -1066,7 +1015,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <p data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">Komposisi volume mixer saat ini akan disimpan sebagai preset baru.</p>
       <div class="flex justify-end gap-gutter-sm">
         <button type="button" onclick="closeModal(&#39;modal-preset&#39;)" class="min-h-[44px] px-gutter-md rounded-md bg-bg-elevated text-text-primary text-label-lg">Batal</button>
-        <button type="button" onclick="closeModal(&#39;modal-preset&#39;)" class="min-h-[44px] px-gutter-md rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus font-semibold text-label-lg">Simpan Preset</button>
+        <button type="button" class="min-h-[44px] px-gutter-md rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus font-semibold text-label-lg">Simpan Preset</button>
       </div>
     </div>
   </div>

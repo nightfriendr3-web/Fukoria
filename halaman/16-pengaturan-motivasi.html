@@ -3,7 +3,7 @@
 <link rel="icon" type="image/png" href="../aset/favicon.png">
 <link rel="apple-touch-icon" href="../aset/app-icon-192.png">
 <link rel="stylesheet" href="../aset/fukoria.css">
-<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=10"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=5"></script>
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=11"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=13"></script><script defer src="../aset/settings.js?v=3"></script>
 
   <meta charset="UTF-8">
   <title>Pengaturan: Motivasi — Fukoria</title>
@@ -180,17 +180,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <article class="bg-bg-surface/60 backdrop-blur-xl border border-accent-break/30 rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md shadow-lg">
             <div>
               <span data-design-text-token="label-sm" class="text-label-sm text-accent-break">Streak Fokus Sehat</span>
-              <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary">6 Hari Berturut-turut</h2>
-              <p data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">Dihitung dari kepatuhan istirahat, bukan lamanya jam kerja.</p>
+              <h2 id="fk-motiv-streak" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary">0 Hari Berturut-turut</h2>
+              <p data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">Dihitung dari catatan sesi fokus harian pada perangkat/akun ini.</p>
             </div>
             <div class="flex items-center gap-1.5">
-              <span class="w-8 h-8 rounded-md bg-break-container border border-accent-break/40 text-on-break-container flex items-center justify-center text-label-sm">Sn</span>
-              <span class="w-8 h-8 rounded-md bg-break-container border border-accent-break/40 text-on-break-container flex items-center justify-center text-label-sm">Sl</span>
-              <span class="w-8 h-8 rounded-md bg-break-container border border-accent-break/40 text-on-break-container flex items-center justify-center text-label-sm">Rb</span>
-              <span class="w-8 h-8 rounded-md bg-break-container border border-accent-break/40 text-on-break-container flex items-center justify-center text-label-sm">Km</span>
-              <span class="w-8 h-8 rounded-md bg-break-container border border-accent-break/40 text-on-break-container flex items-center justify-center text-label-sm">Jm</span>
-              <span class="w-8 h-8 rounded-md bg-break-container border border-accent-break/40 text-on-break-container flex items-center justify-center text-label-sm">Sb</span>
-              <span class="w-8 h-8 rounded-md bg-bg-elevated/60 border border-text-primary/10 text-text-secondary flex items-center justify-center text-label-sm">Mg</span>
+              <span id="fk-day-0" class="w-8 h-8 rounded-md bg-bg-elevated/60 border border-text-primary/10 text-text-secondary flex items-center justify-center text-label-sm">Sn</span>
+              <span id="fk-day-1" class="w-8 h-8 rounded-md bg-bg-elevated/60 border border-text-primary/10 text-text-secondary flex items-center justify-center text-label-sm">Sl</span>
+              <span id="fk-day-2" class="w-8 h-8 rounded-md bg-bg-elevated/60 border border-text-primary/10 text-text-secondary flex items-center justify-center text-label-sm">Rb</span>
+              <span id="fk-day-3" class="w-8 h-8 rounded-md bg-bg-elevated/60 border border-text-primary/10 text-text-secondary flex items-center justify-center text-label-sm">Km</span>
+              <span id="fk-day-4" class="w-8 h-8 rounded-md bg-bg-elevated/60 border border-text-primary/10 text-text-secondary flex items-center justify-center text-label-sm">Jm</span>
+              <span id="fk-day-5" class="w-8 h-8 rounded-md bg-bg-elevated/60 border border-text-primary/10 text-text-secondary flex items-center justify-center text-label-sm">Sb</span>
+              <span id="fk-day-6" class="w-8 h-8 rounded-md bg-bg-elevated/60 border border-text-primary/10 text-text-secondary flex items-center justify-center text-label-sm">Mg</span>
             </div>
           </article>
 
@@ -198,20 +198,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <article class="bg-bg-surface/60 backdrop-blur-xl border border-text-primary/10 rounded-lg p-gutter-lg flex flex-col gap-gutter-md shadow-lg">
             <div>
               <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Lencana Kesehatan</h2>
-              <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Terbuka otomatis saat Anda konsisten menjaga jeda dan batas malam.</p>
+              <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Terbuka otomatis dari catatan jeda dan sesi fokus nyata Anda.</p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
               <div class="p-gutter-md rounded-md bg-break-container/40 border border-accent-break/40 flex items-center gap-gutter-sm">
                 <span class="material-symbols-outlined text-accent-break">visibility</span>
-                <div><p data-design-text-token="label-lg" class="text-label-lg text-text-primary">Mata Sehat</p><p data-design-text-token="caption-xs" class="text-caption-xs text-accent-teal">Terbuka</p></div>
+                <div><p data-design-text-token="label-lg" class="text-label-lg text-text-primary">Mata Sehat</p><p id="fk-badge-eye" data-design-text-token="caption-xs" class="text-caption-xs text-accent-teal">Progres (0/10 jeda)</p></div>
               </div>
               <div class="p-gutter-md rounded-md bg-break-container/40 border border-accent-break/40 flex items-center gap-gutter-sm">
-                <span class="material-symbols-outlined text-accent-break">bedtime</span>
-                <div><p data-design-text-token="label-lg" class="text-label-lg text-text-primary">Tidur Tepat Waktu</p><p data-design-text-token="caption-xs" class="text-caption-xs text-accent-teal">Terbuka</p></div>
+                <span class="material-symbols-outlined text-accent-break">local_fire_department</span>
+                <div><p data-design-text-token="label-lg" class="text-label-lg text-text-primary">Konsisten 3 Hari</p><p id="fk-badge-break" data-design-text-token="caption-xs" class="text-caption-xs text-accent-teal">Progres (0/3 hari)</p></div>
               </div>
               <div class="p-gutter-md rounded-md bg-bg-elevated/40 border border-text-primary/10 flex items-center gap-gutter-sm">
-                <span class="material-symbols-outlined text-text-secondary">lock</span>
-                <div><p data-design-text-token="label-lg" class="text-label-lg text-text-primary">Disiplin Jeda</p><p data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">Terkunci (7/10)</p></div>
+                <span class="material-symbols-outlined text-accent-focus">emoji_events</span>
+                <div><p data-design-text-token="label-lg" class="text-label-lg text-text-primary">Target Mingguan</p><p id="fk-badge-target" data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">Progres (0/5 hari)</p></div>
               </div>
             </div>
           </article>
@@ -222,24 +222,24 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <div class="flex items-center justify-between">
                 <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Target Mingguan</h2>
                 <div class="flex items-center gap-gutter-xs">
-                  <button type="button" aria-label="Kurangi target" class="w-8 h-8 rounded-md bg-bg-elevated text-text-primary">-</button>
-                  <span class="font-display text-label-lg text-accent-focus px-2">5 hari</span>
-                  <button type="button" aria-label="Tambah target" class="w-8 h-8 rounded-md bg-bg-elevated text-text-primary">+</button>
+                  <button id="fk-target-minus" type="button" aria-label="Kurangi target" class="w-8 h-8 rounded-md bg-bg-elevated text-text-primary">-</button>
+                  <span id="fk-target-val" class="font-display text-label-lg text-accent-focus px-2">5 hari</span>
+                  <button id="fk-target-plus" type="button" aria-label="Tambah target" class="w-8 h-8 rounded-md bg-bg-elevated text-text-primary">+</button>
                 </div>
               </div>
-              <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">5 hari tanpa melewati batas jam kerja harian.</p>
-              <div class="w-full h-2.5 rounded-full bg-bg-primary overflow-hidden"><div class="h-full w-4/5 rounded-full bg-accent-break"></div></div>
-              <span data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">Progres minggu ini: 4 / 5 hari tercapai</span>
+              <p id="fk-target-desc" data-design-text-token="label-lg" class="text-label-lg text-text-secondary">5 hari tanpa melewati batas jam kerja harian.</p>
+              <div class="w-full h-2.5 rounded-full bg-bg-primary overflow-hidden"><div id="fk-target-progress-bar" class="h-full w-0 rounded-full bg-accent-break transition-all"></div></div>
+              <span id="fk-target-progress-text" data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">Progres minggu ini: 0 / 5 hari tercapai</span>
             </article>
 
             <article class="bg-bg-surface/60 backdrop-blur-xl border border-text-primary/10 rounded-lg p-gutter-lg flex flex-col gap-gutter-sm shadow-lg">
               <div class="flex items-center justify-between">
                 <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Ritual Penutup Hari</h2>
-                <input type="time" value="21:00" class="rounded-md bg-bg-primary border border-border-subtle text-text-primary px-2 py-1 text-label-sm">
+                <input id="fk-ritual-time" type="time" value="21:00" data-fk-setting="motivation.ritualTime" aria-label="Jam ritual penutup hari" class="rounded-md bg-bg-primary border border-border-subtle text-text-primary px-2 py-1 text-label-sm">
               </div>
-              <label class="flex items-center gap-gutter-sm text-label-lg text-text-primary cursor-pointer"><input type="checkbox" checked class="rounded-sm bg-bg-primary border-border-subtle text-accent-break"><span>Tutup tab</span></label>
-              <label class="flex items-center gap-gutter-sm text-label-lg text-text-primary cursor-pointer"><input type="checkbox" checked class="rounded-sm bg-bg-primary border-border-subtle text-accent-break"><span>Catat 1 hal baik</span></label>
-              <label class="flex items-center gap-gutter-sm text-label-lg text-text-primary cursor-pointer"><input type="checkbox" class="rounded-sm bg-bg-primary border-border-subtle text-accent-break"><span>Rapikan meja</span></label>
+              <label class="flex items-center gap-gutter-sm text-label-lg text-text-primary cursor-pointer"><input type="checkbox" data-fk-setting="motivation.closeTabs" checked class="rounded-sm bg-bg-primary border-border-subtle text-accent-break"><span>Tutup tab</span></label>
+              <label class="flex items-center gap-gutter-sm text-label-lg text-text-primary cursor-pointer"><input type="checkbox" data-fk-setting="motivation.gratitude" checked class="rounded-sm bg-bg-primary border-border-subtle text-accent-break"><span>Catat 1 hal baik</span></label>
+              <label class="flex items-center gap-gutter-sm text-label-lg text-text-primary cursor-pointer"><input type="checkbox" data-fk-setting="motivation.tidyDesk" class="rounded-sm bg-bg-primary border-border-subtle text-accent-break"><span>Rapikan meja</span></label>
             </article>
           </div>
 
@@ -247,11 +247,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <article class="bg-gradient-to-br from-focus-container to-bg-elevated border border-accent-focus/30 rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md shadow-lg">
             <div>
               <span data-design-text-token="label-sm" class="text-label-sm text-accent-teal">Ringkasan Mingguan</span>
-              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">18 Jam Fokus Sehat • 92% Kepatuhan Jeda</h2>
+              <h2 id="fk-motiv-summary" data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">0 Jam Fokus Minggu Ini • Belum ada data jeda</h2>
             </div>
             <div class="flex flex-wrap gap-gutter-sm">
-              <button type="button" class="min-h-[44px] px-gutter-md rounded-md bg-bg-surface/80 border border-text-primary/10 text-text-primary text-label-lg">Unduh Gambar</button>
-              <button type="button" class="min-h-[44px] px-gutter-md rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus text-label-lg">Bagikan</button>
+              <button id="fk-motiv-download" type="button" class="min-h-[44px] px-gutter-md rounded-md bg-bg-surface/80 border border-text-primary/10 text-text-primary text-label-lg">Unduh Gambar</button>
+              <button id="fk-motiv-share" type="button" class="min-h-[44px] px-gutter-md rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus text-label-lg">Bagikan</button>
             </div>
           </article>
         </div>

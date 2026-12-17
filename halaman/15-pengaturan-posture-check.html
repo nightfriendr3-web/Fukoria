@@ -3,7 +3,7 @@
 <link rel="icon" type="image/png" href="../aset/favicon.png">
 <link rel="apple-touch-icon" href="../aset/app-icon-192.png">
 <link rel="stylesheet" href="../aset/fukoria.css">
-<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=10"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=5"></script>
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=11"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=13"></script><script defer src="../aset/settings.js?v=3"></script>
 
   <meta charset="UTF-8">
   <title>Pengaturan: Posture Check — Fukoria</title>
@@ -176,66 +176,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </aside>
 
         <div class="flex-1 min-w-0 w-full flex flex-col gap-gutter-lg">
-          <!-- 1. Toggle & Camera Permission -->
-          <article class="bg-bg-surface/60 backdrop-blur-xl border border-text-primary/10 rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md shadow-lg">
+          <article class="bg-warning-container/40 backdrop-blur-xl border border-accent-warning/30 rounded-lg p-gutter-lg flex items-start gap-gutter-md shadow-lg">
+            <span class="material-symbols-outlined text-accent-warning">info</span>
             <div>
-              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Aktifkan Posture Check-lite</h2>
-              <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Izin kamera: <span class="text-accent-warning">Belum diizinkan</span></p>
-            </div>
-            <input type="checkbox" aria-label="Aktifkan Posture Check-lite" class="w-5 h-5 rounded-sm bg-bg-primary border-border-subtle text-accent-focus">
-          </article>
-
-          <!-- 2. Camera Preview Placeholder + Calibration -->
-          <article class="bg-bg-surface/60 backdrop-blur-xl border border-text-primary/10 rounded-lg p-gutter-lg flex flex-col gap-gutter-md shadow-lg">
-            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
-              <div>
-                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Pratinjau &amp; Kalibrasi</h2>
-                <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Sejajarkan posisi telinga dan bahu pada garis bantu lalu kalibrasi.</p>
-              </div>
-              <span data-design-text-token="label-sm" class="px-gutter-sm py-1 rounded-full bg-warning-container text-on-warning-container text-label-sm">Belum dikalibrasi</span>
-            </div>
-
-            <div class="h-56 rounded-lg bg-bg-primary/80 border border-dashed border-accent-focus/40 relative flex flex-col items-center justify-center gap-gutter-sm overflow-hidden">
-              <svg viewBox="0 0 240 140" class="w-48 h-28 text-accent-teal/60" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4">
-                <circle cx="120" cy="40" r="22"></circle>
-                <line x1="60" y1="95" x2="180" y2="95"></line>
-                <line x1="120" y1="18" x2="120" y2="120"></line>
-              </svg>
-              <span data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">Garis bantu bahu &amp; telinga (Kamera nonaktif)</span>
-            </div>
-
-            <div class="flex justify-end">
-              <button type="button" class="min-h-[44px] px-gutter-md rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus text-label-lg">Kalibrasi Postur Tegak</button>
-            </div>
-          </article>
-
-          <!-- 3. Sensitivitas & 4. Interval & Peringatan -->
-          <article class="bg-bg-surface/60 backdrop-blur-xl border border-text-primary/10 rounded-lg p-gutter-lg flex flex-col gap-gutter-md shadow-lg">
-            <div class="flex flex-col gap-gutter-sm">
-              <span data-design-text-token="body-md" class="text-body-md text-text-primary">Sensitivitas</span>
-              <div class="grid grid-cols-3 gap-gutter-sm">
-                <button type="button" class="min-h-[44px] rounded-md bg-bg-elevated/50 border border-text-primary/10 text-text-secondary text-label-lg">Rendah</button>
-                <button type="button" aria-pressed="true" class="min-h-[44px] rounded-md bg-focus-container border border-accent-focus text-on-focus-container text-label-lg">Sedang</button>
-                <button type="button" class="min-h-[44px] rounded-md bg-bg-elevated/50 border border-text-primary/10 text-text-secondary text-label-lg">Tinggi</button>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-              <label class="flex flex-col gap-gutter-xs">
-                <span data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Interval pengecekan</span>
-                <select class="rounded-md bg-bg-primary border border-border-subtle text-text-primary text-body-md px-gutter-sm py-2">
-                  <option>30 detik</option>
-                  <option selected>1 menit</option>
-                  <option>5 menit</option>
-                </select>
-              </label>
-              <label class="flex flex-col gap-gutter-xs">
-                <span data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Jenis peringatan</span>
-                <select class="rounded-md bg-bg-primary border border-border-subtle text-text-primary text-body-md px-gutter-sm py-2">
-                  <option selected>Visual</option>
-                  <option>Suara</option>
-                  <option>Keduanya</option>
-                </select>
-              </label>
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Deteksi Postur Otomatis Belum Tersedia</h2>
+              <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Fitur pemeriksaan postur berbasis kamera (MediaPipe) belum tersedia pada versi Web PC saat ini. Kontrol pengaktifan, kalibrasi, sensitivitas, interval pengecekan, dan jenis peringatan otomatis telah dihapus agar tidak menyesatkan.</p>
             </div>
           </article>
 

@@ -3,7 +3,7 @@
 <link rel="icon" type="image/png" href="../aset/favicon.png">
 <link rel="apple-touch-icon" href="../aset/app-icon-192.png">
 <link rel="stylesheet" href="../aset/fukoria.css">
-<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=10"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=5"></script>
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=11"></script><script defer src="../aset/firestore-sync.js?v=4"></script><script defer src="../aset/fukoria.js?v=13"></script><script defer src="../aset/settings.js?v=3"></script>
 
   <meta charset="UTF-8">
   <title>Pengaturan: Data &amp; Privasi — Fukoria</title>
@@ -151,7 +151,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <header class="sticky top-0 z-20 bg-bg-surface/40 backdrop-blur-xl border-b border-text-primary/10 px-gutter-md lg:px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
         <div>
           <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary">Data &amp; Privasi</h1>
-          <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Kendali penuh atas cadangan, mode demo presentasi, dan penghapusan data lokal.</p>
+          <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Kendali penuh atas cadangan dan penghapusan data.</p>
         </div>
         <span data-design-text-token="label-sm" class="px-gutter-sm py-1 rounded-full bg-break-container text-on-break-container text-label-sm">100% Lokal</span>
       </header>
@@ -185,9 +185,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <div class="flex flex-col gap-gutter-xs">
               <div class="flex justify-between text-label-sm text-text-secondary">
                 <span>Penyimpanan lokal terpakai</span>
-                <span class="font-display text-text-primary">420 KB / 5 MB</span>
+                <span id="fk-storage-used" class="font-display text-text-primary">0 KB / 5 MB</span>
               </div>
-              <div class="w-full h-2 rounded-full bg-bg-primary overflow-hidden"><div class="h-full w-1/12 rounded-full bg-accent-break"></div></div>
+              <div class="w-full h-2 rounded-full bg-bg-primary overflow-hidden"><div id="fk-storage-bar" class="h-full w-1/12 rounded-full bg-accent-break transition-all"></div></div>
             </div>
           </article>
 
@@ -198,22 +198,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Simpan atau pindahkan data Anda antar perangkat secara manual.</p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
-              <button type="button" class="min-h-[44px] px-gutter-md rounded-md bg-bg-elevated/70 border border-text-primary/10 text-text-primary hover:bg-bg-elevated text-label-lg">Ekspor (.json)</button>
-              <button type="button" class="min-h-[44px] px-gutter-md rounded-md bg-bg-elevated/70 border border-text-primary/10 text-text-primary hover:bg-bg-elevated text-label-lg">Impor (.json)</button>
-              <button type="button" class="min-h-[44px] px-gutter-md rounded-md bg-bg-elevated/70 border border-text-primary/10 text-text-primary hover:bg-bg-elevated text-label-lg">Reset Onboarding</button>
+              <button id="fk-btn-export" type="button" class="min-h-[44px] px-gutter-md rounded-md bg-bg-elevated/70 border border-text-primary/10 text-text-primary hover:bg-bg-elevated text-label-lg">Ekspor (.json)</button>
+              <button id="fk-btn-import" type="button" class="min-h-[44px] px-gutter-md rounded-md bg-bg-elevated/70 border border-text-primary/10 text-text-primary hover:bg-bg-elevated text-label-lg">Impor (.json)</button>
+              <button id="fk-btn-reset-onb" type="button" class="min-h-[44px] px-gutter-md rounded-md bg-bg-elevated/70 border border-text-primary/10 text-text-primary hover:bg-bg-elevated text-label-lg">Reset Onboarding</button>
             </div>
-          </article>
-
-          <!-- 4. Mode Demo -->
-          <article class="bg-focus-container/40 backdrop-blur-xl border border-accent-focus/30 rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md shadow-lg">
-            <div>
-              <div class="flex items-center gap-gutter-sm">
-                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Mode Demo</h2>
-                <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-full bg-accent-focus text-on-accent-focus text-label-sm">Untuk Juri</span>
-              </div>
-              <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Isi data contoh 14 hari agar grafik Insights langsung terisi saat presentasi.</p>
-            </div>
-            <button type="button" class="min-h-[44px] px-gutter-md rounded-md bg-gradient-to-r from-accent-focus to-accent-purple text-on-accent-focus text-label-lg">Isi Data Contoh</button>
           </article>
 
           <!-- 5. Zona Bahaya & 6. Modal Konfirmasi -->
@@ -222,11 +210,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Zona Bahaya</h2>
               <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Menghapus seluruh riwayat sesi, skor energi, dan pengaturan secara permanen.</p>
             </div>
-            <button type="button" class="min-h-[44px] px-gutter-md rounded-md bg-danger-container border border-accent-danger/50 text-on-danger-container text-label-lg">Hapus Semua Data</button>
+            <button id="fk-btn-open-delete" type="button" class="min-h-[44px] px-gutter-md rounded-md bg-danger-container border border-accent-danger/50 text-on-danger-container text-label-lg">Hapus Semua Data</button>
           </article>
 
-          <!-- Confirmation Modal Card (Visible Preview for Judges/Review) -->
-          <article aria-label="Pratinjau Modal Konfirmasi Hapus Data" class="bg-bg-surface border border-accent-danger/50 rounded-xl p-gutter-lg flex flex-col gap-gutter-md shadow-2xl max-w-lg w-full mx-auto">
+          <!-- Confirmation Modal Card -->
+          <article id="fk-delete-modal" aria-label="Modal Konfirmasi Hapus Data" class="hidden bg-bg-surface border border-accent-danger/50 rounded-xl p-gutter-lg flex flex-col gap-gutter-md shadow-2xl max-w-lg w-full mx-auto">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-gutter-sm">
                 <span class="material-symbols-outlined text-accent-danger">warning</span>
@@ -237,11 +225,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <p data-design-text-token="label-lg" class="text-label-lg text-text-secondary">Tindakan ini tidak dapat dibatalkan. Kami menyarankan Anda untuk <strong class="text-text-primary">Ekspor (.json)</strong> terlebih dahulu sebelum melanjutkan.</p>
             <label class="flex flex-col gap-gutter-xs">
               <span data-design-text-token="label-sm" class="text-label-sm text-text-secondary">Ketik &#34;HAPUS&#34; untuk melanjutkan</span>
-              <input type="text" placeholder="HAPUS" class="w-full rounded-md bg-bg-primary border border-accent-danger/40 text-text-primary text-body-md px-gutter-sm py-2">
+              <input id="fk-delete-confirm-input" type="text" placeholder="HAPUS" class="w-full rounded-md bg-bg-primary border border-accent-danger/40 text-text-primary text-body-md px-gutter-sm py-2">
             </label>
             <div class="flex justify-end gap-gutter-sm">
-              <button type="button" class="min-h-[44px] px-gutter-md rounded-md bg-bg-elevated text-text-primary text-label-lg">Batal</button>
-              <button type="button" class="min-h-[44px] px-gutter-md rounded-md bg-danger-container border border-accent-danger/50 text-on-danger-container text-label-lg">Hapus</button>
+              <button id="fk-btn-delete-cancel" type="button" class="min-h-[44px] px-gutter-md rounded-md bg-bg-elevated text-text-primary text-label-lg">Batal</button>
+              <button id="fk-btn-delete-confirm" type="button" class="min-h-[44px] px-gutter-md rounded-md bg-danger-container border border-accent-danger/50 text-on-danger-container text-label-lg">Hapus</button>
             </div>
           </article>
         </div>

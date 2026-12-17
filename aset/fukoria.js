@@ -11,9 +11,6 @@
 
   var FILES = {"1": "01-workspace-utama-idle-state", "2": "02-pre-session-cognitive-check-in", "3": "03-active-focus-session-flow-mode", "4": "04-micro-break-overlay-20-20-20", "5": "05-post-session-check-in", "6": "06-insights-dan-burnout-radar", "7": "07-perpustakaan-istirahat-break-library", "8": "08-pengaturan-dan-wellness-guardrails", "9": "09-pengaturan-sesi-adaptif", "10": "10-pengaturan-mode-konteks", "11": "11-pengaturan-profil-dan-persona", "12": "12-pengaturan-tampilan", "13": "13-pengaturan-notifikasi", "14": "14-pengaturan-soundscape", "15": "15-pengaturan-posture-check", "16": "16-pengaturan-motivasi", "17": "17-pengaturan-data-dan-privasi", "18": "18-pengaturan-bantuan", "19": "19-landing-login-fukoria", "20": "20-quick-onboarding-3-langkah", "21": "21-edit-profil-modal", "22": "22-panduan-relaksasi-mata-20-20-20", "23": "23-panduan-peregangan-leher-dan-bahu", "24": "24-panduan-box-breathing-4-4-4-4", "25": "25-panduan-peregangan-pergelangan-tangan", "26": "26-panduan-peregangan-punggung-dan-bahu", "27": "27-panduan-palming-mata", "28": "28-daftar-akun", "29": "29-verifikasi-email", "30": "30-pilih-akun-google", "31": "31-onboarding-langkah-2", "32": "32-onboarding-langkah-3"}; // nomor halaman -> nama file
   var page = parseInt((location.pathname.split("/").pop() || "").slice(0, 2), 10) || 0;
-  // Pertahankan mode preview saat berpindah halaman dalam tab yang sama.
-  var fromScreenList = /(?:^|\/)daftar-layar\.html(?:$|[?#])/i.test(document.referrer || "");
-  try { fromScreenList = fromScreenList || sessionStorage.getItem("fk_screen_preview") === "1"; } catch (e) {}
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   function go(n) { if (Number(n) === 7) n = 1; if (FILES[n]) location.href = FILES[n] + ".html"; }
@@ -605,8 +602,8 @@ if (!window.__fkGuideFinishListenerBound) {
     [null, /^emoji_events\s*motivasi$/, 16],
     [null, /^database\s*data & privasi$/, 17],
     [null, /^help\s*bantuan$/, 18],
-    [[1], /mulai sesi fokus/, 2],
-    [[2], /mulai sesi fokus/, function () { captureCheckin("pre"); startRun(dur(), getPriorityTasks()); go(3); }],
+    [[1], /mulai sesi fokus/, function () { if (window.FukoriaSettings && window.FukoriaSettings.canStartSession && !window.FukoriaSettings.canStartSession(1)) return; go(2); }],
+    [[2], /mulai sesi fokus/, function () { if (window.FukoriaSettings && window.FukoriaSettings.canStartSession && !window.FukoriaSettings.canStartSession(2)) return; captureCheckin("pre"); var recMin = (window.FukoriaSettings && window.FukoriaSettings.getSessionFocusMinutes) ? window.FukoriaSettings.getSessionFocusMinutes() : dur(); startRun(recMin, getPriorityTasks()); go(3); }],
     [[2], /tutup check-in/, 1],
     [[3], /keluar flow/, function () { stopRun(false); go(1); }],
     [[3], /lewati/, function () { enterMicroBreakFromRun(); }],
@@ -948,7 +945,7 @@ if (!window.__fkGuideFinishListenerBound) {
   window.__fkCoreClickBound = true;
   document.addEventListener("click", function (e) {
     var el = e.target.closest("a, button, [role=button]");
-    if (!el || el.closest("#fg-menu") || el.closest("#fk-assistant") || el.closest("#fk-guide-choice-menu")) return;
+    if (!el || el.closest("#fk-assistant") || el.closest("#fk-guide-choice-menu")) return;
     if (el.hasAttribute("data-fk-back")) {
       e.preventDefault();
       // FK_FIX_PALMING_FINISH_TO_WORKSPACE_20261217
@@ -988,6 +985,7 @@ if (!window.__fkGuideFinishListenerBound) {
       e.preventDefault();
       var choiceName = el.getAttribute("data-fk-choice");
       $$('[data-fk-choice="' + choiceName + '"]').forEach(function (b) { b.setAttribute("aria-pressed", b === el ? "true" : "false"); b.classList.toggle("fg-insight-choice-selected", b === el); });
+      if (page === 2 && window.FukoriaSettings && window.FukoriaSettings.updateCheckinRecommendation) window.FukoriaSettings.updateCheckinRecommendation();
       return;
     }
     if (el.hasAttribute("data-profile")) { // avatar profil: tamu tidak bisa membuka
@@ -1009,8 +1007,8 @@ if (!window.__fkGuideFinishListenerBound) {
     }
     if (el.hasAttribute("data-go")) { e.preventDefault(); go(+el.getAttribute("data-go")); return; }
     if (el.hasAttribute("data-multi")) { e.preventDefault(); setChip(el, el.getAttribute("aria-pressed") !== "true"); return; }
-    if (el.hasAttribute("data-fk-dur")) { e.preventDefault(); save("dur", +el.getAttribute("data-fk-dur")); renderHome(); return; }
-    if (el.hasAttribute("data-fk-step")) { e.preventDefault(); save("dur", Math.max(5, Math.min(120, dur() + +el.getAttribute("data-fk-step")))); renderHome(); return; }
+    if (el.hasAttribute("data-fk-dur")) { e.preventDefault(); save("dur", +el.getAttribute("data-fk-dur")); window.dispatchEvent(new CustomEvent("fukoria:dur-changed", { detail: { focus: dur() } })); renderHome(); return; }
+    if (el.hasAttribute("data-fk-step")) { e.preventDefault(); save("dur", Math.max(5, Math.min(120, dur() + +el.getAttribute("data-fk-step")))); window.dispatchEvent(new CustomEvent("fukoria:dur-changed", { detail: { focus: dur() } })); renderHome(); return; }
     var act = el.getAttribute("data-fk-act");
     if (act === "break-resume") { e.preventDefault(); resumeFromBreak(0); return; }
     if (act === "break-add5") { e.preventDefault(); resumeFromBreak(5); return; }
@@ -1550,7 +1548,7 @@ if (!window.__fkGuideFinishListenerBound) {
     if (page === 8) { var pp = $("#panel-profil, [data-panel=profil]"); accountBox(pp); }
     if (page === 21) initEdit();
     if (page === 1) { initTasks(); renderHome(); }
-    if (page === 2) { renderPriorityTasks(); setText('[data-fk="reco"]', "Rekomendasi: " + dur() + " mnt fokus / 5 mnt jeda"); }
+    if (page === 2) { renderPriorityTasks(); if (window.FukoriaSettings && window.FukoriaSettings.updateCheckinRecommendation) { window.FukoriaSettings.updateCheckinRecommendation(); } else { setText('[data-fk="reco"]', "Rekomendasi: " + dur() + " mnt fokus / 5 mnt jeda"); } }
     if (page === 3) {
       if (!run()) startRun(dur(), getPriorityTasks());
       renderFocusTaskSnapshot();
@@ -1579,8 +1577,6 @@ if (!window.__fkGuideFinishListenerBound) {
         var doneIcon = $('[data-fk="break-done-icon"]');
         if (doneIcon) doneIcon.classList.remove("hidden");
         if (actionsEl) actionsEl.classList.remove("hidden");
-        var menuEl = document.getElementById("fg-menu");
-        if (menuEl) menuEl.style.display = "";
         toast("Mantap! Jeda mata 20 detik tercatat.");
       };
       var iv = setInterval(function () {
@@ -1613,16 +1609,10 @@ if (!window.__fkGuideFinishListenerBound) {
       var h = $$("h1, h2").filter(function (x) { return /siap untuk fokus/i.test(x.textContent); })[0], gn = greetName();
       if (h) h.textContent = gn ? "Siap untuk fokus, " + gn + "?" : "Siap untuk fokus?";
     }
-
-    var m = document.createElement("a");
-    m.id = "fg-menu"; m.href = "../daftar-layar.html"; m.setAttribute("aria-label", "Daftar semua halaman");
-    m.innerHTML = '<span aria-hidden="true">&#9776;</span> Halaman';
-    if (page === 4) m.style.display = "none";
-    document.body.appendChild(m);
   }
   function boot() {
     if (!A) { // auth.js tidak termuat: halaman aplikasi tidak boleh terbuka
-      if (/\/halaman\//.test(location.pathname) && !fromScreenList && [19, 28, 29, 30].indexOf(page) < 0) { location.replace("19-landing-login-fukoria.html"); return; }
+      if (/\/halaman\//.test(location.pathname) && [19, 28, 29, 30].indexOf(page) < 0) { location.replace("19-landing-login-fukoria.html"); return; }
       ready({ kind: "none", user: null }); return;
     }
     A.ready.then(ready, function () { ready({ kind: "none", user: null }); });

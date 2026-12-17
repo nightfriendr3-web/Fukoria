@@ -221,6 +221,58 @@
     if (uid) enqueueData(storageKey, value);
   }
   function load(key, fallback) { var v = rawGet("fk_" + key); return v === undefined ? fallback : v; }
+  function refreshData(keys) {
+    if (!isOwnerReady() || !navigator.onLine) return Promise.resolve(false);
+
+    var targetUid = uid;
+    var generation = authGeneration;
+    var allowed = ["fk_history", "fk_wellness", "fk_day", "fk_limit"];
+    var requested = Array.isArray(keys) ? keys : [];
+
+    var selected = requested.map(function (key) {
+      key = String(key || "");
+      return key.indexOf("fk_") === 0 ? key : "fk_" + key;
+    }).filter(function (key, index, list) {
+      return allowed.indexOf(key) !== -1 && list.indexOf(key) === index;
+    });
+
+    if (!selected.length) return Promise.resolve(false);
+
+    var collection = userRef(targetUid).collection("appData");
+
+    return Promise.all(selected.map(function (key) {
+      return collection.doc(key).get({ source: "server" }).then(function (snap) {
+        if (uid !== targetUid || generation !== authGeneration) {
+          throw new Error("Akun berubah saat pembaruan Insight berlangsung.");
+        }
+
+        if (!snap.exists) return { key: key, exists: false };
+
+        var data = snap.data();
+        if (!data || !Object.prototype.hasOwnProperty.call(data, "value")) {
+          return { key: key, exists: false };
+        }
+
+        return { key: key, exists: true, value: data.value };
+      });
+    })).then(function (results) {
+      if (uid !== targetUid || generation !== authGeneration) return false;
+
+      results.forEach(function (item) {
+        if (!item.exists) return;
+
+        var before = rawGet(item.key);
+        if (JSON.stringify(before) !== JSON.stringify(item.value)) {
+          rawSet(item.key, item.value);
+          window.dispatchEvent(new CustomEvent("fukoria:cloudchange", {
+            detail: { key: item.key }
+          }));
+        }
+      });
+
+      return true;
+    });
+  }
   function recordFocusSession(session) {
     var targetUid = uid || (window.firebase && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.uid);
     if (!targetUid) {
@@ -328,6 +380,53 @@
     return apiRequest("/v1/soundscapes/" + encodeURIComponent(id), { method: "DELETE" }).then(function () { return soundscapeRef().doc(id).delete(); });
   }
 
+  function uploadAssistantAttachment(blob) {
+    if (!isOwnerReady()) {
+      return Promise.reject(new Error("Login dengan akun terverifikasi diperlukan untuk menyimpan grafik."));
+    }
+    if (!blob || blob.type !== "image/jpeg" || !Number.isSafeInteger(blob.size) ||
+        blob.size <= 0 || blob.size > 2 * 1024 * 1024) {
+      return Promise.reject(new Error("Lampiran harus JPEG dengan ukuran maksimal 2 MB."));
+    }
+
+    return apiRequest("/v1/assistant-attachments/upload", {
+      method: "POST",
+      headers: {
+        "Content-Type": "image/jpeg",
+        "X-File-Size": String(blob.size)
+      },
+      body: blob
+    }).then(function (ticket) {
+      if (!ticket || !/^[0-9a-f-]{36}$/i.test(String(ticket.id || "")) ||
+          ticket.contentType !== "image/jpeg" || ticket.size !== blob.size) {
+        throw new Error("Metadata lampiran dari Worker tidak valid.");
+      }
+      return {
+        id: String(ticket.id),
+        contentType: "image/jpeg",
+        size: blob.size
+      };
+    });
+  }
+
+  function getAssistantAttachmentUrl(id) {
+    if (!isOwnerReady()) {
+      return Promise.reject(new Error("Akun belum tersambung ke cloud."));
+    }
+    id = String(id || "");
+    if (!/^[0-9a-f-]{36}$/i.test(id)) {
+      return Promise.reject(new Error("ID lampiran tidak valid."));
+    }
+    return apiRequest(
+      "/v1/assistant-attachments/" + encodeURIComponent(id) + "/download-url",
+      { method: "GET" }
+    ).then(function (data) {
+      if (!data || typeof data.url !== "string" || !/^https:\/\//i.test(data.url)) {
+        throw new Error("Worker tidak mengembalikan URL lampiran yang valid.");
+      }
+      return data.url;
+    });
+  }
   function reconnect() {
     var current = window.firebase && firebase.auth && firebase.auth().currentUser;
     if (current && current.emailVerified && !remoteReady) activateUser(current);
@@ -336,10 +435,12 @@
   window.addEventListener("online", reconnect);
   window.addEventListener("focus", reconnect);
   window.FukoriaData = {
-    ready: boot(), load: load, save: save, recordFocusSession: recordFocusSession,
+    ready: boot(), load: load, save: save, refresh: refreshData, recordFocusSession: recordFocusSession,
     listFocusSessions: listFocusSessions, updateProfile: updateProfile,
     listSoundscapes: listSoundscapes, uploadSoundscape: uploadSoundscape,
     getSoundscapeUrl: getSoundscapeUrl, deleteSoundscape: deleteSoundscape,
+    uploadAssistantAttachment: uploadAssistantAttachment,
+    getAssistantAttachmentUrl: getAssistantAttachmentUrl,
     flush: flushAll,
     get uid() { return uid; }, get synced() { return !!(uid && db && remoteReady); }
   };

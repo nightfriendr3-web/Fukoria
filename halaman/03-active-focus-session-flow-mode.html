@@ -3,10 +3,10 @@
 <link rel="icon" type="image/png" href="../aset/favicon.png">
 <link rel="apple-touch-icon" href="../aset/app-icon-192.png">
 <link rel="stylesheet" href="../aset/fukoria.css">
-<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=10"></script><script defer src="../aset/firestore-sync.js?v=6"></script><script defer src="../aset/web-brain.js?v=1"></script><script defer src="../aset/fukoria.js?v=8"></script>
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=11"></script><script defer src="../aset/firestore-sync.js?v=6"></script><script defer src="../aset/web-brain.js?v=1"></script><script defer src="../aset/settings.js?v=3"></script><script defer src="../aset/fukoria.js?v=13"></script>
 
   <meta charset="UTF-8">
-  <title>Active Focus Session (Flow Mode) — Fukoria</title>
+  <title>Active Focus Session (Flow Mode) Ã¢â‚¬â€ Fukoria</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config" data-stitch-original-src="0e026e4ec56befb6===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
@@ -165,7 +165,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <div class="w-full max-w-2xl grid grid-cols-1 md:grid-cols-2 gap-gutter-md items-stretch">
         <article class="bg-bg-surface/60 backdrop-blur-xl border border-text-primary/10 rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
           <span data-design-text-token="label-sm" class="text-label-sm text-text-secondary">Tugas Aktif</span>
-          <ul id="fk-active-focus-tasks" class="flex flex-col gap-gutter-xs" aria-live="polite"><li class="text-sm text-text-secondary">Memuat tugas aktif…</li></ul>
+          <ul id="fk-active-focus-tasks" class="flex flex-col gap-gutter-xs" aria-live="polite"><li class="text-sm text-text-secondary">Memuat tugas aktifÃ¢â‚¬Â¦</li></ul>
         </article>
 
         <article class="bg-bg-surface/60 backdrop-blur-xl border border-text-primary/10 rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-sm">
@@ -202,4 +202,407 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   </div>
 
 
+<section id="fk-soundscape-page-panel"
+ class="w-full max-w-4xl mx-auto my-6 rounded-2xl border border-teal-300/20 bg-slate-950/80 backdrop-blur-xl p-4 sm:p-5 text-slate-100 shadow-xl"
+ aria-label="Kontrol Soundscape Fukoria">
+ <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <div>
+   <p class="text-xs uppercase tracking-widest text-teal-300">Fukoria Soundscape</p>
+   <h2 class="text-lg font-semibold mt-1">Temani aktivitasmu dengan suara</h2>
+   <p class="text-xs text-slate-400 mt-1" data-fk-sound-status>Memeriksa mesin audio...</p>
+  </div>
+  <button type="button" data-fk-sound-refresh
+   class="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm hover:bg-white/10">
+   Perbarui daftar
+  </button>
+ </div>
+
+ <div class="mb-5 rounded-xl bg-white/5 p-3">
+  <div class="flex justify-between gap-3 text-sm mb-2">
+   <label for="fk-sound-master">Volume Master</label>
+   <output data-fk-master-value>60%</output>
+  </div>
+  <input id="fk-sound-master" data-fk-master type="range" min="0" max="100"
+   value="60" class="w-full accent-teal-300">
+ </div>
+
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" data-fk-sound-list>
+  <p class="text-sm text-slate-400">Memuat kanal suara...</p>
+ </div>
+
+ <p class="text-xs text-slate-500 mt-4">
+  Suara bawaan dan MP3 milikmu menggunakan mesin audio utama Fukoria.
+  Pengaturan upload dan pengelolaan lagu tetap tersedia di Pengaturan Soundscape.
+ </p>
+</section>
+
+<script>
+(function () {
+ "use strict";
+ if (window.__fkSoundscapePagePanel) return;
+ window.__fkSoundscapePagePanel = true;
+
+ var panel = document.getElementById("fk-soundscape-page-panel");
+ if (!panel) return;
+
+ var statusEl = panel.querySelector("[data-fk-sound-status]");
+ var listEl = panel.querySelector("[data-fk-sound-list]");
+ var master = panel.querySelector("[data-fk-master]");
+ var masterValue = panel.querySelector("[data-fk-master-value]");
+ var refreshButton = panel.querySelector("[data-fk-sound-refresh]");
+ var engine = null;
+ var tracks = [];
+
+ function getEngine() {
+  try {
+   if (window.parent && window.parent !== window && window.parent.fkEngine) {
+    return window.parent.fkEngine;
+   }
+   return window.fkEngine || null;
+  } catch (e) {
+   return null;
+  }
+ }
+
+ function readMaster() {
+  try {
+   var e = getEngine();
+   var parentWindow = window.parent && window.parent !== window
+    ? window.parent : window;
+   var raw = parentWindow.localStorage.getItem("fk_sound_vol");
+   if (raw === null) raw = parentWindow.localStorage.getItem("sound_vol");
+   var n = raw === null ? 0.6 : Number(raw);
+   return Math.max(0, Math.min(1, isFinite(n) ? n : 0.6));
+  } catch (e) {
+   return 0.6;
+  }
+ }
+
+ function setStatus(message) {
+  statusEl.textContent = message;
+ }
+
+ function channelVolume(id) {
+  try {
+   var w = window.parent && window.parent !== window ? window.parent : window;
+   var raw = w.localStorage.getItem("fk_sound_channel_" + id);
+   if (raw === null) raw = w.localStorage.getItem("sound_channel_" + id);
+   var n = raw === null ? 1 : Number(raw);
+   return Math.max(0, Math.min(1, isFinite(n) ? n : 1));
+  } catch (e) {
+   return 1;
+  }
+ }
+
+ function render() {
+  listEl.innerHTML = "";
+
+  if (!tracks.length) {
+   var empty = document.createElement("p");
+   empty.className = "text-sm text-slate-400";
+   empty.textContent = "Belum ada kanal suara yang tersedia.";
+   listEl.appendChild(empty);
+   return;
+  }
+
+  tracks.forEach(function (track) {
+   if (!track || !track.id) return;
+
+   var row = document.createElement("article");
+   row.className = "rounded-xl border border-white/10 bg-white/5 p-3";
+
+   var top = document.createElement("div");
+   top.className = "flex items-center justify-between gap-2";
+
+   var info = document.createElement("div");
+   info.className = "min-w-0";
+
+   var name = document.createElement("p");
+   name.className = "font-medium text-sm truncate";
+   name.textContent = track.name || track.id;
+
+   var kind = document.createElement("p");
+   kind.className = "text-xs text-slate-400 mt-1";
+   kind.textContent = track.built ? "Suara bawaan" : "MP3 milikmu";
+
+   info.appendChild(name);
+   info.appendChild(kind);
+
+   var button = document.createElement("button");
+   button.type = "button";
+   button.className = "shrink-0 rounded-lg px-3 py-2 text-sm font-medium bg-teal-300/15 text-teal-200 hover:bg-teal-300/25";
+   button.textContent = engine.channels &&
+    engine.channels[track.id] &&
+    engine.channels[track.id].playing ? "Hentikan" : "Putar";
+
+   button.addEventListener("click", function () {
+    try {
+     engine.unlock();
+     var playing = engine.channels &&
+      engine.channels[track.id] &&
+      engine.channels[track.id].playing;
+
+     if (playing) {
+      engine.stop(track.id);
+      button.textContent = "Putar";
+      setStatus((track.name || track.id) + " dihentikan.");
+     } else {
+      engine.play(track, channelVolume(track.id), Number(master.value) / 100);
+      button.textContent = "Hentikan";
+      setStatus("Permintaan pemutaran: " + (track.name || track.id) + ".");
+     }
+     setTimeout(render, 700);
+    } catch (err) {
+     console.error("Soundscape page control:", err);
+     setStatus("Kontrol suara gagal dijalankan. Periksa konsol browser.");
+    }
+   });
+
+   top.appendChild(info);
+   top.appendChild(button);
+   row.appendChild(top);
+
+   var volumeWrap = document.createElement("div");
+   volumeWrap.className = "mt-3";
+
+   var volumeHead = document.createElement("div");
+   volumeHead.className = "flex justify-between text-xs text-slate-400 mb-1";
+
+   var volumeLabel = document.createElement("label");
+   volumeLabel.textContent = "Volume kanal";
+   var volumeOutput = document.createElement("output");
+
+   var volume = document.createElement("input");
+   volume.type = "range";
+   volume.min = "0";
+   volume.max = "100";
+   volume.value = Math.round(channelVolume(track.id) * 100);
+   volume.className = "w-full accent-teal-300";
+   volume.setAttribute("aria-label", "Volume " + (track.name || track.id));
+
+   volumeOutput.textContent = volume.value + "%";
+   volumeHead.appendChild(volumeLabel);
+   volumeHead.appendChild(volumeOutput);
+   volumeWrap.appendChild(volumeHead);
+   volumeWrap.appendChild(volume);
+
+   volume.addEventListener("input", function () {
+    var v = Number(volume.value) / 100;
+    volumeOutput.textContent = volume.value + "%";
+    engine.setChannelVol(track.id, v);
+   });
+
+   row.appendChild(volumeWrap);
+   listEl.appendChild(row);
+  });
+ }
+
+ function loadTracks() {
+  engine = getEngine();
+
+  if (!engine || typeof engine.listTracks !== "function") {
+   setStatus("Mesin Soundscape belum tersedia. Buka Fukoria melalui app.html.");
+   listEl.innerHTML = "";
+   return;
+  }
+
+  setStatus("Memuat kanal suara dan MP3 milikmu...");
+
+  Promise.resolve(engine.listTracks()).then(function (items) {
+   tracks = Array.isArray(items) ? items : [];
+   render();
+   setStatus(tracks.length + " kanal tersedia.");
+  }).catch(function (err) {
+   console.error("Memuat daftar Soundscape:", err);
+   setStatus("Daftar suara gagal dimuat. Coba Perbarui daftar.");
+  });
+ }
+
+ master.value = Math.round(readMaster() * 100);
+ masterValue.textContent = master.value + "%";
+
+ master.addEventListener("input", function () {
+  masterValue.textContent = master.value + "%";
+  if (engine && typeof engine.setVol === "function") {
+   engine.setVol(Number(master.value) / 100);
+  } else {
+   engine = getEngine();
+   if (engine) engine.setVol(Number(master.value) / 100);
+  }
+ });
+
+ refreshButton.addEventListener("click", loadTracks);
+
+ // Panel menggantikan slider dekoratif pada halaman 03.
+ if (location.pathname.indexOf("03-active-focus") >= 0) {
+  var decorative = document.querySelector('input[aria-label="Volume soundscape"]');
+  if (decorative) {
+   var oldCard = decorative.closest("article");
+   if (oldCard) oldCard.remove();
+   else decorative.closest("label")?.remove();
+  }
+ }
+
+ // Panel menggantikan kartu Audio Relaksasi statis pada halaman 04.
+ if (location.pathname.indexOf("04-micro-break") >= 0) {
+  var labels = document.querySelectorAll("p");
+  labels.forEach(function (p) {
+   if ((p.textContent || "").trim() === "Audio Relaksasi") {
+    var card = p.parentElement && p.parentElement.parentElement;
+    if (card && card !== panel) card.remove();
+   }
+  });
+ }
+
+ loadTracks();
+})();
+</script>
+<script id="fk-soundscape-dropdown-revision-20261216">
+(function () {
+    "use strict";
+
+    if (window.__fkSoundscapeDropdownRevision20261216) return;
+    window.__fkSoundscapeDropdownRevision20261216 = true;
+
+    function init() {
+        const panel = document.getElementById("fk-soundscape-page-panel");
+        if (!panel || !panel.parentNode) return;
+
+        const oldHost = document.getElementById("fk-soundscape-dropdown-host");
+        if (oldHost) oldHost.remove();
+
+        const duplicateMaster = document.getElementById("fk-soundscape-master-compact");
+        if (duplicateMaster) duplicateMaster.remove();
+
+        const host = document.createElement("div");
+        host.id = "fk-soundscape-dropdown-host";
+        host.style.cssText = [
+            "position:fixed",
+            "top:12px",
+            "right:12px",
+            "z-index:100000",
+            "display:block",
+            "width:max-content",
+            "max-width:calc(100vw - 24px)"
+        ].join(";");
+
+        const trigger = document.createElement("button");
+        trigger.type = "button";
+        trigger.id = "fk-soundscape-dropdown-trigger";
+        trigger.setAttribute("aria-expanded", "false");
+        trigger.setAttribute("aria-controls", "fk-soundscape-page-panel");
+        trigger.innerHTML =
+            '<span class="material-symbols-rounded" aria-hidden="true">music_note</span>' +
+            '<span>Nada</span>' +
+            '<span class="material-symbols-rounded" aria-hidden="true">expand_more</span>';
+
+        trigger.style.cssText = [
+            "display:flex",
+            "align-items:center",
+            "justify-content:center",
+            "gap:6px",
+            "padding:8px 12px",
+            "border:1px solid rgba(45,212,191,.35)",
+            "border-radius:12px",
+            "background:rgba(15,23,42,.96)",
+            "color:#ccfbf1",
+            "font-size:13px",
+            "font-weight:600",
+            "cursor:pointer",
+            "box-shadow:0 4px 14px rgba(0,0,0,.22)"
+        ].join(";");
+
+        const panelStyle = [
+            "position:absolute",
+            "top:calc(100% + 8px)",
+            "right:0",
+            "left:auto",
+            "display:none",
+            "width:260px",
+            "min-width:0",
+            "max-width:calc(100vw - 24px)",
+            "max-height:min(70vh,420px)",
+            "overflow-y:auto",
+            "overflow-x:hidden",
+            "overscroll-behavior:contain",
+            "box-sizing:border-box",
+            "margin:0",
+            "padding:12px",
+            "background:rgba(2,6,23,.98)",
+            "border:1px solid rgba(45,212,191,.28)",
+            "border-radius:14px",
+            "box-shadow:0 14px 36px rgba(0,0,0,.42)",
+            "z-index:100001"
+        ].join(";");
+
+        panel.style.cssText = panelStyle;
+        panel.style.width = "260px";
+        panel.style.maxWidth = "calc(100vw - 24px)";
+        panel.style.maxHeight = "min(70vh,420px)";
+        panel.style.overflowY = "auto";
+        panel.style.overflowX = "hidden";
+        panel.style.margin = "0";
+        panel.style.boxSizing = "border-box";
+        panel.style.display = "none";
+
+        const list = panel.querySelector("[data-fk-sound-list]");
+        if (list) {
+            list.style.display = "grid";
+            list.style.gridTemplateColumns = "minmax(0,1fr)";
+            list.style.width = "100%";
+            list.style.minWidth = "0";
+        }
+
+        panel.querySelectorAll("article").forEach(function (card) {
+            card.style.minWidth = "0";
+            card.style.width = "100%";
+            card.style.boxSizing = "border-box";
+        });
+
+        host.appendChild(trigger);
+        host.appendChild(panel);
+        document.body.appendChild(host);
+
+        function closePanel() {
+            panel.style.display = "none";
+            trigger.setAttribute("aria-expanded", "false");
+        }
+
+        function togglePanel() {
+            const isOpen = panel.style.display !== "none";
+            if (isOpen) {
+                closePanel();
+            } else {
+                panel.style.display = "block";
+                trigger.setAttribute("aria-expanded", "true");
+            }
+        }
+
+        trigger.addEventListener("click", function (event) {
+            event.stopPropagation();
+            togglePanel();
+        });
+
+        panel.addEventListener("click", function (event) {
+            event.stopPropagation();
+        });
+
+        document.addEventListener("click", function (event) {
+            if (!host.contains(event.target)) closePanel();
+        }, true);
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape") closePanel();
+        });
+
+        window.addEventListener("pagehide", closePanel);
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init, { once: true });
+    } else {
+        init();
+    }
+})();
+</script>
 </body></html>
