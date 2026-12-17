@@ -155,3 +155,8 @@ backup-*/
 *.backup-*
 
 AUDIT-*.txt
+
+Fukoria Git/
+Fukoria Git.zip
+*.zip
+
