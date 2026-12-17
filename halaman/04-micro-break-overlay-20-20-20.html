@@ -3,7 +3,7 @@
 <link rel="icon" type="image/png" href="../aset/favicon.png">
 <link rel="apple-touch-icon" href="../aset/app-icon-192.png">
 <link rel="stylesheet" href="../aset/fukoria.css">
-<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=10"></script><script defer src="../aset/firestore-sync.js?v=5"></script><script defer src="../aset/fukoria.js?v=8"></script>
+<script src="../aset/firebase-config.js?v=3"></script><script src="../aset/auth.js?v=10"></script><script defer src="../aset/firestore-sync.js?v=5"></script><script defer src="../aset/fukoria.js?v=12"></script>
 
   <meta charset="UTF-8">
   <title>Micro-Break Overlay — Fukoria</title>
@@ -218,7 +218,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <span class="material-symbols-outlined text-accent-break">self_improvement</span>
           <div>
             <p data-design-text-token="label-sm" class="text-label-sm text-text-secondary">Selanjutnya</p>
-            <p data-design-text-token="body-md" class="text-body-md text-text-primary">Peregangan Leher (3 mnt)</p>
+            <p data-design-text-token="body-md" data-fk="break-next-label" class="text-body-md text-text-primary">Peregangan Leher (3 mnt)</p>
           </div>
         </div>
 
@@ -261,7 +261,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <span class="material-symbols-outlined text-accent-warning">play_arrow</span>
           <span class="flex flex-col">
             <span data-design-text-token="label-lg" class="text-label-lg font-semibold">Lanjutkan</span>
-            <span data-design-text-token="caption-xs" class="text-caption-xs text-text-secondary">Peregangan Leher &amp; Bahu</span>
+            <span data-design-text-token="caption-xs" data-fk="stretch-sub" class="text-caption-xs text-text-secondary">Peregangan Leher &amp; Bahu</span>
           </span>
         </button>
       </footer>
@@ -269,4 +269,454 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   </div>
 
 
+<section id="fk-soundscape-page-panel"
+ class="w-full max-w-4xl mx-auto my-6 rounded-2xl border border-teal-300/20 bg-slate-950/80 backdrop-blur-xl p-4 sm:p-5 text-slate-100 shadow-xl"
+ aria-label="Kontrol Soundscape Fukoria">
+ <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <div>
+   <p class="text-xs uppercase tracking-widest text-teal-300">Fukoria Soundscape</p>
+   <h2 class="text-lg font-semibold mt-1">Temani aktivitasmu dengan suara</h2>
+   <p class="text-xs text-slate-400 mt-1" data-fk-sound-status>Memeriksa mesin audio...</p>
+  </div>
+  <button type="button" data-fk-sound-refresh
+   class="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm hover:bg-white/10">
+   Perbarui daftar
+  </button>
+ </div>
+
+ <div class="mb-5 rounded-xl bg-white/5 p-3">
+  <div class="flex justify-between gap-3 text-sm mb-2">
+   <label for="fk-sound-master">Volume Master</label>
+   <output data-fk-master-value>60%</output>
+  </div>
+  <input id="fk-sound-master" data-fk-master type="range" min="0" max="100"
+   value="60" class="w-full accent-teal-300">
+ </div>
+
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" data-fk-sound-list>
+  <p class="text-sm text-slate-400">Memuat kanal suara...</p>
+ </div>
+
+ <p class="text-xs text-slate-500 mt-4">
+  Suara bawaan dan MP3 milikmu menggunakan mesin audio utama Fukoria.
+  Pengaturan upload dan pengelolaan lagu tetap tersedia di Pengaturan Soundscape.
+ </p>
+</section>
+
+<script>
+(function () {
+ "use strict";
+ if (window.__fkSoundscapePagePanel) return;
+ window.__fkSoundscapePagePanel = true;
+
+ var panel = document.getElementById("fk-soundscape-page-panel");
+ if (!panel) return;
+
+ var statusEl = panel.querySelector("[data-fk-sound-status]");
+ var listEl = panel.querySelector("[data-fk-sound-list]");
+ var master = panel.querySelector("[data-fk-master]");
+ var masterValue = panel.querySelector("[data-fk-master-value]");
+ var refreshButton = panel.querySelector("[data-fk-sound-refresh]");
+ var engine = null;
+ var tracks = [];
+
+ function getEngine() {
+  try {
+   if (window.parent && window.parent !== window && window.parent.fkEngine) {
+    return window.parent.fkEngine;
+   }
+   return window.fkEngine || null;
+  } catch (e) {
+   return null;
+  }
+ }
+
+ function readMaster() {
+  try {
+   var e = getEngine();
+   var parentWindow = window.parent && window.parent !== window
+    ? window.parent : window;
+   var raw = parentWindow.localStorage.getItem("fk_sound_vol");
+   if (raw === null) raw = parentWindow.localStorage.getItem("sound_vol");
+   var n = raw === null ? 0.6 : Number(raw);
+   return Math.max(0, Math.min(1, isFinite(n) ? n : 0.6));
+  } catch (e) {
+   return 0.6;
+  }
+ }
+
+ function setStatus(message) {
+  statusEl.textContent = message;
+ }
+
+ function channelVolume(id) {
+  try {
+   var w = window.parent && window.parent !== window ? window.parent : window;
+   var raw = w.localStorage.getItem("fk_sound_channel_" + id);
+   if (raw === null) raw = w.localStorage.getItem("sound_channel_" + id);
+   var n = raw === null ? 1 : Number(raw);
+   return Math.max(0, Math.min(1, isFinite(n) ? n : 1));
+  } catch (e) {
+   return 1;
+  }
+ }
+
+ function render() {
+  listEl.innerHTML = "";
+
+  if (!tracks.length) {
+   var empty = document.createElement("p");
+   empty.className = "text-sm text-slate-400";
+   empty.textContent = "Belum ada kanal suara yang tersedia.";
+   listEl.appendChild(empty);
+   return;
+  }
+
+  tracks.forEach(function (track) {
+   if (!track || !track.id) return;
+
+   var row = document.createElement("article");
+   row.className = "rounded-xl border border-white/10 bg-white/5 p-3";
+
+   var top = document.createElement("div");
+   top.className = "flex items-center justify-between gap-2";
+
+   var info = document.createElement("div");
+   info.className = "min-w-0";
+
+   var name = document.createElement("p");
+   name.className = "font-medium text-sm truncate";
+   name.textContent = track.name || track.id;
+
+   var kind = document.createElement("p");
+   kind.className = "text-xs text-slate-400 mt-1";
+   kind.textContent = track.built ? "Suara bawaan" : "MP3 milikmu";
+
+   info.appendChild(name);
+   info.appendChild(kind);
+
+   var button = document.createElement("button");
+   button.type = "button";
+   button.className = "shrink-0 rounded-lg px-3 py-2 text-sm font-medium bg-teal-300/15 text-teal-200 hover:bg-teal-300/25";
+   button.textContent = engine.channels &&
+    engine.channels[track.id] &&
+    engine.channels[track.id].playing ? "Hentikan" : "Putar";
+
+   button.addEventListener("click", function () {
+    try {
+     engine.unlock();
+     var playing = engine.channels &&
+      engine.channels[track.id] &&
+      engine.channels[track.id].playing;
+
+     if (playing) {
+      engine.stop(track.id);
+      button.textContent = "Putar";
+      setStatus((track.name || track.id) + " dihentikan.");
+     } else {
+      engine.play(track, channelVolume(track.id), Number(master.value) / 100);
+      button.textContent = "Hentikan";
+      setStatus("Permintaan pemutaran: " + (track.name || track.id) + ".");
+     }
+     setTimeout(render, 700);
+    } catch (err) {
+     console.error("Soundscape page control:", err);
+     setStatus("Kontrol suara gagal dijalankan. Periksa konsol browser.");
+    }
+   });
+
+   top.appendChild(info);
+   top.appendChild(button);
+   row.appendChild(top);
+
+   var volumeWrap = document.createElement("div");
+   volumeWrap.className = "mt-3";
+
+   var volumeHead = document.createElement("div");
+   volumeHead.className = "flex justify-between text-xs text-slate-400 mb-1";
+
+   var volumeLabel = document.createElement("label");
+   volumeLabel.textContent = "Volume kanal";
+   var volumeOutput = document.createElement("output");
+
+   var volume = document.createElement("input");
+   volume.type = "range";
+   volume.min = "0";
+   volume.max = "100";
+   volume.value = Math.round(channelVolume(track.id) * 100);
+   volume.className = "w-full accent-teal-300";
+   volume.setAttribute("aria-label", "Volume " + (track.name || track.id));
+
+   volumeOutput.textContent = volume.value + "%";
+   volumeHead.appendChild(volumeLabel);
+   volumeHead.appendChild(volumeOutput);
+   volumeWrap.appendChild(volumeHead);
+   volumeWrap.appendChild(volume);
+
+   volume.addEventListener("input", function () {
+    var v = Number(volume.value) / 100;
+    volumeOutput.textContent = volume.value + "%";
+    engine.setChannelVol(track.id, v);
+   });
+
+   row.appendChild(volumeWrap);
+   listEl.appendChild(row);
+  });
+ }
+
+ function loadTracks() {
+  engine = getEngine();
+
+  if (!engine || typeof engine.listTracks !== "function") {
+   setStatus("Mesin Soundscape belum tersedia. Buka Fukoria melalui app.html.");
+   listEl.innerHTML = "";
+   return;
+  }
+
+  setStatus("Memuat kanal suara dan MP3 milikmu...");
+
+  Promise.resolve(engine.listTracks()).then(function (items) {
+   tracks = Array.isArray(items) ? items : [];
+   render();
+   setStatus(tracks.length + " kanal tersedia.");
+  }).catch(function (err) {
+   console.error("Memuat daftar Soundscape:", err);
+   setStatus("Daftar suara gagal dimuat. Coba Perbarui daftar.");
+  });
+ }
+
+ master.value = Math.round(readMaster() * 100);
+ masterValue.textContent = master.value + "%";
+
+ master.addEventListener("input", function () {
+  masterValue.textContent = master.value + "%";
+  if (engine && typeof engine.setVol === "function") {
+   engine.setVol(Number(master.value) / 100);
+  } else {
+   engine = getEngine();
+   if (engine) engine.setVol(Number(master.value) / 100);
+  }
+ });
+
+ refreshButton.addEventListener("click", loadTracks);
+
+ // Panel menggantikan slider dekoratif pada halaman 03.
+ if (location.pathname.indexOf("03-active-focus") >= 0) {
+  var decorative = document.querySelector('input[aria-label="Volume soundscape"]');
+  if (decorative) {
+   var oldCard = decorative.closest("article");
+   if (oldCard) oldCard.remove();
+   else decorative.closest("label")?.remove();
+  }
+ }
+
+ // Panel menggantikan kartu Audio Relaksasi statis pada halaman 04.
+ if (location.pathname.indexOf("04-micro-break") >= 0) {
+  var labels = document.querySelectorAll("p");
+  labels.forEach(function (p) {
+   if ((p.textContent || "").trim() === "Audio Relaksasi") {
+    var card = p.parentElement && p.parentElement.parentElement;
+    if (card && card !== panel) card.remove();
+   }
+  });
+ }
+
+ loadTracks();
+})();
+</script>
+<script id="fk-soundscape-compact-revision-20261216">
+(function () {
+    "use strict";
+
+    if (window.__fkSoundscapeCompactRevision) return;
+    window.__fkSoundscapeCompactRevision = true;
+
+    var MODE = "hide";
+    var MASTER_ID = "fk-soundscape-master-compact";
+
+    function getEngine() {
+        try {
+            if (window.parent && window.parent !== window &&
+                window.parent.fkEngine) {
+                return window.parent.fkEngine;
+            }
+        } catch (e) {}
+
+        return window.fkEngine || null;
+    }
+
+    function findPanel() {
+        var elements = Array.from(
+            document.querySelectorAll("section, article, aside, div")
+        );
+
+        var matches = elements.filter(function (el) {
+            if (!el || el.id === MASTER_ID) return false;
+
+            var text = (el.innerText || el.textContent || "").trim();
+            if (!/sound\s*scape|present/i.test(text)) return false;
+
+            var controls = el.querySelectorAll(
+                "button, select, input, [role='button']"
+            );
+
+            return controls.length > 0;
+        });
+
+        matches.sort(function (a, b) {
+            var aNamed = /sound/i.test(
+                (a.id || "") + " " + (a.className || "")
+            ) ? 0 : 1;
+
+            var bNamed = /sound/i.test(
+                (b.id || "") + " " + (b.className || "")
+            ) ? 0 : 1;
+
+            if (aNamed !== bNamed) return aNamed - bNamed;
+
+            var aLength = (a.innerText || "").length;
+            var bLength = (b.innerText || "").length;
+            return aLength - bLength;
+        });
+
+        return matches[0] || null;
+    }
+
+    function hidePage04Panel() {
+        var panel = findPanel();
+        if (!panel) return;
+
+        panel.style.setProperty("display", "none", "important");
+        panel.setAttribute("data-fk-soundscape-hidden", "true");
+
+        // Sengaja tidak memanggil stop(), stopAll(), atau mengubah mesin audio.
+    }
+
+    function addMasterControl(panel) {
+        if (panel.querySelector("#" + MASTER_ID)) return;
+
+        var engine = getEngine();
+        if (!engine || typeof engine.setVol !== "function") return;
+
+        var row = document.createElement("div");
+        row.id = MASTER_ID;
+
+        row.style.cssText = [
+            "display:flex",
+            "align-items:center",
+            "gap:7px",
+            "width:100%",
+            "max-width:100%",
+            "min-height:27px",
+            "box-sizing:border-box",
+            "padding:3px 7px",
+            "margin:5px 0",
+            "border-radius:8px",
+            "background:rgba(80,110,150,.12)",
+            "font-size:11px",
+            "flex-wrap:nowrap"
+        ].join(";");
+
+        var label = document.createElement("span");
+        label.textContent = "Master";
+        label.style.cssText =
+            "white-space:nowrap;opacity:.85;flex:0 0 auto";
+
+        var slider = document.createElement("input");
+        slider.type = "range";
+        slider.min = "0";
+        slider.max = "100";
+        slider.step = "1";
+        slider.id = "fk-soundscape-master-slider";
+        slider.style.cssText =
+            "width:96px;max-width:35%;height:15px;margin:0;flex:0 1 96px";
+
+        var value = document.createElement("span");
+        value.style.cssText =
+            "min-width:28px;text-align:right;font-variant-numeric:tabular-nums";
+
+        var initial = 60;
+
+        try {
+            var stored = localStorage.getItem("fk_vol");
+            if (stored !== null && stored !== "") {
+                var parsed = Number(stored);
+                if (Number.isFinite(parsed)) {
+                    initial = Math.max(0, Math.min(100, parsed * 100));
+                }
+            }
+        } catch (e) {}
+
+        slider.value = String(Math.round(initial));
+        value.textContent = slider.value + "%";
+
+        function applyVolume() {
+            var v = Number(slider.value);
+            value.textContent = v + "%";
+
+            var currentEngine = getEngine();
+            if (currentEngine &&
+                typeof currentEngine.setVol === "function") {
+                currentEngine.setVol(v / 100);
+            }
+        }
+
+        slider.addEventListener("input", applyVolume);
+        slider.addEventListener("change", applyVolume);
+
+        row.appendChild(label);
+        row.appendChild(slider);
+        row.appendChild(value);
+
+        // Kontrol Master berada di dalam kotak panel yang sama.
+        panel.appendChild(row);
+    }
+
+    function compactPanel() {
+        var panel = findPanel();
+        if (!panel) return;
+
+        panel.style.setProperty("box-sizing", "border-box");
+        panel.style.setProperty("width", "100%");
+        panel.style.setProperty("max-width", "100%");
+        panel.style.setProperty("max-height", "none");
+        panel.style.setProperty("overflow-y", "visible");
+        panel.style.setProperty("overflow-x", "hidden");
+
+        // Hilangkan slider volume masing-masing lagu/kanal.
+        panel.querySelectorAll(
+            'input[type="range"]:not(#fk-soundscape-master-slider)'
+        ).forEach(function (input) {
+            input.style.setProperty("display", "none", "important");
+        });
+
+        addMasterControl(panel);
+    }
+
+    function apply() {
+        if (MODE === "hide") {
+            hidePage04Panel();
+        } else {
+            compactPanel();
+        }
+    }
+
+    apply();
+
+    // Menangani panel yang dirender ulang oleh script halaman.
+    var observer = new MutationObserver(function () {
+        apply();
+    });
+
+    observer.observe(document.body || document.documentElement, {
+        childList: true,
+        subtree: true
+    });
+
+    // Pengaman: jangan biarkan observer berjalan selamanya.
+    window.addEventListener("pagehide", function () {
+        observer.disconnect();
+    }, { once: true });
+})();
+</script>
 </body></html>

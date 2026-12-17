@@ -1,6 +1,6 @@
 /* Fukoria Assistant Foundation v1 - local knowledge, no external AI/API calls. */
 window.FukoriaAssistantKnowledge = [
-  {title:'Perpustakaan Istirahat',tags:['perpustakaan','istirahat','break','jeda'],answer:'Perpustakaan Istirahat menyediakan aktivitas jeda singkat. Pilih aktivitas sesuai kebutuhan dan ikuti durasi yang tertera.'},
+  {title:'Sesi Istirahat Fukoria',tags:['istirahat','break','jeda','peregangan','napas'],answer:'Sesi istirahat terintegrasi dengan alur Micro-Break setelah sesi fokus (20-20-20, Peregangan Leher & Bahu) serta panduan interaktif Box Breathing, Peregangan Pergelangan, Peregangan Punggung, dan Palming Mata.'},
   {title:'Relaksasi Mata 20-20-20',tags:['mata','20-20-20','penglihatan'],answer:'Setiap sekitar 20 menit, alihkan pandangan ke objek sekitar 20 kaki (6 meter) selama 20 detik. Berkediplah dengan nyaman dan jangan memaksakan mata.'},
   {title:'Peregangan Leher & Bahu',tags:['leher','bahu','peregangan'],answer:'Duduk tegak dan rilekskan bahu. Miringkan kepala perlahan ke satu sisi, tahan sebentar tanpa menarik paksa, lalu ganti sisi. Hentikan jika terasa sakit.'},
   {title:'Box Breathing',tags:['napas','pernapasan','box breathing','4-4-4-4'],answer:'Coba pola nyaman: tarik napas 4 hitungan, tahan 4, embuskan 4, tahan 4. Ulangi beberapa putaran. Jangan dipaksakan; kembali bernapas normal jika pusing atau tidak nyaman.'},

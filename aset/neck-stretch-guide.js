@@ -392,26 +392,24 @@
     var phaseRad = 0;
     var lastFrameAt = performance.now();
 
-    // Setup Canvas -> <video> captureStream
+        // Animasi Canvas langsung - tanpa elemen video.
     var ctx = canvasEl.getContext("2d");
     var usingVideoStream = false;
-    if (videoEl && typeof canvasEl.captureStream === "function") {
+
+    if (videoEl) {
       try {
-        var stream = canvasEl.captureStream(30);
-        videoEl.srcObject = stream;
-        videoEl.classList.remove("hidden");
-        canvasEl.classList.add("hidden");
-        usingVideoStream = true;
-        var p = videoEl.play();
-        if (p && typeof p.catch === "function") p.catch(function () {});
-      } catch (_) {
-        usingVideoStream = false;
-      }
+        videoEl.pause();
+        videoEl.removeAttribute("src");
+        videoEl.srcObject = null;
+        videoEl.classList.add("hidden");
+      } catch (_) {}
     }
-    if (!usingVideoStream && canvasEl) {
+
+    if (canvasEl) {
       canvasEl.classList.remove("hidden");
-      if (videoEl) videoEl.classList.add("hidden");
+      canvasEl.style.display = "block";
     }
+
 
     // Show "Kembali Fokus" on completion if user arrived from an active/recent focus session
     if (resumeFocusBtn) {
@@ -535,10 +533,26 @@
       if (soundEnabled && idx > 0) playGentleChime();
     }
 
+    function markCompleted() {
+      try {
+        if (typeof window.FkMarkGuideCompleted === "function") {
+          window.FkMarkGuideCompleted(23);
+          return;
+        }
+        var raw = sessionStorage.getItem("fk_guide_completed_choices") || "[]";
+        var list = JSON.parse(raw);
+        if (!Array.isArray(list)) list = [];
+        if (list.indexOf(23) < 0) list.push(23);
+        sessionStorage.setItem("fk_guide_completed_choices", JSON.stringify(list));
+        sessionStorage.removeItem("fk_guide_choice_pending");
+      } catch (_) {}
+    }
+
     function completeGuide() {
       isCompleted = true;
       setPaused(true);
       logStretchCompletion();
+      markCompleted();
       if (soundEnabled) playGentleChime();
       if (stageEl) stageEl.classList.add("hidden");
       if (doneEl) doneEl.classList.remove("hidden");
@@ -610,6 +624,32 @@
         location.href = "03-active-focus-session-flow-mode.html";
       });
     }
+
+    // Back / Finish safe history navigation
+    [].slice.call(document.querySelectorAll("[data-fk-back]")).forEach(function (el) {
+      el.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        if (typeof window.FukoriaNavigateBack === "function") {
+          window.FukoriaNavigateBack();
+          return;
+        }
+        try {
+          var ref = document.referrer || "";
+          if (ref && ref.indexOf(location.origin) === 0 && /\/halaman\//.test(ref) &&
+              !/07-perpustakaan-istirahat-break-library\.html/i.test(ref) &&
+              ref.indexOf("23-panduan-peregangan-leher-dan-bahu.html") < 0) {
+            location.href = ref;
+            return;
+          }
+          var hasBreak = localStorage.getItem("fk_break_run");
+          if (hasBreak && hasBreak !== "null") {
+            location.href = "04-micro-break-overlay-20-20-20.html";
+            return;
+          }
+        } catch (_) {}
+        location.href = "01-workspace-utama-idle-state.html";
+      });
+    });
 
     // Unified 30 FPS Animation + Timer Loop
     goToStep(0);

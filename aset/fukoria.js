@@ -16,7 +16,365 @@
   try { fromScreenList = fromScreenList || sessionStorage.getItem("fk_screen_preview") === "1"; } catch (e) {}
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
-  function go(n) { if (FILES[n]) location.href = FILES[n] + ".html"; }
+  function go(n) { if (Number(n) === 7) n = 1; if (FILES[n]) location.href = FILES[n] + ".html"; }
+// FK_GUIDE_SEQUENCE_FIX_20261217
+// FK_GUIDE_CHOICE_MENU_FIX_20261217
+// Alur siklus panduan: 23 selesai -> pilihan 24, 25, 26, 27 -> setelah 4 panduan selesai -> ulang siklus dari 23.
+
+var FK_GUIDE_SEQUENCE = [23, 24, 25, 26, 27];
+var FK_GUIDE_CHOICES = [24, 25, 26, 27];
+var FK_GUIDE_COMPLETED_KEY = "fk_guide_completed_choices";
+var FK_GUIDE_PENDING_KEY = "fk_guide_choice_pending";
+var fkGuideNavBusy = false;
+var fkLastContinueAt = 0;
+
+var FK_GUIDE_LABELS = {
+  24: "Box Breathing (4-4-4-4)",
+  25: "Peregangan Pergelangan Tangan",
+  26: "Peregangan Punggung & Bahu",
+  27: "Palming Mata"
+};
+
+var FK_GUIDE_META = {
+  24: { duration: "4 menit", category: "Pernapasan", icon: "air" },
+  25: { duration: "2 menit", category: "Tangan & Pergelangan", icon: "pan_tool" },
+  26: { duration: "5 menit", category: "Punggung & Bahu", icon: "accessibility_new" },
+  27: { duration: "2 menit", category: "Relaksasi Mata", icon: "visibility_off" }
+};
+
+function fkGetCompletedGuides() {
+  try {
+    var value = JSON.parse(
+      sessionStorage.getItem(FK_GUIDE_COMPLETED_KEY) || "[]"
+    );
+    if (!Array.isArray(value)) return [];
+    var seen = {};
+    var out = [];
+    value.forEach(function (item) {
+      var n = Number(item);
+      if (FK_GUIDE_SEQUENCE.indexOf(n) >= 0 && !seen[n]) {
+        seen[n] = true;
+        out.push(n);
+      }
+    });
+    return out;
+  } catch (e) {
+    return [];
+  }
+}
+
+function fkSaveCompletedGuides(list) {
+  try {
+    sessionStorage.setItem(FK_GUIDE_COMPLETED_KEY, JSON.stringify(list));
+  } catch (e) {}
+}
+
+function fkResetGuideCycle() {
+  try {
+    sessionStorage.removeItem(FK_GUIDE_COMPLETED_KEY);
+    sessionStorage.removeItem(FK_GUIDE_PENDING_KEY);
+  } catch (e) {}
+}
+
+function fkRememberGuideCompleted(guidePage) {
+  try {
+    var target = Number(guidePage || page);
+    if (FK_GUIDE_SEQUENCE.indexOf(target) < 0) return;
+
+    var completed = fkGetCompletedGuides();
+    if (completed.indexOf(target) < 0) {
+      completed.push(target);
+      fkSaveCompletedGuides(completed);
+    }
+    sessionStorage.removeItem(FK_GUIDE_PENDING_KEY);
+  } catch (e) {}
+}
+
+window.FkMarkGuideCompleted = fkRememberGuideCompleted;
+
+function fkGetGuideNextState() {
+  var completed = fkGetCompletedGuides();
+  if (completed.indexOf(23) < 0) {
+    return { mode: "initial23", completed: completed, remaining: FK_GUIDE_CHOICES.slice() };
+  }
+  var remaining = FK_GUIDE_CHOICES.filter(function (n) {
+    return completed.indexOf(n) < 0;
+  });
+  if (remaining.length === 0) {
+    return { mode: "restart23", completed: completed, remaining: [] };
+  }
+  return { mode: "choices", completed: completed, remaining: remaining };
+}
+
+function fkSyncBreak04NextLabels() {
+  if (page !== 4) return;
+  var state = fkGetGuideNextState();
+  var cardLabel = $('[data-fk="break-next-label"]');
+  var btnSub = $('[data-fk="stretch-sub"]');
+  if (state.mode === "choices") {
+    var countText = state.remaining.length === 4
+      ? "4 panduan tersedia (24–27)"
+      : state.remaining.length + " panduan tersisa";
+    if (cardLabel) cardLabel.textContent = "Pilih Panduan (" + state.remaining.length + " pilihan)";
+    if (btnSub) btnSub.textContent = "Pilih Panduan Berikutnya · " + countText;
+  } else {
+    if (cardLabel) cardLabel.textContent = "Peregangan Leher (3 mnt)";
+    if (btnSub) btnSub.textContent = "Peregangan Leher & Bahu";
+  }
+}
+
+function fkShowGuideChoices() {
+  var state = fkGetGuideNextState();
+  if (state.mode !== "choices") {
+    if (state.mode === "restart23") fkResetGuideCycle();
+    fkGuideNavBusy = true;
+    go(23);
+    return;
+  }
+
+  var remaining = state.remaining;
+  var oldMenu = document.getElementById("fk-guide-choice-menu");
+  if (oldMenu) oldMenu.remove();
+
+  var overlay = document.createElement("div");
+  overlay.id = "fk-guide-choice-menu";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "Pilih Panduan Berikutnya");
+
+  overlay.style.cssText =
+    "position:fixed;inset:0;z-index:2147483000;" +
+    "display:flex;align-items:center;justify-content:center;" +
+    "padding:20px;box-sizing:border-box;" +
+    "background:rgba(8,13,24,.84);backdrop-filter:blur(8px);overflow-y:auto;";
+
+  var panel = document.createElement("div");
+  panel.style.cssText =
+    "width:100%;max-width:520px;max-height:90vh;overflow-y:auto;" +
+    "box-sizing:border-box;padding:24px;border-radius:18px;" +
+    "background:#141C2E;color:#E8E6E3;border:1px solid #29354D;" +
+    "font-family:Inter,system-ui,sans-serif;" +
+    "box-shadow:0 24px 64px rgba(0,0,0,.55);";
+
+  var headRow = document.createElement("div");
+  headRow.style.cssText = "display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px;";
+
+  var heading = document.createElement("h2");
+  heading.textContent = "Pilih Panduan Berikutnya";
+  heading.style.cssText = "font-size:21px;line-height:1.3;margin:0;font-weight:700;color:#E8E6E3;";
+
+  var closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.textContent = "Tutup";
+  closeBtn.setAttribute("aria-label", "Tutup pilihan panduan");
+  closeBtn.style.cssText =
+    "flex:none;padding:6px 12px;border-radius:8px;border:1px solid #29354D;" +
+    "background:#1C263B;color:#9CA3AF;font-size:12px;font-weight:600;cursor:pointer;";
+
+  headRow.appendChild(heading);
+  headRow.appendChild(closeBtn);
+
+  var description = document.createElement("p");
+  description.textContent =
+    "Peregangan Leher & Bahu sudah selesai. Pilih satu panduan lanjutan yang belum diselesaikan pada siklus ini.";
+  description.style.cssText =
+    "font-size:14px;line-height:1.55;margin:0 0 16px;color:#9CA3AF;";
+
+  panel.appendChild(headRow);
+  panel.appendChild(description);
+
+  remaining.forEach(function (number) {
+    var meta = FK_GUIDE_META[number] || { duration: "", category: "", icon: "self_improvement" };
+    var button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("data-fk-guide-choice", String(number));
+    button.style.cssText =
+      "display:flex;align-items:center;justify-content:space-between;gap:12px;" +
+      "width:100%;padding:14px 16px;margin:10px 0;" +
+      "border:1px solid #29354D;border-radius:12px;" +
+      "background:#1C263B;color:#E8E6E3;text-align:left;" +
+      "font-size:15px;font-weight:600;cursor:pointer;transition:border-color .15s,background .15s;";
+
+    var leftCol = document.createElement("span");
+    leftCol.style.cssText = "display:flex;flex-direction:column;gap:3px;";
+    var titleSpan = document.createElement("span");
+    titleSpan.textContent = number + ". " + FK_GUIDE_LABELS[number];
+    var subSpan = document.createElement("span");
+    subSpan.textContent = meta.category + " · " + meta.duration;
+    subSpan.style.cssText = "font-size:12px;font-weight:500;color:#9CA3AF;";
+    leftCol.appendChild(titleSpan);
+    leftCol.appendChild(subSpan);
+
+    var arrowSpan = document.createElement("span");
+    arrowSpan.textContent = "Mulai →";
+    arrowSpan.style.cssText = "font-size:13px;font-weight:600;color:#5EEAD4;white-space:nowrap;";
+
+    button.appendChild(leftCol);
+    button.appendChild(arrowSpan);
+    button.addEventListener("mouseenter", function () {
+      button.style.borderColor = "#6C8EEF";
+      button.style.background = "#22304A";
+    });
+    button.addEventListener("mouseleave", function () {
+      button.style.borderColor = "#29354D";
+      button.style.background = "#1C263B";
+    });
+    panel.appendChild(button);
+  });
+
+  var footer = document.createElement("p");
+  footer.textContent = remaining.length + " panduan tersisa dalam siklus ini.";
+  footer.style.cssText = "font-size:12px;color:#9CA3AF;margin:14px 0 0;";
+
+  panel.appendChild(footer);
+  overlay.appendChild(panel);
+  document.body.appendChild(overlay);
+
+  function closeModal() {
+    document.removeEventListener("keydown", onEsc);
+    if (overlay.parentNode) overlay.remove();
+  }
+  function onEsc(ev) {
+    if (ev.key === "Escape") closeModal();
+  }
+  document.addEventListener("keydown", onEsc);
+
+  closeBtn.addEventListener("click", function (ev) {
+    ev.stopPropagation();
+    closeModal();
+  });
+
+  overlay.addEventListener("click", function (event) {
+    if (event.target === overlay) {
+      closeModal();
+      return;
+    }
+    var button = event.target.closest("[data-fk-guide-choice]");
+    if (!button || !overlay.contains(button)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (fkGuideNavBusy) return;
+
+    var target = Number(button.getAttribute("data-fk-guide-choice"));
+    if (remaining.indexOf(target) < 0) return;
+
+    fkGuideNavBusy = true;
+    closeModal();
+    go(target);
+  });
+}
+
+function fkContinueNextGuide() {
+  if (fkGuideNavBusy) return;
+  var now = Date.now();
+  if (now - fkLastContinueAt < 350) return;
+  fkLastContinueAt = now;
+
+  var state = fkGetGuideNextState();
+  if (state.mode === "choices") {
+    fkShowGuideChoices();
+    return;
+  }
+
+  if (state.mode === "restart23") {
+    fkResetGuideCycle();
+  }
+  fkGuideNavBusy = true;
+  go(23);
+}
+
+// Catat panduan selesai bila pengguna menekan tombol Selesai di layar selesai (cadangan aman).
+if (!window.__fkGuideFinishListenerBound) {
+  window.__fkGuideFinishListenerBound = true;
+  document.addEventListener("click", function (e) {
+    var el = e.target;
+    if (el && el.nodeType === 3) el = el.parentElement;
+    if (!el || !el.closest) return;
+    var finishLink = el.closest("[data-fk-back]");
+    if (!finishLink) return;
+    var label = (finishLink.textContent || "").replace(/\s+/g, " ").trim();
+    if (!/selesai/i.test(label)) return;
+    fkRememberGuideCompleted(page);
+  }, true);
+}
+
+// END FK_GUIDE_CHOICE_MENU_FIX_20261217
+  var NAV_KEY = "fk_nav_history";
+  var SKIP_BACK_PAGES = [7, 19, 28, 29, 30];
+  function currentFileName() {
+    return decodeURIComponent((location.pathname.split("/").pop() || ""));
+  }
+  function isValidBackFile(fname) {
+    if (!fname || !/^\d\d-[\w.-]+\.html$/i.test(fname)) return false;
+    var num = parseInt(fname.slice(0, 2), 10) || 0;
+    return SKIP_BACK_PAGES.indexOf(num) < 0 && fname !== currentFileName();
+  }
+  function readNavStack() {
+    try {
+      var raw = sessionStorage.getItem(NAV_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.filter(function (f) {
+        var n = parseInt(String(f || "").slice(0, 2), 10) || 0;
+        return /^\d\d-[\w.-]+\.html$/i.test(String(f || "")) && SKIP_BACK_PAGES.indexOf(n) < 0;
+      }) : [];
+    } catch (e) { return []; }
+  }
+  function recordNavVisit() {
+    try {
+      var cur = currentFileName();
+      if (!cur || !/^\d\d-[\w.-]+\.html$/i.test(cur)) return;
+      var num = parseInt(cur.slice(0, 2), 10) || 0;
+      if (SKIP_BACK_PAGES.indexOf(num) >= 0) return;
+      var backTarget = sessionStorage.getItem("fk_nav_pop_to");
+      if (backTarget) {
+        sessionStorage.removeItem("fk_nav_pop_to");
+        if (backTarget === cur) return;
+      }
+      var stack = readNavStack();
+      if (stack[stack.length - 1] !== cur) stack.push(cur);
+      if (stack.length > 25) stack = stack.slice(-25);
+      sessionStorage.setItem(NAV_KEY, JSON.stringify(stack));
+    } catch (e) {}
+  }
+  function navigateBack() {
+    try {
+      var cur = currentFileName();
+      var stack = readNavStack();
+      if (stack[stack.length - 1] === cur) stack.pop();
+      var prev = "";
+      while (stack.length) {
+        var candidate = stack.pop();
+        if (isValidBackFile(candidate)) { prev = candidate; break; }
+      }
+      if (prev) {
+        stack.push(prev);
+        sessionStorage.setItem(NAV_KEY, JSON.stringify(stack));
+        sessionStorage.setItem("fk_nav_pop_to", prev);
+        location.href = prev;
+        return;
+      }
+      var ref = document.referrer || "";
+      if (ref && ref.indexOf(location.origin) === 0 && /\/halaman\/([^\/?#]+\.html)/.test(ref)) {
+        var refFile = decodeURIComponent(RegExp.$1);
+        if (isValidBackFile(refFile)) {
+          location.href = refFile;
+          return;
+        }
+      }
+      var br = load("break_run", null);
+      if (br && typeof br.total === "number" && br.total > 0) {
+        location.href = FILES[4] + ".html";
+        return;
+      }
+    } catch (e) {}
+    location.href = FILES[1] + ".html";
+  }
+  window.FukoriaNavigateBack = navigateBack;
+  if (page === 7) {
+    location.replace(FILES[1] + ".html");
+    return;
+  }
+  recordNavVisit();
   var cloudReloadTimer = null;
   window.addEventListener("fukoria:cloudchange", function () {
     // Perubahan cloud tidak boleh memuat ulang seluruh halaman.
@@ -232,7 +590,6 @@
     [null, /fukoria home/, 1],
     [null, /^home\s*home$/, 1],
     [null, /^bar_chart\s*insights$/, 6],
-    [null, /^menu_book\s*istirahat$/, 7],
     [null, /^settings\s*pengaturan$/, 8],
     [null, /ganti tema/, 12],
     [null, /^notifikasi\s*notifications$/, 13],
@@ -258,14 +615,10 @@
     [[4], /kembali fokus/, function () { resumeFromBreak(0); }],
     [[4], /\+5 menit fokus|tunda/, function () { resumeFromBreak(5); }],
     [[4], /akhiri/, function () { endBreakToCheckin(); }],
-    [[4], /lanjutkan/, function () { go(23); }],
+    [[4], /lanjutkan/, function () { fkContinueNextGuide(); }],
     [[5], /lanjut sesi berikutnya/, function () { captureCheckin("post"); go(2); }],
     [[5], /akhiri hari kerja/, function () { captureCheckin("post"); go(6); }],
     [[5], /^tutup\s*close$/, 1],
-    [[7], /mulai panduan/, function (el) {
-      var all = $$("button").filter(function (b) { return /mulai panduan/i.test(b.textContent); });
-      go(22 + Math.max(0, all.indexOf(el)));
-    }],
     [[11], /ganti avatar/, function () { loggedIn() ? go(21) : guestNote(); }],
     [[12], /^mulai sesi$/, 2],
     [[19], /^masuk$/, function () { login(); }],
@@ -275,7 +628,7 @@
     [[20], /lewati/, function () { setOnboarded(true); go(1); }],
     
     [[21], /tutup|batal/, 11],
-    [[22, 23, 24, 25, 26, 27], /kembali ke perpustakaan|selesai/, 7]
+    [[22, 23, 24, 25, 26, 27], /^(?:arrow_back\s*)?kembali$/, function () { navigateBack(); }]
   ];
 
   // ---------- Pilihan tunggal: gaya "terpilih" berpindah ke tombol yang diklik ----------
@@ -591,9 +944,13 @@
   }
 
 
+  if (!window.__fkCoreClickBound) {
+  window.__fkCoreClickBound = true;
   document.addEventListener("click", function (e) {
     var el = e.target.closest("a, button, [role=button]");
-    if (!el || el.closest("#fg-menu") || el.closest("#fk-assistant") || el.hasAttribute("data-fk-guide-control")) return;
+    if (!el || el.closest("#fg-menu") || el.closest("#fk-assistant") || el.closest("#fk-guide-choice-menu")) return;
+    if (el.hasAttribute("data-fk-back")) { e.preventDefault(); navigateBack(); return; }
+    if (el.hasAttribute("data-fk-guide-control")) return;
     // Halaman onboarding mengelola seluruh kliknya sendiri.
     if (page === 20) return;
 
@@ -644,7 +1001,7 @@
     if (act === "break-resume") { e.preventDefault(); resumeFromBreak(0); return; }
     if (act === "break-add5") { e.preventDefault(); resumeFromBreak(5); return; }
     if (act === "break-end") { e.preventDefault(); endBreakToCheckin(); return; }
-    if (act === "break-stretch") { e.preventDefault(); go(23); return; }
+    if (act === "break-stretch") { e.preventDefault(); e.stopPropagation(); fkContinueNextGuide(); return; }
     if (act === "resend") { e.preventDefault(); verifyResend(); return; }
     if (act === "vcheck") { e.preventDefault(); verifyCheck(false); return; }
     if (act === "vback" || act === "logout") { e.preventDefault(); logout(); return; }
@@ -682,6 +1039,7 @@
       /* Notifikasi placeholder dinonaktifkan. */
     }
   }, true);
+  }
 
   // ---------- Form: login & daftar (Firebase) ----------
   document.addEventListener("submit", function (e) {
@@ -1172,6 +1530,7 @@
       paintPause(pauseBtn()); tickFlow(); setInterval(tickFlow, 250);
     }
     if (page === 4) {
+      fkSyncBreak04NextLabels();
       var br = load("break_run", null);
       var baseMinutes = br && br.total ? Math.round(br.total / 60) : dur();
       var nextTotalMinutes = baseMinutes + 5;
