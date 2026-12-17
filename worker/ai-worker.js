@@ -1,5 +1,6 @@
 const FIREBASE_PROJECT_ID = "fukoria";
-const MODEL_ID = "@cf/meta/llama-3.2-11b-vision-instruct";
+const TEXT_MODEL_ID = "@cf/aisingapore/gemma-sea-lion-v4-27b-it";
+const VISION_MODEL_ID = "@cf/meta/llama-3.2-11b-vision-instruct";
 const MAX_REQUEST_BYTES = 4 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const RATE_LIMIT = 12;
@@ -158,7 +159,35 @@ function validatePayload(input) {
     image = input.image;
   }
 
-  return { messages, image };
+  let knowledge = [];
+  if (input.knowledge !== undefined && input.knowledge !== null) {
+    if (!Array.isArray(input.knowledge) || input.knowledge.length > 30) {
+      throw new Response("Basis pengetahuan tidak valid.", { status: 400 });
+    }
+
+    let knowledgeSize = 0;
+    knowledge = input.knowledge.map(item => {
+      if (!item || typeof item !== "object") return null;
+
+      const title = typeof item.title === "string" ? item.title.trim().slice(0, 120) : "";
+      const answer = typeof item.answer === "string" ? item.answer.trim().slice(0, 1200) : "";
+      const tags = Array.isArray(item.tags)
+        ? item.tags.slice(0, 15)
+            .filter(tag => typeof tag === "string")
+            .map(tag => tag.trim().slice(0, 60))
+        : [];
+
+      knowledgeSize += title.length + answer.length + tags.join("").length;
+      if (!title || !answer) return null;
+      return { title, tags, answer };
+    }).filter(Boolean);
+
+    if (knowledgeSize > 16000) {
+      throw new Response("Basis pengetahuan terlalu besar.", { status: 413 });
+    }
+  }
+
+  return { messages, image, knowledge };
 }
 
 export class AIAssistantRateLimiter {
@@ -255,7 +284,16 @@ export default {
       const messages = [
         {
           role: "system",
-          content: "Kamu adalah Fukoria Assistant. Jawab ringkas dan relevan dalam bahasa Indonesia. Jangan mengaku melihat akun, aktivitas, atau data pengguna kecuali dikirim dalam percakapan ini. Jangan mengarang fitur atau data Fukoria. Jika informasi tidak tersedia atau bagian gambar tidak terbaca, katakan dengan jelas. Untuk grafik, bedakan nilai yang terbaca dari perkiraan dan jangan menebak angka."
+          content: "Kamu adalah Fukoria Assistant. Jawab ringkas dan relevan dalam bahasa Indonesia. Jangan mengaku melihat akun, aktivitas, atau data pengguna kecuali dikirim dalam percakapan ini. Jangan mengarang fitur atau data Fukoria. Jika informasi tidak tersedia atau bagian gambar tidak terbaca, katakan dengan jelas. Untuk grafik, bedakan nilai yang terbaca dari perkiraan dan jangan menebak angka." +
+            (payload.knowledge.length
+              ? "\n\nPENGETAHUAN RESMI FUKORIA:\n" +
+                payload.knowledge.map(item =>
+                  "- " + item.title +
+                  (item.tags.length ? " (kata kunci: " + item.tags.join(", ") + ")" : "") +
+                  ": " + item.answer
+                ).join("\n") +
+                "\nGunakan pengetahuan ini sebagai referensi untuk pertanyaan tentang fitur Fukoria. Jangan mengarang informasi yang tidak tercantum."
+              : "")
         },
         ...payload.messages
       ];
@@ -263,8 +301,13 @@ export default {
       let result;
       try {
         const aiInput = { messages, max_tokens: 512, temperature: 0.3 };
-        if (payload.image) aiInput.image = payload.image;
-        result = await env.AI.run(MODEL_ID, aiInput);
+
+        if (payload.image) {
+          aiInput.image = payload.image;
+          result = await env.AI.run(VISION_MODEL_ID, aiInput);
+        } else {
+          result = await env.AI.run(TEXT_MODEL_ID, aiInput);
+        }
       } catch (error) {
         const detail = describeAiError(error);
         console.error("Workers AI error:", detail);

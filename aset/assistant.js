@@ -8,18 +8,77 @@
   var lastVisionImage = '';
   var lastVisionChatId = '';
 
-  // ---------- Katalog panduan (hanya elemen yang sudah diverifikasi dari source) ----------
+  // ---------- Katalog panduan (tombol diverifikasi pada halaman asli) ----------
+  // [pola pertanyaan, halaman, teks/selector sasaran, nama, fungsi]
+  var P = {
+    h: ['01-workspace-utama-idle-state', 'Home'], g: ['08-pengaturan-dan-wellness-guardrails', 'Pengaturan > Guardrails'],
+    s: ['09-pengaturan-sesi-adaptif', 'Pengaturan > Sesi Adaptif'], k: ['10-pengaturan-mode-konteks', 'Pengaturan > Mode Konteks'],
+    p: ['11-pengaturan-profil-dan-persona', 'Pengaturan > Profil & Persona'], t: ['12-pengaturan-tampilan', 'Pengaturan > Tampilan'],
+    n: ['13-pengaturan-notifikasi', 'Pengaturan > Notifikasi'], a: ['14-pengaturan-soundscape', 'Pengaturan > Soundscape'],
+    c: ['15-pengaturan-posture-check', 'Pengaturan > Posture Check'], m: ['16-pengaturan-motivasi', 'Pengaturan > Motivasi'],
+    d: ['17-pengaturan-data-dan-privasi', 'Pengaturan > Data & Privasi'], b: ['18-pengaturan-bantuan', 'Pengaturan > Bantuan'],
+    i: ['04-micro-break-overlay-20-20-20', 'Panduan Istirahat']
+  };
   var GUIDES = [
-    { k: /(mulai|start).*(sesi|fokus)|tombol.*(sesi|fokus)/, page: '01-workspace-utama-idle-state.html', find: /Mulai Sesi Fokus/i, sel: 'button', name: 'Mulai Sesi Fokus', text: 'Tombol **Mulai Sesi Fokus** ada di halaman **Home**, di kartu timer. Klik untuk memulai timer.' },
-    { k: /(tambah|upload|unggah|masukkan|taruh).*(lagu|musik|mp3|mp4)|tambahkan lagu/, page: '14-pengaturan-soundscape.html', find: /Tambah Preset Baru/i, sel: 'button,section,div', name: 'Tambah Preset Baru', text: 'Buka **Pengaturan > Soundscape**, lalu **Tambah Preset Baru** untuk mengunggah MP3/MP4. Dari Home, bisa juga lewat **Preset > Tambahkan Lagumu**.' },
-    { k: /preset|soundscape|suara|musik/, page: '01-workspace-utama-idle-state.html', find: /^\s*music_note\s*Preset/i, sel: 'button', name: 'Preset', text: 'Tombol **Preset** ada di kartu **Soundscape** pada halaman **Home**. Klik untuk melihat daftar suara.' },
-    { k: /tema|warna|dark|terang|sepia|forest|gelap/, page: '12-pengaturan-tampilan.html', find: /Tema Warna/i, sel: 'h1,h2,h3', name: 'Tema Warna', text: 'Pilih tema di **Pengaturan > Tampilan > Tema Warna** (Dark, Terang, Sepia, Forest, Otomatis).' },
-    { k: /cahaya biru|filter/, page: '12-pengaturan-tampilan.html', find: /Filter Cahaya Biru/i, sel: 'h1,h2,h3', name: 'Filter Cahaya Biru', text: 'Ada di **Pengaturan > Tampilan > Filter Cahaya Biru**. Atur intensitas dan jamnya di situ.' },
-    { k: /panduan|peregangan|napas|pernapasan|palming|20-20-20|istirahat/, page: '04-micro-break-overlay-20-20-20.html', find: /Relaksasi Mata/i, sel: 'h2', name: 'Panduan Istirahat', text: 'Panduan istirahat kini diakses langsung melalui alur **Micro-Break** setelah sesi fokus (seperti Relaksasi Mata 20-20-20 dan Peregangan Leher & Bahu).' }
+    [/(mulai|start).*(sesi|fokus)/, 'h', /^Mulai Sesi Fokus/, 'Mulai Sesi Fokus', 'memulai sesi fokus'],
+    [/durasi.*(sesi )?default/, 's', /^Durasi sesi default/, 'Durasi sesi default', 'mengatur durasi awal sesi'],
+    [/durasi (jeda|istirahat)/, 's', /^Durasi jeda/, 'Durasi jeda', 'mengatur lama jeda'],
+    [/(tambah|buat).*tugas|tugas baru/, 'h', '#fk-task-input', 'Tambah tugas baru', 'menambah tugas hari ini'],
+    [/(tambah|upload|unggah|masukkan|taruh).*(lagu|musik|mp3)/, 'a', /^Pilih file MP3/, 'Pilih file MP3', 'memilih lagu dari perangkat'],
+    [/(tambah|buat).*preset/, 'a', /Tambah Preset Baru/, 'Tambah Preset Baru', 'menyimpan racikan suara baru'],
+    [/(pengaturan|atur|setting).*(suara|audio|musik)|mixer|volume.*(suara|hujan|musik)|soundscape.*(pengaturan|atur)/, 'a', /^Mixer$/, 'Mixer', 'mengatur volume tiap lapisan suara'],
+    [/suara notifikasi|nada notifikasi/, 'n', /^Suara Notifikasi/, 'Suara Notifikasi', 'memilih nada dan volume notifikasi'],
+    [/preset|soundscape|suara|musik/, 'h', /^Preset$/, 'Preset', 'memilih racikan suara'],
+    [/override/, 'g', /^Buka Override Darurat/, 'Buka Override Darurat', 'membuka kunci Hard Stop dengan alasan'],
+    [/batas.*(jam|harian|kerja)/, 'g', /^Batas jam kerja harian/, 'Batas jam kerja harian', 'mengatur batas jam kerja per hari'],
+    [/(soft|hard) stop/, 'g', /^Mode saat batas harian/, 'Soft Stop / Hard Stop', 'memilih tindakan saat batas tercapai'],
+    [/sunset|jam malam/, 'g', /^Digital Sunset$/, 'Digital Sunset', 'mengatur jam berhenti malam'],
+    [/beruntun/, 'g', /^Batas sesi beruntun/, 'Batas sesi beruntun', 'membatasi sesi sebelum jeda panjang'],
+    [/sensitivitas.*postur|postur.*sensitivitas/, 'c', /^Sensitivitas$/, 'Sensitivitas postur', 'mengatur kepekaan pemeriksaan postur'],
+    [/sensitivitas/, 's', /^Sensitivitas$/, 'Sensitivitas', 'mengatur respons terhadap kelelahan'],
+    [/adaptif/, 's', /^Aktifkan Sesi Adaptif/, 'Aktifkan Sesi Adaptif', 'menyalakan atau mematikan sesi adaptif'],
+    [/buat mode|mode sendiri/, 'k', '#fk-add-custom-mode', 'Buat Mode Sendiri', 'membuat mode konteks sendiri'],
+    [/jadwal.*mode|jadwalkan/, 'k', /^Jadwalkan Otomatis/, 'Jadwalkan Otomatis', 'mengaktifkan mode pada rentang tanggal'],
+    [/mode (ujian|deadline|santai|recovery|konteks)/, 'k', /^Mode Ujian$/, 'Kartu Mode Konteks', 'memilih mode Ujian, Deadline, Santai, atau Recovery'],
+    [/avatar|foto profil/, 'p', /^Ganti Avatar/, 'Ganti Avatar', 'mengganti avatar'],
+    [/nama panggilan|ganti nama|ubah nama/, 'p', '#nick-input', 'Nama panggilan', 'mengubah nama panggilan'],
+    [/keluar|logout|log out/, 'p', /^Keluar$/, 'Keluar', 'keluar dari akun'],
+    [/(ubah|ganti|pilih).*peran|peran/, 'p', /^Peran$/, 'Peran', 'memilih peran'],
+    [/tujuan/, 'p', /^Tujuan Utama/, 'Tujuan Utama', 'memilih target jeda'],
+    [/produktif/, 'p', /^Waktu Paling Produktif/, 'Waktu Paling Produktif', 'memilih jam produktif'],
+    [/cahaya biru|filter/, 't', /^Filter Cahaya Biru/, 'Filter Cahaya Biru', 'mengurangi cahaya biru'],
+    [/font|huruf/, 't', /^Ukuran font/, 'Ukuran font', 'mengubah ukuran teks'],
+    [/kontras/, 't', /^Kontras tinggi/, 'Kontras tinggi', 'menaikkan kontras'],
+    [/animasi/, 't', /^Kurangi animasi/, 'Kurangi animasi', 'mengurangi gerak'],
+    [/tema|warna|dark|terang|sepia|forest|gelap/, 't', /^Tema Warna/, 'Tema Warna', 'memilih tema'],
+    [/uji notifikasi|tes notifikasi/, 'n', /^Uji Notifikasi/, 'Uji Notifikasi', 'mencoba tampilan pengingat'],
+    [/jam tenang/, 'n', /^Jam Tenang$/, 'Jam Tenang', 'membisukan notifikasi pada jam tertentu'],
+    [/check.?in harian/, 'n', /^Check-in Harian/, 'Check-in Harian', 'mengatur pengingat check-in'],
+    [/notifikasi/, 'n', /^Aktifkan Notifikasi/, 'Aktifkan Notifikasi', 'menyalakan notifikasi'],
+    [/kalibrasi/, 'c', /^Kalibrasi Postur/, 'Kalibrasi Postur Tegak', 'menyimpan postur tegak sebagai acuan'],
+    [/kamera|postur|posture/, 'c', /^Nyalakan Kamera/, 'Nyalakan Kamera', 'menyalakan kamera pemeriksa postur'],
+    [/target mingguan/, 'm', /^Target Mingguan/, 'Target Mingguan', 'mengatur target hari'],
+    [/ritual/, 'm', /^Ritual Penutup/, 'Ritual Penutup Hari', 'mengatur kebiasaan penutup hari'],
+    [/unduh gambar|bagikan/, 'm', '#fk-motiv-download', 'Unduh Gambar', 'mengunduh ringkasan mingguan (Bagikan ada di sebelahnya)'],
+    [/ekspor|export|cadang/, 'd', '#fk-btn-export', 'Ekspor (.json)', 'mengunduh cadangan data'],
+    [/impor|import|pulihkan/, 'd', '#fk-btn-import', 'Impor (.json)', 'memulihkan data dari cadangan'],
+    [/reset onboarding|ulang onboarding/, 'd', '#fk-btn-reset-onb', 'Reset Onboarding', 'mengulang onboarding'],
+    [/hapus.*data/, 'd', '#fk-btn-open-delete', 'Hapus Semua Data', 'menghapus data secara permanen'],
+    [/bantuan|faq/, 'b', /^Pertanyaan Umum/, 'Pertanyaan Umum (FAQ)', 'membaca jawaban pertanyaan umum'],
+    [/peregangan|napas|pernapasan|palming|20-20-20|istirahat/, 'i', /Relaksasi Mata/, 'Panduan Istirahat', 'membuka panduan jeda']
   ];
   function guideFor(q) {
-    if (!/(dimana|di mana|letak|lokasi|mana|cara|bagaimana|gimana|tombol|ke mana|kemana)/.test(q)) return null;
-    for (var i = 0; i < GUIDES.length; i++) if (GUIDES[i].k.test(q)) return GUIDES[i];
+    if (!/(dimana|di mana|letak|lokasi|mana|cara|bagaimana|gimana|tombol|ke mana|kemana)/i.test(q)) return null;
+    for (var i = 0; i < GUIDES.length; i++) {
+      var e = GUIDES[i];
+      if (!e[0].test(q.toLowerCase())) continue;
+      var pg = P[e[1]];
+      return { page: pg[0] + '.html', find: e[2], name: e[3],
+        text: '**' + e[3] + '** ada di halaman **' + pg[1] + '**. Fungsinya untuk ' + e[4] + '.' };
+    }
+    if (/(tombol|menu)/i.test(q) && /(dimana|di mana|letak|lokasi|mana)/i.test(q)) {
+      return { page: '', text: 'Aku belum bisa memastikan letak tombol itu. Coba sebutkan nama tombol atau fiturnya seperti yang tertulis di Fukoria.' };
+    }
     return null;
   }
 
@@ -82,6 +141,400 @@
     '#fka2 .st{font-size:14px;color:#8D9AB5;min-height:20px;padding:4px 6px 0}@keyframes fk2d{0%,80%,100%{opacity:.25}40%{opacity:1}}#fka2 .dt i{display:inline-block;width:8px;height:8px;margin:0 2px;border-radius:50%;background:#9DB4FF;animation:fk2d 1.2s infinite}#fka2 .dt i:nth-child(2){animation-delay:.2s}#fka2 .dt i:nth-child(3){animation-delay:.4s}' +
     '@media(max-width:700px){#fka2 .sb{position:absolute;z-index:5;top:0;bottom:0;left:0;width:min(82vw,300px)}#fka2.cl .sb{width:0}#fka2 .rs{display:none}#fka2 .it .x,#fka2 .it .rn{opacity:1}}';
 
+  /* FK_DARK_MODERN_PREMIUM_V1 */
+  var PREMIUM_CSS = String.raw`
+  #fka2 {
+    width: calc(100% - 24px);
+    max-width: 1440px;
+    min-height: 480px;
+    margin: 12px auto 24px;
+    color: #e8f0ff;
+    background:
+      radial-gradient(ellipse at 78% 0%, rgba(40,91,170,.19), transparent 42%),
+      linear-gradient(145deg,#101a30 0%,#0b1324 55%,#0a1120 100%);
+    border: 1px solid rgba(111,148,210,.25);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 22px 65px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.035);
+    isolation: isolate;
+  }
+
+  #fka2, #fka2 * { box-sizing: border-box; }
+
+  #fka2 .sb {
+    background:
+      radial-gradient(ellipse at 20% 0%,rgba(40,100,180,.13),transparent 55%),
+      linear-gradient(180deg,#111d33,#0c1527);
+    border-right: 1px solid rgba(112,151,210,.18);
+    box-shadow: 8px 0 28px rgba(0,0,0,.10);
+  }
+
+  #fka2 .sbh { padding: 17px 14px 13px; gap: 12px; }
+
+  #fka2 .nc {
+    min-height: 46px;
+    border: 1px solid rgba(100,165,255,.42);
+    border-radius: 13px;
+    background: linear-gradient(120deg,#2456a0,#286eaa 58%,#267f9b);
+    color: #fff;
+    font-size: 14px;
+    box-shadow: 0 7px 20px rgba(24,91,177,.22), inset 0 1px 0 rgba(255,255,255,.16);
+    transition: background .2s,border-color .2s,transform .2s,box-shadow .2s;
+  }
+
+  #fka2 .nc:hover {
+    background: linear-gradient(120deg,#2e68bb,#3286c4 58%,#2998b4);
+    border-color: rgba(137,197,255,.75);
+    transform: translateY(-1px);
+    box-shadow: 0 10px 25px rgba(24,91,177,.3);
+  }
+
+  #fka2 .lt {
+    padding: 12px 16px 7px;
+    color: #7f9cbe;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .15em;
+  }
+
+  #fka2 .ls {
+    padding: 5px 9px 14px;
+    gap: 5px;
+    scrollbar-width: thin;
+    scrollbar-color: #344d70 transparent;
+  }
+
+  #fka2 .it {
+    min-height: 42px;
+    padding: 9px 10px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    color: #b8c8df;
+    font-size: 13px;
+    transition: background .18s,border-color .18s,color .18s;
+  }
+
+  #fka2 .it:hover {
+    background: rgba(71,112,171,.15);
+    border-color: rgba(106,148,207,.15);
+    color: #eef5ff;
+  }
+
+  #fka2 .it.on {
+    background: linear-gradient(105deg,rgba(42,91,160,.38),rgba(31,89,125,.20));
+    border-color: rgba(92,157,232,.29);
+    color: #fff;
+    box-shadow: inset 3px 0 0 #55b9e8;
+  }
+
+  #fka2 .it .x:hover { color: #ff8d9a; }
+  #fka2 .it .rn:hover { color: #70d5ff; }
+
+  #fka2 .rs {
+    width: 5px;
+    background: rgba(90,132,190,.07);
+    transition: background .2s;
+  }
+
+  #fka2 .rs:hover {
+    background: linear-gradient(180deg,#398bd0,#4e6ed0);
+  }
+
+  #fka2 .mn {
+    min-width: 0;
+    padding: 0 22px 17px;
+    background: transparent;
+  }
+
+  #fka2 .tp {
+    min-height: 65px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(113,150,204,.15);
+    gap: 13px;
+  }
+
+  #fka2 .tg {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border: 1px solid rgba(111,153,214,.24);
+    border-radius: 12px;
+    background: linear-gradient(145deg,#192b47,#132139);
+    color: #b8d5fa;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+    transition: .2s;
+  }
+
+  #fka2 .tg:hover {
+    background: linear-gradient(145deg,#254a75,#1b4265);
+    border-color: rgba(103,180,239,.6);
+    color: #fff;
+    transform: translateY(-1px);
+  }
+
+  #fka2 h2 {
+    color: #edf5ff;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -.025em;
+  }
+
+  #fka2 .ms {
+    min-width: 0;
+    padding: 20px 9px;
+    gap: 17px;
+    scrollbar-width: thin;
+    scrollbar-color: #344d70 transparent;
+    overscroll-behavior: contain;
+    scroll-behavior: smooth;
+  }
+
+  #fka2 .em {
+    max-width: 560px;
+    padding: 35px 18px;
+    color: #91a7c5;
+    line-height: 1.8;
+  }
+
+  #fka2 .em h3 {
+    margin-bottom: 10px;
+    color: #eff7ff;
+    font-size: clamp(23px,3vw,31px);
+    font-weight: 850;
+    letter-spacing: -.04em;
+    background: linear-gradient(100deg,#f2f7ff,#8acbff 65%,#72e1dc);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  #fka2 .b {
+    max-width: min(86%,760px);
+    min-width: 0;
+    padding: 14px 17px;
+    border-radius: 17px;
+    line-height: 1.7;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    box-shadow: 0 7px 22px rgba(0,0,0,.13);
+    animation: fkPremiumIn .22s ease-out both;
+  }
+
+  #fka2 .u {
+    color: #f6faff;
+    background: linear-gradient(135deg,#285d9e,#286e9e 65%,#267f91);
+    border: 1px solid rgba(125,195,255,.24);
+    border-bottom-right-radius: 5px;
+    box-shadow: 0 8px 25px rgba(18,91,150,.17);
+  }
+
+  #fka2 .a {
+    color: #dce8f8;
+    background: linear-gradient(145deg,rgba(27,43,68,.97),rgba(18,31,51,.97));
+    border: 1px solid rgba(117,151,198,.19);
+    border-bottom-left-radius: 5px;
+  }
+
+  #fka2 .a p, #fka2 .u p { margin: 0 0 9px; }
+  #fka2 .a p:last-child, #fka2 .u p:last-child { margin-bottom: 0; }
+  #fka2 .a h4 { color: #9ed5ff; font-size: 15px; }
+  #fka2 .a strong, #fka2 .a b { color: #f0f7ff; }
+
+  #fka2 ul, #fka2 ol {
+    padding-left: 23px;
+    line-height: 1.8;
+  }
+
+  #fka2 code {
+    color: #9fe2ff;
+    background: #0a1628;
+    border: 1px solid rgba(110,160,211,.16);
+    border-radius: 6px;
+    padding: 2px 6px;
+  }
+
+  #fka2 .ch { gap: 9px; margin: 18px 0 0; }
+
+  #fka2 .ch span {
+    padding: 9px 14px;
+    border: 1px solid rgba(100,160,221,.27);
+    border-radius: 999px;
+    background: rgba(30,65,103,.38);
+    color: #b8ddff;
+    font-size: 12px;
+    transition: .18s;
+  }
+
+  #fka2 .ch span:hover {
+    background: rgba(46,104,163,.55);
+    border-color: rgba(115,190,245,.65);
+    color: #fff;
+    transform: translateY(-1px);
+  }
+
+  #fka2 .gd {
+    width: 100%;
+    max-width: 620px;
+    min-width: 0;
+    margin-top: 13px;
+    border: 1px solid rgba(107,157,215,.28);
+    border-radius: 15px;
+    background: #0b1628;
+    box-shadow: 0 12px 30px rgba(0,0,0,.22);
+    overflow: hidden;
+  }
+
+  #fka2 .gd .cp {
+    min-height: 39px;
+    padding: 9px 12px;
+    color: #a9bed9;
+    font-size: 12px;
+    background: rgba(22,42,67,.8);
+    border-top: 1px solid rgba(107,157,215,.15);
+  }
+
+  #fka2 .gd .op { color: #75caff; transition: color .15s; }
+  #fka2 .gd .op:hover { color: #b9e9ff; text-decoration: underline; }
+
+  #fka2 img.at {
+    max-width: min(100%,460px);
+    max-height: 340px;
+    object-fit: contain;
+    border: 1px solid rgba(110,162,219,.25);
+    border-radius: 12px;
+    background: #091323;
+  }
+
+  #fka2 .cm {
+    flex: 0 0 auto;
+    min-width: 0;
+    min-height: 62px;
+    gap: 10px;
+    padding: 8px 9px 8px 17px;
+    border: 1px solid rgba(107,154,210,.32);
+    border-radius: 19px;
+    background: linear-gradient(145deg,rgba(20,35,57,.98),rgba(12,25,43,.98));
+    box-shadow: 0 9px 28px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.035);
+    transition: border-color .2s,box-shadow .2s;
+  }
+
+  #fka2 .cm:focus-within {
+    border-color: rgba(91,184,238,.78);
+    box-shadow: 0 0 0 3px rgba(58,151,211,.11),0 10px 30px rgba(0,0,0,.23);
+  }
+
+  #fka2 textarea {
+    min-width: 0;
+    min-height: 44px;
+    max-height: 140px;
+    padding: 11px 4px;
+    color: #edf6ff;
+    font-size: 14px;
+    line-height: 1.5;
+    caret-color: #6ed4ff;
+  }
+
+  #fka2 textarea::placeholder { color: #7189a8; }
+
+  #fka2 .sd {
+    flex: 0 0 43px;
+    width: 43px;
+    height: 43px;
+    border: 1px solid rgba(143,215,255,.38);
+    border-radius: 14px;
+    background: linear-gradient(145deg,#3987d4,#3275bb 58%,#268c9f);
+    color: white;
+    font-size: 23px;
+    box-shadow: 0 5px 15px rgba(33,111,180,.27),inset 0 1px 0 rgba(255,255,255,.2);
+    transition: transform .18s,filter .18s,box-shadow .18s;
+  }
+
+  #fka2 .sd:hover:not(.off) {
+    filter: brightness(1.16);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(33,133,200,.35);
+  }
+
+  #fka2 .sd.off { opacity: .45; }
+
+  #fka2 .st {
+    min-height: 22px;
+    padding: 6px 8px 0;
+    color: #8199b8;
+    font-size: 11px;
+  }
+
+  #fka2 .dt i {
+    background: #70d6ff;
+    box-shadow: 0 0 10px rgba(83,193,255,.4);
+  }
+
+  #fka2 :focus-visible {
+    outline: 2px solid #71caff;
+    outline-offset: 3px;
+  }
+
+  #fka2 * { scrollbar-width: thin; scrollbar-color: #344d70 transparent; }
+
+  #fka2 *::-webkit-scrollbar { width: 7px; height: 7px; }
+  #fka2 *::-webkit-scrollbar-track { background: transparent; }
+  #fka2 *::-webkit-scrollbar-thumb {
+    background: rgba(101,135,180,.38);
+    border-radius: 20px;
+  }
+  #fka2 *::-webkit-scrollbar-thumb:hover {
+    background: rgba(115,177,225,.65);
+  }
+
+  @keyframes fkPremiumIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media(max-width:900px) {
+    #fka2 .mn { padding-left: 15px; padding-right: 15px; }
+    #fka2 .b { max-width: 92%; }
+  }
+
+  @media(max-width:700px) {
+    #fka2 {
+      width: calc(100% - 12px);
+      margin: 6px auto 14px;
+      min-height: 480px;
+      border-radius: 16px;
+    }
+
+    #fka2 .sb {
+      background: linear-gradient(180deg,#14233c,#0c1628);
+      box-shadow: 15px 0 45px rgba(0,0,0,.48);
+      border-right: 1px solid rgba(112,166,224,.3);
+    }
+
+    #fka2 .mn { padding: 0 11px 12px; }
+    #fka2 .tp { min-height: 58px; }
+    #fka2 h2 { font-size: 16px; }
+    #fka2 .ms { padding: 14px 3px; gap: 13px; }
+    #fka2 .b { max-width: 96%; padding: 12px 13px; font-size: 13px; }
+    #fka2 .cm { border-radius: 15px; padding-left: 11px; }
+    #fka2 .gd { max-width: 100%; }
+  }
+
+  @media(max-width:420px) {
+    #fka2 .mn { padding-left: 8px; padding-right: 8px; }
+    #fka2 .em { padding: 25px 8px; }
+    #fka2 .ch span { padding: 8px 11px; font-size: 11px; }
+    #fka2 .sd { flex-basis: 39px; width: 39px; height: 39px; }
+  }
+
+  @media(prefers-reduced-motion:reduce) {
+    #fka2 *, #fka2 *::before, #fka2 *::after {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: .01ms !important;
+    }
+  }
+  `;
   var root, ms, ta, sd, st, hist = [], busy = false, KEY, chats = [], cur = null, ui = { open: true, w: 260 };
   var cloudStore = null, cloudReady = Promise.resolve(false), cloudOK = false, cloudError = null, cloudQueue = Promise.resolve();
   function save() {
@@ -209,59 +662,134 @@
     ms.appendChild(d); ms.scrollTop = ms.scrollHeight; return d;
   }
   function addGuide(bub, g) {
-  if (g.page === '01-workspace-utama-idle-state.html') {
-    var box = document.createElement('div');
-    box.className = 'gd';
-    var img = document.createElement('img');
-    img.className = 'guide-static-shot';
-    img.alt = 'Screenshot Workspace Fukoria dengan penanda panduan';
-    img.src = (inShell ? 'aset/' : '../aset/') + 'guide-workspace.png';
-    img.style.display = 'block';
-    img.style.width = '100%';
-    img.style.height = 'auto';
-    img.style.border = '3px solid #FF3B3B';
-    img.style.borderRadius = '10px';
-    img.style.boxSizing = 'border-box';
-    img.onerror = function () {
-      this.alt = 'Screenshot panduan tidak berhasil dimuat.';
-    };
-    box.appendChild(img);
+    if (!g.page) return;
+    function openGuide() {
+      if (inShell) location.hash = 'halaman/' + g.page;
+      else location.href = g.page;
+    }
+
+    // Halaman asli di dalam iframe, dengan kotak merah di atas sasaran.
+    function frameView(onMissing) {
+      var wrap = document.createElement('div');
+      wrap.style.cssText = 'position:relative;width:100%;aspect-ratio:16/10;overflow:hidden;border-radius:8px';
+      var fr = document.createElement('iframe');
+      fr.title = 'Panduan ' + g.name;
+      fr.tabIndex = -1;
+      fr.style.cssText = 'position:absolute;left:0;top:0;width:1280px;height:800px;max-width:none;border:0;transform-origin:0 0;pointer-events:none';
+      wrap.appendChild(fr);
+      function fit() { if (wrap.clientWidth) fr.style.transform = 'scale(' + (wrap.clientWidth / 1280) + ')'; }
+      if (window.ResizeObserver) new ResizeObserver(fit).observe(wrap);
+      window.addEventListener('resize', fit);
+
+      function target(doc) {
+        var found = [];
+        if (typeof g.find === 'string') {
+          found = [].slice.call(doc.querySelectorAll(g.find));
+        } else {
+          [].forEach.call(doc.querySelectorAll('h1,h2,h3,h4,h5,button,a,label,summary,span,p,div'), function (el) {
+            var copy = el.cloneNode(true);
+            [].forEach.call(copy.querySelectorAll('.material-symbols-outlined,.material-symbols-rounded,svg'), function (x) { x.remove(); });
+            var text = (copy.textContent || '').replace(/\s+/g, ' ').trim();
+            if (text.length < 80 && g.find.test(text)) found.push(el);
+          });
+        }
+        found = found.filter(function (el) { var r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1; });
+        var el = found.pop();
+        return el ? (el.closest('button,a,label,summary') || el) : null;
+      }
+
+      fr.addEventListener('load', function () {
+        var tries = 0, box = null, scrolled = 0;
+        var timer = setInterval(function () {
+          tries++;
+          try {
+            var win = fr.contentWindow, doc = fr.contentDocument, el = target(doc);
+            if (el) {
+              var r = el.getBoundingClientRect();
+              if (scrolled < 3 && (r.top < 120 || r.bottom > 680)) {
+                scrolled++;
+                win.scrollTo(0, Math.max(0, r.top + win.scrollY - 300));
+                r = el.getBoundingClientRect();
+              }
+              if (!box || !box.isConnected) {
+                box = doc.createElement('div');
+                box.setAttribute('data-fk-mark', '1');
+                box.style.cssText = 'position:fixed;border:5px solid #FF3B3B;border-radius:10px;box-shadow:0 0 0 4000px rgba(0,0,0,.35);z-index:2147483647;pointer-events:none;box-sizing:border-box';
+                doc.body.appendChild(box);
+              }
+              box.style.left = (r.left - 8) + 'px';
+              box.style.top = (r.top - 8) + 'px';
+              box.style.width = (r.width + 16) + 'px';
+              box.style.height = (r.height + 16) + 'px';
+            }
+          } catch (e) {}
+          if (tries >= 24) {
+            clearInterval(timer);
+            if (!box && onMissing) onMissing();
+          }
+        }, 300);
+      });
+      fr.src = pageUrl(g.page);
+      setTimeout(fit, 0);
+      return wrap;
+    }
+
+    var card = document.createElement('div');
+    card.className = 'gd';
+    var view = frameView(function () {
+      view.textContent = 'Posisi ' + g.name + ' belum dapat ditandai pada tampilan saat ini.';
+      view.style.cssText = 'padding:16px';
+    });
+    view.style.cursor = 'zoom-in';
+    view.setAttribute('role', 'button');
+    view.setAttribute('tabindex', '0');
+    view.setAttribute('aria-label', 'Perbesar panduan ' + g.name);
+
+    // FK_GUIDE_IMAGE_LIGHTBOX_V1
+    function showPreview() {
+      var overlay = document.createElement('div');
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.94);cursor:zoom-out';
+      var holder = document.createElement('div');
+      holder.style.cssText = 'width:min(94vw,1280px,134vh)';
+      holder.appendChild(frameView());
+      var close = document.createElement('button');
+      close.type = 'button';
+      close.textContent = 'X';
+      close.setAttribute('aria-label', 'Tutup panduan');
+      close.style.cssText = 'position:absolute;top:12px;right:18px;width:44px;height:44px;border-radius:50%;border:1px solid #888;background:#252525;color:#fff;font-size:18px;cursor:pointer';
+      function done() { document.removeEventListener('keydown', key); overlay.remove(); view.focus(); }
+      function key(ev) { if (ev.key === 'Escape') { ev.preventDefault(); done(); } }
+      overlay.addEventListener('click', done);
+      document.addEventListener('keydown', key);
+      overlay.appendChild(holder);
+      overlay.appendChild(close);
+      document.body.appendChild(overlay);
+      close.focus();
+    }
+    view.addEventListener('click', showPreview);
+    view.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); showPreview(); }
+    });
 
     var caption = document.createElement('div');
     caption.className = 'cp';
-    caption.innerHTML = '<span>Screenshot Workspace Fukoria</span><span class="op">Buka halamannya ›</span>';
-    box.appendChild(caption);
-    bub.appendChild(box);
+    var label = document.createElement('span');
+    label.textContent = 'Tanda merah = ' + g.name + ' (klik untuk memperbesar)';
+    var link = document.createElement('button');
+    link.type = 'button';
+    link.className = 'op';
+    link.textContent = 'Buka halamannya';
+    link.style.cssText = 'background:none;border:0;cursor:pointer';
+    link.addEventListener('click', openGuide);
+    caption.appendChild(label);
+    caption.appendChild(link);
+    card.appendChild(view);
+    card.appendChild(caption);
+    bub.appendChild(card);
+  }
 
-    caption.querySelector('.op').addEventListener('click', function () {
-      if (inShell) location.hash = 'halaman/' + g.page;
-      else location.href = g.page;
-    });
-    return;
-  }
-    var box = document.createElement('div'); box.className = 'gd';
-    box.innerHTML = '<div class="fr"><iframe title="Panduan ' + esc(g.name) + '" loading="lazy"></iframe></div><div class="cp"><span>Tanda merah = <b>' + esc(g.name) + '</b></span><span class="op">Buka halamannya ›</span></div>';
-    bub.appendChild(box);
-    var fr = box.querySelector('iframe'), wrap = box.querySelector('.fr');
-    function fit() { fr.style.transform = 'scale(' + (wrap.clientWidth / 1280) + ')'; }
-    fit(); window.addEventListener('resize', fit);
-    box.querySelector('.op').addEventListener('click', function () { if (inShell) location.hash = 'halaman/' + g.page; else location.href = g.page; });
-    fr.addEventListener('load', function () {
-      var tries = 0;
-      (function mark() {
-        try {
-          var doc = fr.contentDocument, els = [].slice.call(doc.querySelectorAll(g.sel)).filter(function (e) { return g.find.test((e.textContent || '').replace(/\s+/g, ' ')) && e.offsetWidth; });
-          els.sort(function (a, b) { return (a.textContent || '').length - (b.textContent || '').length; });
-          var el = els[0];
-          if (el) {
-            el.style.outline = '4px solid #FF3B3B'; el.style.outlineOffset = '4px'; el.style.boxShadow = '0 0 0 9999px rgba(0,0,0,.35)'; el.style.position = el.style.position || 'relative'; el.style.zIndex = '9999';
-            var r = el.getBoundingClientRect(); fr.contentWindow.scrollTo(0, Math.max(0, r.top + fr.contentWindow.scrollY - 220));
-          } else if (++tries < 16) setTimeout(mark, 400);
-        } catch (e) {}
-      })();
-    });
-    fr.src = pageUrl(g.page);
-  }
   // FK_PERMANENT_ATTACHMENT_V1
   async function restoreAttachmentUrls(messages) {
     var data = window.FukoriaData;
@@ -529,7 +1057,25 @@
             'Content-Type': 'application/json',
             Authorization: 'Bearer ' + tok
           },
-          body: JSON.stringify({ messages: msgs, image: imageForModel || null })
+          body: JSON.stringify({
+            messages: msgs,
+            image: imageForModel || null,
+            knowledge: (Array.isArray(window.FukoriaAssistantKnowledge)
+              ? window.FukoriaAssistantKnowledge.slice(0, 30).map(function (item) {
+                  return {
+                    title: String(item.title || '').slice(0, 120),
+                    tags: Array.isArray(item.tags)
+                      ? item.tags.slice(0, 15).map(function (tag) {
+                          return String(tag).slice(0, 60);
+                        })
+                      : [],
+                    answer: String(item.answer || '').slice(0, 1200)
+                  };
+                }).filter(function (item) {
+                  return item.title && item.answer;
+                })
+              : [])
+          })
         });
 
         var result = await response.json().catch(function () {
@@ -600,7 +1146,7 @@
     var old = document.getElementById('fk-assistant');
     var host = (old && old.parentElement) || document.querySelector('[data-fk-assistant-mount]') || document.querySelector('main');
     if (!host) return false;
-    var s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s);
+    var s = document.createElement('style'); s.textContent = CSS + PREMIUM_CSS; document.head.appendChild(s);
     root = document.createElement('section'); root.id = 'fka2';
     root.innerHTML = '<div class="sb"><div class="sbh"><div class="nc" data-nw role="tab" tabindex="0">+ Chat baru</div></div><div class="lt">Riwayat</div><div class="ls"></div></div><div class="rs" title="Geser untuk melebarkan"></div>' +
       '<div class="mn"><div class="tp"><div class="tg" data-tg role="tab" tabindex="0" title="Buka/tutup riwayat" aria-label="Buka atau tutup riwayat">☰</div><h2>Fukoria Assistant</h2></div><div class="ms" aria-live="polite"></div>' +
