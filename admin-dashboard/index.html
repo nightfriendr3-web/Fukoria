@@ -1,1 +1,268 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Fukoria Admin</title><link rel="stylesheet" href="./admin.css"><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="./firebase-config.js"></script></head><body><main class="shell"><header><div><p class="eyebrow">FUKORIA / CONTROL CENTER</p><h1>Admin Dashboard</h1><p class="muted">Arsip pengguna dan percakapan tersimpan</p></div><button id="logout" hidden>Keluar</button></header><section id="login" class="panel"><h2>Masuk administrator</h2><p class="muted">Gunakan akun Firebase yang UID-nya terdaftar pada secret ADMIN_UIDS di Worker.</p><form id="login-form"><label>Email<input id="email" type="email" autocomplete="username" required></label><label>Password<input id="password" type="password" autocomplete="current-password" required></label><button type="submit">Masuk</button></form><p id="login-status" class="status" role="status"></p></section><section id="app" hidden><div class="toolbar"><h2>Pengguna</h2><button id="refresh">Muat ulang</button></div><div class="layout"><nav id="users" class="panel" aria-label="Daftar pengguna"></nav><section class="panel detail"><div id="detail"><h2>Pilih pengguna</h2><p class="muted">Pilih nama di daftar untuk membuka seluruh arsip chat.</p></div></section></div></section><p id="global-status" class="status" role="status"></p></main><script src="./admin.js"></script></body></html>
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Fukoria Admin Panel</title>
+  <link rel="stylesheet" href="./admin.css">
+</head>
+<body>
+  <div id="login-view" class="login-screen">
+    <div class="login-card">
+      <div class="brand-row">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21c4.5-4.2 6.5-8.4 6.5-12.5A6.5 6.5 0 0 0 12 2a6.5 6.5 0 0 0-6.5 6.5C5.5 12.6 7.5 16.8 12 21Z"/>
+            <path d="M12 10v11"/>
+            <path d="M12 14l3.5-3"/>
+          </svg>
+        </div>
+        <div>
+          <p class="eyebrow">FUKORIA â€¢ MODE PRIVAT</p>
+          <h1>Admin Panel</h1>
+        </div>
+      </div>
+
+      <p class="login-desc">Masuk menggunakan akun Firebase administrator yang emailnya telah diverifikasi dan UID-nya terdaftar pada ADMIN_UIDS.</p>
+
+      <form id="login-form" autocomplete="on" novalidate>
+  <div class="field">
+    <label for="email">Email Administrator</label>
+    <input
+      id="email"
+      name="email"
+      type="email"
+      placeholder="Email Firebase..."
+      autocomplete="username"
+      required
+    >
+  </div>
+
+  <div class="field">
+    <label for="password">Kata Sandi</label>
+    <input
+      id="password"
+      name="password"
+      type="password"
+      placeholder="Kata sandi akun Firebase..."
+      autocomplete="current-password"
+      required
+    >
+  </div>
+
+  <p id="login-error" class="form-error" role="alert" hidden></p>
+
+  <button id="login-submit" class="btn-primary full" type="submit">
+    Masuk ke Panel Admin
+  </button>
+</form>
+
+      <p class="login-footnote">
+        Akses terbatas hanya untuk inspeksi arsip. Seluruh sesi bersifat sementara dan read-only.
+      </p>
+    </div>
+  </div>
+
+  <div id="app-shell" class="app-shell" hidden>
+    <aside class="sidebar" aria-label="Navigasi Admin">
+      <div class="sidebar-brand">
+        <div class="brand-mark small" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21c4.5-4.2 6.5-8.4 6.5-12.5A6.5 6.5 0 0 0 12 2a6.5 6.5 0 0 0-6.5 6.5C5.5 12.6 7.5 16.8 12 21Z"/>
+            <path d="M12 10v11"/>
+            <path d="M12 14l3.5-3"/>
+          </svg>
+        </div>
+        <div>
+          <strong>Fukoria</strong>
+          <span>Admin Panel</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button id="nav-users" class="nav-item active" type="button">
+          <span aria-hidden="true">â—Ž</span>
+          <span>Daftar Pengguna</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="readonly-box">
+          <span class="dot-live" aria-hidden="true"></span>
+          <div>
+            <strong>Mode Read-Only</strong>
+            <p>Hanya pemeriksaan arsip database asli. Tidak ada fitur ubah/hapus.</p>
+          </div>
+        </div>
+        <button id="logout-btn" class="btn-ghost full" type="button">Keluar</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h2 id="page-title">Daftar Pengguna</h2>
+          <p id="page-subtitle" class="muted">Periksa identitas dan seluruh arsip data pengguna Fukoria</p>
+        </div>
+        <div class="topbar-actions">
+          <span id="session-badge" class="badge-private">
+            <span class="dot-live" aria-hidden="true"></span>
+            Akses Admin â€“ Mode Privat
+          </span>
+          <button id="mobile-logout-btn" class="btn-ghost mobile-only" type="button">Keluar</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- LIST VIEW -->
+        <section id="users-view" class="view-section">
+          <div class="toolbar-card">
+            <div class="search-box">
+              <input
+                id="search-input"
+                type="search"
+                placeholder="Cari nama pengguna, email, atau UID..."
+                aria-label="Cari pengguna berdasarkan nama, email, atau ID"
+              >
+              <button id="clear-search" class="btn-clear" type="button" hidden>Reset</button>
+            </div>
+            <div class="toolbar-controls">
+              <label class="sr-only" for="sort-select">Urutkan pengguna</label>
+              <select id="sort-select">
+                <option value="newest">Urutkan: Terbaru</option>
+                <option value="oldest">Urutkan: Terlama</option>
+                <option value="name">Urutkan: Nama Aâ€“Z</option>
+              </select>
+              <button id="refresh-users" class="btn-secondary" type="button">Muat Ulang</button>
+            </div>
+          </div>
+
+          <div id="users-meta" class="meta-bar">
+            <span id="users-count" class="muted">Memuat daftar pengguna...</span>
+          </div>
+
+          <div id="users-state" class="state-box" hidden></div>
+
+          <div id="users-table-wrap" class="table-card" hidden>
+            <div class="table-scroll">
+              <table class="users-table">
+                <thead>
+                  <tr>
+                    <th>Nama Pengguna</th>
+                    <th>ID Pengguna</th>
+                    <th>Tanggal Dibuat</th>
+                    <th class="col-action">Detail</th>
+                  </tr>
+                </thead>
+                <tbody id="users-tbody"></tbody>
+              </table>
+            </div>
+            <div id="users-pagination" class="pagination-bar" hidden></div>
+          </div>
+        </section>
+
+        <!-- DETAIL VIEW -->
+        <section id="detail-view" class="view-section" hidden>
+          <div class="detail-nav-bar">
+            <button id="back-to-users" class="btn-secondary" type="button">
+              â† Kembali ke Daftar Pengguna
+            </button>
+            <button id="refresh-detail" class="btn-ghost" type="button">Muat Ulang Detail</button>
+          </div>
+
+          <div id="detail-state" class="state-box" hidden></div>
+          <div id="detail-body" hidden></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="./firebase-config.js"></script>
+<script src="./admin.js"></script>
+<script id="fk-admin-password-toggle">
+(() => {
+  "use strict";
+
+  function installPasswordToggle() {
+    const fields = document.querySelectorAll('input[type="password"]');
+
+    fields.forEach((input) => {
+      if (input.dataset.fkEyeInstalled === "1") return;
+
+      const parent = input.parentElement;
+      if (!parent) return;
+
+      input.dataset.fkEyeInstalled = "1";
+      parent.style.position = "relative";
+      input.style.paddingRight = "48px";
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.id = "fk-admin-password-toggle";
+      button.className = "fk-admin-password-toggle";
+      button.textContent = "Lihat";
+      button.setAttribute("aria-label", "Tampilkan kata sandi");
+      button.setAttribute("aria-pressed", "false");
+
+      button.addEventListener("click", () => {
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        button.textContent = show ? "Sembunyi" : "Lihat";
+        button.setAttribute("aria-label",
+          show ? "Sembunyikan kata sandi" : "Tampilkan kata sandi");
+        button.setAttribute("aria-pressed", String(show));
+        input.focus();
+      });
+
+      parent.appendChild(button);
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", installPasswordToggle);
+  } else {
+    installPasswordToggle();
+  }
+
+  const observer = new MutationObserver(installPasswordToggle);
+  observer.observe(document.documentElement, {
+    childList: true,
+    subtree: true
+  });
+})();
+</script>
+<script id="fk-admin-password-position-fix">
+(() => {
+  "use strict";
+
+  function alignPasswordEyes() {
+    document.querySelectorAll('input[data-fk-eye-installed="1"]').forEach(input => {
+      const parent = input.parentElement;
+      if (!parent) return;
+
+      const button = parent.querySelector('.fk-admin-password-toggle');
+      if (!button) return;
+
+      button.style.top = (input.offsetTop + input.offsetHeight / 2) + 'px';
+      button.style.transform = 'translateY(-50%)';
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', alignPasswordEyes);
+  } else {
+    alignPasswordEyes();
+  }
+
+  window.addEventListener('resize', alignPasswordEyes);
+  new MutationObserver(alignPasswordEyes).observe(document.documentElement, {
+    childList: true,
+    subtree: true
+  });
+})();
+</script>
+</body>
+</html>

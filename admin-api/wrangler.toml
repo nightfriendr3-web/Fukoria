@@ -5,4 +5,4 @@ workers_dev = true
 
 [vars]
 FIREBASE_PROJECT_ID = "fukoria"
-ADMIN_ORIGIN = "https://fukoria-admin.pages.dev"
+ADMIN_ORIGIN = "https://fukoria-admin.pages.dev,http://127.0.0.1:8787,http://localhost:8787"
