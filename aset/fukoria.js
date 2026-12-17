@@ -949,7 +949,21 @@ if (!window.__fkGuideFinishListenerBound) {
   document.addEventListener("click", function (e) {
     var el = e.target.closest("a, button, [role=button]");
     if (!el || el.closest("#fg-menu") || el.closest("#fk-assistant") || el.closest("#fk-guide-choice-menu")) return;
-    if (el.hasAttribute("data-fk-back")) { e.preventDefault(); navigateBack(); return; }
+    if (el.hasAttribute("data-fk-back")) {
+      e.preventDefault();
+      // FK_FIX_PALMING_FINISH_TO_WORKSPACE_20261217
+      var backLabel = (el.textContent || "").replace(/\s+/g, " ").trim();
+
+      // Setelah Palming Mata selesai, langsung kembali ke Workspace.
+      if (page === 27 && /^selesai$/i.test(backLabel)) {
+        go(1);
+        return;
+      }
+
+      // Navigasi kembali halaman lain tetap menggunakan aturan sebelumnya.
+      navigateBack();
+      return;
+    }
     if (el.hasAttribute("data-fk-guide-control")) return;
     // Halaman onboarding mengelola seluruh kliknya sendiri.
     if (page === 20) return;
@@ -1001,7 +1015,21 @@ if (!window.__fkGuideFinishListenerBound) {
     if (act === "break-resume") { e.preventDefault(); resumeFromBreak(0); return; }
     if (act === "break-add5") { e.preventDefault(); resumeFromBreak(5); return; }
     if (act === "break-end") { e.preventDefault(); endBreakToCheckin(); return; }
-    if (act === "break-stretch") { e.preventDefault(); e.stopPropagation(); fkContinueNextGuide(); return; }
+    if (act === "break-stretch") {
+      e.preventDefault();
+      e.stopPropagation();
+
+      // FK_FIX_BREAK_CONTINUE_TO_WORKSPACE_20261217
+      // Tombol Lanjutkan pada halaman 04 langsung kembali ke Workspace.
+      if (page === 4) {
+        go(1);
+        return;
+      }
+
+      // Pengaman untuk halaman lain: perilaku sebelumnya tetap dipertahankan.
+      fkContinueNextGuide();
+      return;
+    }
     if (act === "resend") { e.preventDefault(); verifyResend(); return; }
     if (act === "vcheck") { e.preventDefault(); verifyCheck(false); return; }
     if (act === "vback" || act === "logout") { e.preventDefault(); logout(); return; }
