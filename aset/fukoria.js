@@ -1020,7 +1020,7 @@ if (!window.__fkGuideFinishListenerBound) {
       // FK_FIX_BREAK_CONTINUE_TO_WORKSPACE_20261217
       // Tombol Lanjutkan pada halaman 04 langsung kembali ke Workspace.
       if (page === 4) {
-        go(1);
+        go(23);
         return;
       }
 
