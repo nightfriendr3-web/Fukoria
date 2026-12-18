@@ -1710,3 +1710,6 @@ if (!window.__fkGuideFinishListenerBound) {
 /* FUKORIA-AVATAR-LOADER begin */
 (function(){try{var s=document.querySelector('script[src*="fukoria.js"]');var b=s?s.src.replace(/fukoria\.js.*$/,''):'../aset/';var x=document.createElement('script');x.src=b+'avatar-crop.js?v=1';x.defer=true;document.head.appendChild(x);}catch(e){}})();
 /* FUKORIA-AVATAR-LOADER end */
+/* FUKORIA-TAMPILAN-LOADER begin */
+(function(){try{var s=document.querySelector('script[src*="fukoria.js"]');var b=s?s.src.replace(/fukoria\.js.*$/,''):'../aset/';var x=document.createElement('script');x.src=b+'tampilan.js?v=1';x.defer=true;document.head.appendChild(x);}catch(e){}})();
+/* FUKORIA-TAMPILAN-LOADER end */
