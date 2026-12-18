@@ -94,7 +94,7 @@
     if (/(guide|panduan)/i.test(q)) {
       return {
         page: '',
-        text: 'Tidak ditemukan tombol utama bernama **Guide**. Untuk bantuan umum, buka **Pengaturan â†’ tab Bantuan**. Untuk panduan aktivitas, Fukoria menyediakan halaman panduan masing-masing, seperti Relaksasi Mata, Box Breathing, dan peregangan.'
+        text: 'Tidak ditemukan tombol utama bernama **Guide**. Untuk bantuan umum, buka **Pengaturan → tab Bantuan**. Untuk panduan aktivitas, Fukoria menyediakan halaman panduan masing-masing, seperti Relaksasi Mata, Box Breathing, dan peregangan.'
       };
     }
 
@@ -128,7 +128,7 @@
     function close() { if (list) { out.push('</' + list + '>'); list = null; } }
     lines.forEach(function (ln) {
       var m;
-      if ((m = ln.match(/^\s*[-*â€¢]\s+(.*)/))) { if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul'; } out.push('<li>' + m[1] + '</li>'); return; }
+      if ((m = ln.match(/^\s*[-*•]\s+(.*)/))) { if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul'; } out.push('<li>' + m[1] + '</li>'); return; }
       if ((m = ln.match(/^\s*\d+[.)]\s+(.*)/))) { if (list !== 'ol') { close(); out.push('<ol>'); list = 'ol'; } out.push('<li>' + m[1] + '</li>'); return; }
       close();
       if ((m = ln.match(/^#{1,4}\s+(.*)/))) { out.push('<h4>' + m[1] + '</h4>'); return; }
@@ -681,7 +681,7 @@
   }
   function esc2(t) { return esc(t); }
   function renderList() {
-    root.querySelector('.ls').innerHTML = chats.map(function (c) { return '<div class="it' + (cur && cur.id === c.id ? ' on' : '') + '" data-id="' + c.id + '"><span class="tt">' + esc2(c.t) + '</span><span class="rn" data-rename="' + c.id + '" role="button" tabindex="0" title="Ganti nama">â‹¯</span><span class="x" data-del="' + c.id + '" role="button" tabindex="0" title="Arsipkan">Ã—</span></div>';  }).join('') || '<div class="lt" style="text-transform:none">Belum ada percakapan</div>';
+    root.querySelector('.ls').innerHTML = chats.map(function (c) { return '<div class="it' + (cur && cur.id === c.id ? ' on' : '') + '" data-id="' + c.id + '"><span class="tt">' + esc2(c.t) + '</span><span class="rn" data-rename="' + c.id + '" role="button" tabindex="0" title="Ganti nama">⋯</span><span class="x" data-del="' + c.id + '" role="button" tabindex="0" title="Arsipkan">×</span></div>';  }).join('') || '<div class="lt" style="text-transform:none">Belum ada percakapan</div>';
     root.querySelector('h2').textContent = cur ? cur.t : 'Fukoria Assistant';
   }
   async function openChat(c) {
@@ -744,6 +744,7 @@
         viewport.title = 'Klik untuk memperbesar panduan';
 
         var lightbox = null;
+        var lbZoom = 1; // FK_LIGHTBOX_ZOOM_V1
         var placeholder = null;
         var originalFrameStyle = '';
 
@@ -777,10 +778,7 @@
           var canvas = lightbox.querySelector('.fk-song-lightbox-canvas');
           if (!stage || !canvas) return;
 
-          var scale = Math.min(
-            stage.clientWidth / 1280,
-            stage.clientHeight / 800
-          );
+          var scale = Math.min(stage.clientWidth / 1280, stage.clientHeight / 800) * lbZoom;
 
           canvas.style.width = (1280 * scale) + 'px';
           canvas.style.height = (800 * scale) + 'px';
@@ -832,13 +830,13 @@
           stage.className = 'fk-song-lightbox-stage';
           stage.style.cssText =
             'width:min(94vw,1440px);height:82vh;' +
-            'display:flex;align-items:center;justify-content:center;' +
+            'display:flex;cursor:grab;' +
             'overflow:auto;background:#0D1321;border-radius:12px;';
 
           var canvas = document.createElement('div');
           canvas.className = 'fk-song-lightbox-canvas';
           canvas.style.cssText =
-            'position:relative;flex:none;overflow:hidden;';
+            'position:relative;flex:none;overflow:hidden;margin:auto;';
 
           frame.style.cssText =
             'position:absolute;left:0;top:0;width:1280px;height:800px;' +
@@ -860,13 +858,31 @@
           window.addEventListener('resize', fitLargeFrame);
           document.addEventListener('keydown', closeOnEscape);
 
-          fitLargeFrame();
+          lbZoom = 1;
+stage.addEventListener('wheel', function (ev) {
+  ev.preventDefault();
+  var box = stage.getBoundingClientRect(), px = ev.clientX - box.left, py = ev.clientY - box.top;
+  var cx = stage.scrollLeft + px, cy = stage.scrollTop + py, old = lbZoom;
+  lbZoom = Math.max(1, Math.min(4, lbZoom * (ev.deltaY < 0 ? 1.15 : 1 / 1.15)));
+  if (lbZoom === old) return;
+  fitLargeFrame();
+  stage.scrollLeft = cx * (lbZoom / old) - px;
+  stage.scrollTop = cy * (lbZoom / old) - py;
+}, { passive: false });
+stage.addEventListener('dblclick', function () { lbZoom = lbZoom > 1 ? 1 : 2; fitLargeFrame(); });
+var dragging = null;
+stage.addEventListener('pointerdown', function (ev) { if (ev.button !== 0) return; dragging = { x: ev.clientX, y: ev.clientY, l: stage.scrollLeft, t: stage.scrollTop }; stage.style.cursor = 'grabbing'; try { stage.setPointerCapture(ev.pointerId); } catch (e) {} });
+stage.addEventListener('pointermove', function (ev) { if (!dragging) return; stage.scrollLeft = dragging.l - (ev.clientX - dragging.x); stage.scrollTop = dragging.t - (ev.clientY - dragging.y); });
+stage.addEventListener('pointerup', function () { dragging = null; stage.style.cursor = 'grab'; });
+stage.addEventListener('pointercancel', function () { dragging = null; stage.style.cursor = 'grab'; });
+fitLargeFrame();
           closeButton.focus();
         }
 
         viewport.addEventListener('click', openSongLightbox);
 
         var presetOpened = false;
+var markSeen = 0;
 
         function resizeFrame() {
           if (lightbox) { fitLargeFrame(); return; } // FK_LIGHTBOX_RESIZE_FIX_V1
@@ -881,19 +897,7 @@
             var doc = frame.contentDocument;
             if (!doc) return false;
 
-            if (action === 'open-preset') {
-              var preset = doc.querySelector('button[data-fk-preset="1"]');
-              if (!preset) return false;
-
-              var addButton = doc.querySelector('button[data-add]');
-              if (!addButton) {
-                if (!presetOpened) {
-                  presetOpened = true;
-                  preset.click();
-                }
-                return false;
-              }
-            }
+            if (action === 'open-preset') { selector = 'button[data-fk-preset="1"]'; } // FK_PRESET_MARK_V1
 
             var target = doc.querySelector(selector);
             if (!target) return false;
@@ -904,17 +908,28 @@
               if (target.getBoundingClientRect().height < 1) return false;
             }
 
-            target.style.setProperty('outline', '4px solid #e53935', 'important');
-            target.style.setProperty('outline-offset', '5px', 'important');
-            target.style.setProperty('border-radius', '12px', 'important');
             target.scrollIntoView({ block: 'center', inline: 'center' });
-            return true;
+var rect = target.getBoundingClientRect();
+var mark = doc.querySelector('[data-fk-mark="song"]');
+if (!mark) {
+  mark = doc.createElement('div');
+  mark.setAttribute('data-fk-mark', 'song');
+  mark.style.cssText = 'position:fixed;border:5px solid #FF3B3B;border-radius:12px;box-shadow:0 0 0 4000px rgba(0,0,0,.35);z-index:2147483647;pointer-events:none;box-sizing:border-box';
+  doc.body.appendChild(mark);
+}
+mark.style.left = (rect.left - 8) + 'px';
+mark.style.top = (rect.top - 8) + 'px';
+mark.style.width = (rect.width + 16) + 'px';
+mark.style.height = (rect.height + 16) + 'px';
+markSeen++;
+return markSeen >= 4; // FK_PRESET_BOX_V1
           } catch (err) {
             return false;
           }
         }
 
         frame.addEventListener('load', function () {
+          markSeen = 0;
           var attempts = 0;
           var timer = setInterval(function () {
             attempts++;
@@ -1469,8 +1484,8 @@
     var s = document.createElement('style'); s.textContent = CSS + PREMIUM_CSS; document.head.appendChild(s);
     root = document.createElement('section'); root.id = 'fka2';
     root.innerHTML = '<div class="sb"><div class="sbh"><div class="nc" data-nw role="tab" tabindex="0">+ Chat baru</div></div><div class="lt">Riwayat</div><div class="ls"></div></div><div class="rs" title="Geser untuk melebarkan"></div>' +
-      '<div class="mn"><div class="tp"><div class="tg" data-tg role="tab" tabindex="0" title="Buka/tutup riwayat" aria-label="Buka atau tutup riwayat">â˜°</div><h2>Fukoria Assistant</h2></div><div class="ms" aria-live="polite"></div>' +
-      '<div class="cm"><textarea aria-label="Pesan" placeholder="Tanyakan sesuatu tentang Fukoria atau hal lainnya..."></textarea><div class="sd" role="tab" tabindex="0" aria-label="Kirim" title="Kirim">â†‘</div></div><div class="st" aria-live="polite"></div></div>';
+      '<div class="mn"><div class="tp"><div class="tg" data-tg role="tab" tabindex="0" title="Buka/tutup riwayat" aria-label="Buka atau tutup riwayat">☰</div><h2>Fukoria Assistant</h2></div><div class="ms" aria-live="polite"></div>' +
+      '<div class="cm"><textarea aria-label="Pesan" placeholder="Tanyakan sesuatu tentang Fukoria atau hal lainnya..."></textarea><div class="sd" role="tab" tabindex="0" aria-label="Kirim" title="Kirim">↑</div></div><div class="st" aria-live="polite"></div></div>';
     function hideOthers() { [].slice.call(host.children).forEach(function (c) { if (c !== root && c.tagName !== 'SCRIPT' && c.tagName !== 'STYLE' && !c.hasAttribute('data-fka2-hid')) { c.style.display = 'none'; c.setAttribute('data-fka2-hid', ''); } }); }
     host.appendChild(root); hideOthers();
     var guard = setInterval(function () { if (!root.isConnected) { host.appendChild(root); hideOthers(); } }, 500); setTimeout(function () { clearInterval(guard); }, 20000);
