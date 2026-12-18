@@ -1,26 +1,39 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "fukoria-storage-api",
-  "main": "worker.js",
-  "compatibility_date": "2026-12-04",
-  "vars": {
-    "TIGRIS_BASELINE_BYTES": "0",
-    "TIGRIS_BUCKET": "fukoria-user-files",
-    "TIGRIS_ENDPOINT": "https://t3.storage.dev",
-    "TIGRIS_REGION": "auto"
-  },
-  "durable_objects": {
-    "bindings": [
-      {
-        "name": "FUKORIA_QUOTA",
-        "class_name": "FukoriaQuota"
-      }
-    ]
-  },
-  "exports": {
-    "FukoriaQuota": {
-      "type": "durable-object",
-      "storage": "sqlite"
-    }
-  }
+    "$schema":  "node_modules/wrangler/config-schema.json",
+    "name":  "fukoria-storage-api",
+    "main":  "worker.js",
+    "compatibility_date":  "2026-12-04",
+    "vars":  {
+                 "TIGRIS_BASELINE_BYTES":  "0",
+                 "TIGRIS_BUCKET":  "fukoria-user-files",
+                 "TIGRIS_ENDPOINT":  "https://t3.storage.dev",
+                 "TIGRIS_REGION":  "auto"
+             },
+    "durable_objects":  {
+                            "bindings":  [
+                                             {
+                                                 "name":  "FUKORIA_QUOTA",
+                                                 "class_name":  "FukoriaQuota"
+                                             },
+                                             {
+                                                 "name":  "FUKORIA_PUSH_STORE",
+                                                 "class_name":  "FukoriaPushStore"
+                                             }
+                                         ]
+                        },
+    "exports":  {
+                    "FukoriaQuota":  {
+                                         "type":  "durable-object",
+                                         "storage":  "sqlite"
+                                     },
+                    "FukoriaPushStore":  {
+                                             "type":  "durable-object",
+                                             "storage":  "sqlite"
+                                         }
+                },
+    "triggers":  {
+                     "crons":  [
+                                   "* * * * *"
+                               ]
+                 }
 }

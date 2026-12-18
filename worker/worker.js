@@ -1,5 +1,6 @@
-﻿// Fukoria Storage API â€” Cloudflare Workers + Tigris.
+// Fukoria Storage API â€” Cloudflare Workers + Tigris.
 // Semua upload/download diproksikan melalui Worker agar ukuran dan kuota global dapat ditegakkan.
+import { buildPushPayload } from "@block65/webcrypto-web-push";
 const FIREBASE_PROJECT_ID = "fukoria";
 const MAX_FILE_BYTES = 80 * 1024 * 1024;
 const MAX_STORAGE_BYTES = Math.floor(4.5 * 1024 * 1024 * 1024); // batas aman agregat bucket Tigris
@@ -280,6 +281,253 @@ export class FukoriaQuota {
   }
 }
 
+
+// ============================================================
+// FUKORIA WEB PUSH STORE
+// ============================================================
+
+async function sendFukoriaPush(env, row, message) {
+  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT) {
+    throw new Error("VAPID belum dikonfigurasi.");
+  }
+
+  const subscription = {
+    endpoint: row.endpoint,
+    expirationTime: null,
+    keys: { p256dh: row.p256dh, auth: row.auth }
+  };
+
+  const payload = await buildPushPayload({
+    data: JSON.stringify(message),
+    options: { ttl: 3600 }
+  }, subscription, {
+    subject: env.VAPID_SUBJECT,
+    publicKey: env.VAPID_PUBLIC_KEY,
+    privateKey: env.VAPID_PRIVATE_KEY
+  });
+
+  return fetch(row.endpoint, payload);
+}
+
+function localPushClock(timeZone, date) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(date);
+
+  const values = {};
+  for (const part of parts) values[part.type] = part.value;
+
+  return {
+    date: values.year + "-" + values.month + "-" + values.day,
+    minute: Number(values.hour) * 60 + Number(values.minute)
+  };
+}
+
+function pushTimeMinutes(value, fallback) {
+  const text = String(value || fallback);
+  if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(text)) return null;
+  const parts = text.split(":");
+  return Number(parts[0]) * 60 + Number(parts[1]);
+}
+
+function isPushQuiet(minute, start, end) {
+  if (start === end) return false;
+  if (start > end) return minute >= start || minute < end;
+  return minute >= start && minute < end;
+}
+
+export class FukoriaPushStore {
+  constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
+    this.sql = ctx.storage.sql;
+
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS push_subscriptions (
+        endpoint TEXT PRIMARY KEY,
+        uid TEXT NOT NULL,
+        p256dh TEXT NOT NULL,
+        auth TEXT NOT NULL,
+        prefs TEXT NOT NULL,
+        timezone TEXT NOT NULL,
+        last_sent_date TEXT
+      )
+    `);
+
+    this.sql.exec(
+      "CREATE INDEX IF NOT EXISTS idx_push_uid ON push_subscriptions(uid)"
+    );
+  }
+
+  async fetch(request) {
+    const action = new URL(request.url).pathname.replace(/^\/+/, "");
+
+    if (request.method !== "POST") {
+      return json({ error: "Metode tidak diizinkan." }, 405);
+    }
+
+    const input = await request.json().catch(() => ({}));
+
+    if (action === "upsert") {
+      const s = input.subscription || {};
+      const endpoint = String(s.endpoint || "");
+      const p256dh = String(s.keys && s.keys.p256dh || "");
+      const auth = String(s.keys && s.keys.auth || "");
+      const uid = String(input.uid || "");
+      const timezone = String(input.timezone || "Asia/Jakarta");
+
+      if (!uid || uid.length > 128 ||
+          !endpoint.startsWith("https://") ||
+          endpoint.length > 2048 ||
+          !p256dh || !auth) {
+        return json({ error: "Data subscription tidak valid." }, 400);
+      }
+
+      try {
+        new Intl.DateTimeFormat("en", { timeZone: timezone });
+      } catch (_) {
+        return json({ error: "Zona waktu tidak valid." }, 400);
+      }
+
+      this.sql.exec(
+        `INSERT INTO push_subscriptions
+          (endpoint,uid,p256dh,auth,prefs,timezone,last_sent_date)
+         VALUES (?,?,?,?,?,?,NULL)
+         ON CONFLICT(endpoint) DO UPDATE SET
+          uid=excluded.uid,
+          p256dh=excluded.p256dh,
+          auth=excluded.auth,
+          prefs=excluded.prefs,
+          timezone=excluded.timezone`,
+        endpoint, uid, p256dh, auth,
+        JSON.stringify(input.prefs || {}),
+        timezone
+      );
+
+      return json({ ok: true });
+    }
+
+    if (action === "remove") {
+      const endpoint = String(input.endpoint || "");
+      const uid = String(input.uid || "");
+
+      if (!endpoint.startsWith("https://") || !uid) {
+        return json({ error: "Data penghapusan tidak valid." }, 400);
+      }
+
+      this.sql.exec(
+        "DELETE FROM push_subscriptions WHERE endpoint=? AND uid=?",
+        endpoint, uid
+      );
+
+      return json({ ok: true });
+    }
+
+    if (action === "test") {
+      const uid = String(input.uid || "");
+      const rows = this.sql.exec(
+        "SELECT * FROM push_subscriptions WHERE uid=?", uid
+      ).toArray();
+
+      let sent = 0;
+      let failed = 0;
+
+      for (const row of rows) {
+        try {
+          const response = await sendFukoriaPush(this.env, row, {
+            title: "Fukoria",
+            body: "Notifikasi uji berhasil dikirim.",
+            url: "app.html"
+          });
+
+          if (response.status === 404 || response.status === 410) {
+            this.sql.exec(
+              "DELETE FROM push_subscriptions WHERE endpoint=?",
+              row.endpoint
+            );
+          } else if (response.ok) {
+            sent++;
+          } else {
+            failed++;
+          }
+        } catch (error) {
+          console.error("Fukoria push test:", error);
+          failed++;
+        }
+      }
+
+      return json({ ok: sent > 0, sent, failed, total: rows.length });
+    }
+
+    if (action === "cron") {
+      const rows = this.sql.exec(
+        "SELECT * FROM push_subscriptions"
+      ).toArray();
+
+      let sent = 0;
+
+      for (const row of rows) {
+        try {
+          const prefs = JSON.parse(row.prefs || "{}");
+
+          if (!prefs.enabled || !prefs.webPush || !prefs.dailyCheckin) {
+            continue;
+          }
+
+          const now = localPushClock(row.timezone, new Date());
+          if (row.last_sent_date === now.date) continue;
+
+          const due = pushTimeMinutes(prefs.checkinTime, "08:30");
+          const quietStart = pushTimeMinutes(prefs.quietStart, "22:00");
+          const quietEnd = pushTimeMinutes(prefs.quietEnd, "06:00");
+
+          if (due === null || quietStart === null || quietEnd === null) {
+            continue;
+          }
+
+          const overnightQuiet = quietStart > quietEnd;
+          const dueReached =
+            now.minute >= due ||
+            (overnightQuiet && due >= quietStart && now.minute >= quietEnd);
+
+          if (!dueReached) continue;
+          if (isPushQuiet(now.minute, quietStart, quietEnd)) continue;
+
+          const response = await sendFukoriaPush(this.env, row, {
+            title: "Waktunya check-in",
+            body: "Luangkan waktu sejenak untuk memeriksa kondisi dan aktivitasmu.",
+            url: "app.html"
+          });
+
+          if (response.status === 404 || response.status === 410) {
+            this.sql.exec(
+              "DELETE FROM push_subscriptions WHERE endpoint=?",
+              row.endpoint
+            );
+          } else if (response.ok) {
+            this.sql.exec(
+              "UPDATE push_subscriptions SET last_sent_date=? WHERE endpoint=?",
+              now.date, row.endpoint
+            );
+            sent++;
+          }
+        } catch (error) {
+          console.error("Fukoria push cron:", error);
+        }
+      }
+
+      return json({ ok: true, sent });
+    }
+
+    return json({ error: "Aksi Push tidak dikenal." }, 404);
+  }
+}
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "", cors = corsHeaders(origin);
@@ -312,6 +560,62 @@ export default {
         return await streamObject(request, env, tokenUid, id, cors);
       }
       const uid = await verifyFirebaseToken(request);
+      // FUKORIA WEB PUSH API
+      if (url.pathname === "/v1/push/config" && request.method === "GET") {
+        return json({
+          configured: !!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT),
+          publicKey: env.VAPID_PUBLIC_KEY || ""
+        }, 200, cors);
+      }
+
+      if (url.pathname.indexOf("/v1/push/") === 0) {
+        if (!env.FUKORIA_PUSH_STORE) {
+          return json({ error: "Push Store belum dikonfigurasi." }, 503, cors);
+        }
+
+        const action = url.pathname.slice("/v1/push/".length);
+        if (!["subscriptions", "test"].includes(action)) {
+          return json({ error: "Endpoint Push tidak ditemukan." }, 404, cors);
+        }
+
+        if (action === "subscriptions" &&
+            request.method !== "POST" && request.method !== "DELETE") {
+          return json({ error: "Metode tidak diizinkan." }, 405, cors);
+        }
+
+        if (action === "test" && request.method !== "POST") {
+          return json({ error: "Metode tidak diizinkan." }, 405, cors);
+        }
+
+        const input = await request.json().catch(() => ({}));
+        const stub = env.FUKORIA_PUSH_STORE.get(
+          env.FUKORIA_PUSH_STORE.idFromName("global")
+        );
+
+        let internalPath = "";
+        let body = { uid };
+
+        if (action === "subscriptions" && request.method === "POST") {
+          internalPath = "upsert";
+          body.subscription = input.subscription;
+          body.prefs = input.prefs;
+          body.timezone = input.timezone;
+        } else if (action === "subscriptions" && request.method === "DELETE") {
+          internalPath = "remove";
+          body.endpoint = input.endpoint;
+        } else {
+          internalPath = "test";
+        }
+
+        const result = await stub.fetch("https://push.internal/" + internalPath, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+
+        return json(await result.json(), result.status, cors);
+      }
+
       if (env.TIGRIS_BASELINE_BYTES === undefined || !/^\d+$/.test(String(env.TIGRIS_BASELINE_BYTES))) {
         return json({ error: "API Soundscape dinonaktifkan sampai baseline bucket Tigris diverifikasi dan dikonfigurasi." }, 503, cors);
       }
@@ -491,5 +795,16 @@ export default {
       console.error("Fukoria Storage API:", error);
       return json({ error: error && error.message ? error.message : "Kesalahan internal." }, 500, cors);
     }
+  },
+  async scheduled(controller, env, ctx) {
+    if (!env.FUKORIA_PUSH_STORE) return;
+
+    const stub = env.FUKORIA_PUSH_STORE.get(
+      env.FUKORIA_PUSH_STORE.idFromName("global")
+    );
+
+    ctx.waitUntil(stub.fetch("https://push.internal/cron", {
+      method: "POST"
+    }));
   }
 };

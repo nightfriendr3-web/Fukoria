@@ -700,399 +700,167 @@
     ms.appendChild(d); ms.scrollTop = ms.scrollHeight; return d;
   }
   function addGuide(bub, g) {
-    // FK_ADD_SONG_TWO_PANEL_GUIDE_V1
-    if (g.visual === 'add-song') {
-      var card = document.createElement('div');
-      card.className = 'gd';
-      card.style.cssText = 'margin-top:12px;padding:12px;border:1px solid var(--line,#ddd);border-radius:14px;';
+    var isSong = !!g.song || /mp3|tambah(kan)? lagu|unggah lagu|upload lagu/i.test([g.id, g.type, g.kind, g.name, g.title, g.text].join(' '));
+    var shots = isSong ? [
+      { page: '01-workspace-utama-idle-state.html', find: /^Preset$/, name: '1. Tombol Preset di Home' },
+      { page: '14-pengaturan-soundscape.html', find: /^Pilih file MP3/, name: '2. Pilih file MP3 di Soundscape' }
+    ] : (g.page ? [g] : []);
+    shots.forEach(function (s) { guideCard(bub, s); });
+  }
 
-      var heading = document.createElement('div');
-      heading.textContent = 'Panduan visual menambahkan lagu';
-      heading.style.cssText = 'font-weight:700;margin-bottom:10px;';
-      card.appendChild(heading);
+  function loadShooter(done) {
+    if (window.html2canvas) return done(window.html2canvas);
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+    s.onload = function () { done(window.html2canvas); };
+    s.onerror = function () { done(null); };
+    document.head.appendChild(s);
+  }
 
-      var grid = document.createElement('div');
-      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;';
-      card.appendChild(grid);
+  function findTarget(doc, find) {
+    var found = [];
+    if (typeof find === 'string') found = [].slice.call(doc.querySelectorAll(find));
+    else [].forEach.call(doc.querySelectorAll('h1,h2,h3,h4,h5,button,a,label,summary,span,p,div'), function (el) {
+      var copy = el.cloneNode(true);
+      [].forEach.call(copy.querySelectorAll('.material-symbols-outlined,.material-symbols-rounded,svg'), function (x) { x.remove(); });
+      var text = (copy.textContent || '').replace(/\s+/g, ' ').trim();
+      if (text.length < 80 && find.test(text)) found.push(el);
+    });
+    found = found.filter(function (el) { var r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1; });
+    var el = found.pop();
+    return el ? (el.closest('button,a,label,summary') || el) : null;
+  }
 
-      function makeSongPanel(title, description, page, selector, action) {
-        var panel = document.createElement('div');
-        panel.style.cssText = 'min-width:0;border:1px solid var(--line,#ddd);border-radius:10px;overflow:hidden;background:var(--card,transparent);';
-
-        var caption = document.createElement('div');
-        caption.textContent = title;
-        caption.style.cssText = 'font-weight:700;padding:9px 10px 3px;';
-        panel.appendChild(caption);
-
-        var note = document.createElement('div');
-        note.textContent = description;
-        note.style.cssText = 'font-size:12px;padding:0 10px 8px;opacity:.8;';
-        panel.appendChild(note);
-
-        var viewport = document.createElement('div');
-        viewport.style.cssText = 'position:relative;width:100%;height:230px;overflow:hidden;background:#f2f2f2;';
-        panel.appendChild(viewport);
-
-        var frame = document.createElement('iframe');
-        frame.title = title;
-        frame.src = pageUrl(page);
-        frame.style.cssText = 'width:1280px;height:800px;border:0;transform-origin:top left;pointer-events:none;';
-        viewport.appendChild(frame);
-
-        // FK_ADD_SONG_LIGHTBOX_V1
-        viewport.style.cursor = 'zoom-in';
-        viewport.title = 'Klik untuk memperbesar panduan';
-
-        var lightbox = null;
-        var lbZoom = 1; // FK_LIGHTBOX_ZOOM_V1
-        var placeholder = null;
-        var originalFrameStyle = '';
-
-        function closeSongLightbox() {
-          if (!lightbox) return;
-
-          window.removeEventListener('resize', fitLargeFrame);
-          document.removeEventListener('keydown', closeOnEscape);
-
-          if (placeholder && placeholder.parentNode) {
-            placeholder.parentNode.insertBefore(frame, placeholder);
-            placeholder.parentNode.removeChild(placeholder);
-          }
-
-          frame.setAttribute('style', originalFrameStyle);
-          lightbox.remove();
-          lightbox = null;
-          placeholder = null;
-          document.body.style.overflow = '';
-          resizeFrame();
-        }
-
-        function closeOnEscape(event) {
-          if (event.key === 'Escape') closeSongLightbox();
-        }
-
-        function fitLargeFrame() {
-          if (!lightbox) return;
-
-          var stage = lightbox.querySelector('.fk-song-lightbox-stage');
-          var canvas = lightbox.querySelector('.fk-song-lightbox-canvas');
-          if (!stage || !canvas) return;
-
-          var scale = Math.min(stage.clientWidth / 1280, stage.clientHeight / 800) * lbZoom;
-
-          canvas.style.width = (1280 * scale) + 'px';
-          canvas.style.height = (800 * scale) + 'px';
-          frame.style.transform = 'scale(' + scale + ')';
-        }
-
-        function openSongLightbox() {
-          if (lightbox) return;
-
-          originalFrameStyle = frame.getAttribute('style') || '';
-          placeholder = document.createComment('FK_SONG_FRAME_POSITION');
-          viewport.insertBefore(placeholder, frame);
-
-          lightbox = document.createElement('div');
-          lightbox.setAttribute('role', 'dialog');
-          lightbox.setAttribute('aria-modal', 'true');
-          lightbox.setAttribute('aria-label', 'Perbesar panduan ' + title);
-
-          lightbox.style.cssText =
-            'position:fixed;inset:0;z-index:2147483647;' +
-            'background:rgba(0,0,0,.88);display:flex;' +
-            'flex-direction:column;align-items:center;' +
-            'justify-content:center;padding:16px;box-sizing:border-box;';
-
-          var header = document.createElement('div');
-          header.style.cssText =
-            'width:min(94vw,1440px);display:flex;' +
-            'align-items:center;justify-content:space-between;' +
-            'gap:12px;color:white;padding:8px 0;';
-
-          var label = document.createElement('strong');
-          label.textContent = title;
-          label.style.cssText = 'font-size:16px;';
-
-          var closeButton = document.createElement('button');
-          closeButton.type = 'button';
-          closeButton.textContent = '×';
-          closeButton.setAttribute('aria-label', 'Tutup gambar besar');
-          closeButton.style.cssText =
-            'border:0;border-radius:9px;background:#e53935;' +
-            'color:white;font-size:28px;font-weight:700;' +
-            'width:44px;height:44px;cursor:pointer;';
-
-          header.appendChild(label);
-          header.appendChild(closeButton);
-          lightbox.appendChild(header);
-
-          var stage = document.createElement('div');
-          stage.className = 'fk-song-lightbox-stage';
-          stage.style.cssText =
-            'width:min(94vw,1440px);height:82vh;' +
-            'display:flex;cursor:grab;' +
-            'overflow:auto;background:#0D1321;border-radius:12px;';
-
-          var canvas = document.createElement('div');
-          canvas.className = 'fk-song-lightbox-canvas';
-          canvas.style.cssText =
-            'position:relative;flex:none;overflow:hidden;margin:auto;';
-
-          frame.style.cssText =
-            'position:absolute;left:0;top:0;width:1280px;height:800px;' +
-            'border:0;transform-origin:top left;pointer-events:none;' +
-            'background:#0D1321;';
-
-          canvas.appendChild(frame);
-          stage.appendChild(canvas);
-          lightbox.appendChild(stage);
-          document.body.appendChild(lightbox);
-
-          document.body.style.overflow = 'hidden';
-
-          closeButton.addEventListener('click', closeSongLightbox);
-          lightbox.addEventListener('click', function (event) {
-            if (event.target === lightbox) closeSongLightbox();
-          });
-
-          window.addEventListener('resize', fitLargeFrame);
-          document.addEventListener('keydown', closeOnEscape);
-
-          lbZoom = 1;
-stage.addEventListener('wheel', function (ev) {
-  ev.preventDefault();
-  var box = stage.getBoundingClientRect(), px = ev.clientX - box.left, py = ev.clientY - box.top;
-  var cx = stage.scrollLeft + px, cy = stage.scrollTop + py, old = lbZoom;
-  lbZoom = Math.max(1, Math.min(4, lbZoom * (ev.deltaY < 0 ? 1.15 : 1 / 1.15)));
-  if (lbZoom === old) return;
-  fitLargeFrame();
-  stage.scrollLeft = cx * (lbZoom / old) - px;
-  stage.scrollTop = cy * (lbZoom / old) - py;
-}, { passive: false });
-stage.addEventListener('dblclick', function () { lbZoom = lbZoom > 1 ? 1 : 2; fitLargeFrame(); });
-var dragging = null;
-stage.addEventListener('pointerdown', function (ev) { if (ev.button !== 0) return; dragging = { x: ev.clientX, y: ev.clientY, l: stage.scrollLeft, t: stage.scrollTop }; stage.style.cursor = 'grabbing'; try { stage.setPointerCapture(ev.pointerId); } catch (e) {} });
-stage.addEventListener('pointermove', function (ev) { if (!dragging) return; stage.scrollLeft = dragging.l - (ev.clientX - dragging.x); stage.scrollTop = dragging.t - (ev.clientY - dragging.y); });
-stage.addEventListener('pointerup', function () { dragging = null; stage.style.cursor = 'grab'; });
-stage.addEventListener('pointercancel', function () { dragging = null; stage.style.cursor = 'grab'; });
-fitLargeFrame();
-          closeButton.focus();
-        }
-
-        viewport.addEventListener('click', openSongLightbox);
-
-        var presetOpened = false;
-var markSeen = 0;
-
-        function resizeFrame() {
-          if (lightbox) { fitLargeFrame(); return; } // FK_LIGHTBOX_RESIZE_FIX_V1
-          if (!viewport.clientWidth) return;
-          var scale = viewport.clientWidth / 1280;
-          frame.style.transform = 'scale(' + scale + ')';
-          viewport.style.height = Math.max(180, 800 * scale) + 'px';
-        }
-
-        function markTarget() {
-          try {
-            var doc = frame.contentDocument;
-            if (!doc) return false;
-
-            if (action === 'open-preset') { selector = 'button[data-fk-preset="1"]'; } // FK_PRESET_MARK_V1
-
-            var target = doc.querySelector(selector);
-            if (!target) return false;
-
-            if (action === 'wait-visible') {
-              var style = frame.contentWindow.getComputedStyle(target);
-              if (style.display === 'none' || style.visibility === 'hidden') return false;
-              if (target.getBoundingClientRect().height < 1) return false;
-            }
-
-            target.scrollIntoView({ block: 'center', inline: 'center' });
-var rect = target.getBoundingClientRect();
-var mark = doc.querySelector('[data-fk-mark="song"]');
-if (!mark) {
-  mark = doc.createElement('div');
-  mark.setAttribute('data-fk-mark', 'song');
-  mark.style.cssText = 'position:fixed;border:5px solid #FF3B3B;border-radius:12px;box-shadow:0 0 0 4000px rgba(0,0,0,.35);z-index:2147483647;pointer-events:none;box-sizing:border-box';
-  doc.body.appendChild(mark);
-}
-mark.style.left = (rect.left - 8) + 'px';
-mark.style.top = (rect.top - 8) + 'px';
-mark.style.width = (rect.width + 16) + 'px';
-mark.style.height = (rect.height + 16) + 'px';
-markSeen++;
-return markSeen >= 4; // FK_PRESET_BOX_V1
-          } catch (err) {
-            return false;
-          }
-        }
-
-        frame.addEventListener('load', function () {
-          markSeen = 0;
-          var attempts = 0;
-          var timer = setInterval(function () {
-            attempts++;
-            resizeFrame();
-            if (markTarget() || attempts >= 45) clearInterval(timer);
-          }, 300);
-        });
-
-        grid.appendChild(panel);
-        return panel;
-      }
-
-      makeSongPanel(
-        '1. Buka Preset di Home',
-        'Klik Preset, lalu cari Tambahkan Lagumu.',
-        P.h[0] + '.html',
-        'button[data-add]',
-        'open-preset'
-      );
-
-      makeSongPanel(
-        '2. Area unggah lagu',
-        'Halaman Soundscape akan membuka area untuk memilih MP3.',
-        '14-pengaturan-soundscape.html#tambah',
-        '#fk-up',
-        'wait-visible'
-      );
-
-      var link = document.createElement('a');
-      link.href = pageUrl('14-pengaturan-soundscape.html#tambah');
-      link.textContent = 'Buka Pengaturan Soundscape';
-      link.style.cssText = 'display:inline-block;margin-top:12px;font-weight:700;text-decoration:underline;';
-      card.appendChild(link);
-
-      bub.appendChild(card);
-      return;
-    }
-    if (!g.page) return;
-    function openGuide() {
-      if (inShell) location.hash = 'halaman/' + g.page;
-      else location.href = g.page;
-    }
-
-    // Halaman asli di dalam iframe, dengan kotak merah di atas sasaran.
-    function frameView(onMissing) {
-      var wrap = document.createElement('div');
-      wrap.style.cssText = 'position:relative;width:100%;aspect-ratio:16/10;overflow:hidden;border-radius:8px';
+  // Memotret halaman asli menjadi gambar PNG lengkap dengan kotak merah.
+  function shootPage(item, done) {
+    loadShooter(function (shooter) {
+      if (!shooter) return done(null);
       var fr = document.createElement('iframe');
-      fr.title = 'Panduan ' + g.name;
       fr.tabIndex = -1;
-      fr.style.cssText = 'position:absolute;left:0;top:0;width:1280px;height:800px;max-width:none;border:0;transform-origin:0 0;pointer-events:none';
-      wrap.appendChild(fr);
-      function fit() { if (wrap.clientWidth) fr.style.transform = 'scale(' + (wrap.clientWidth / 1280) + ')'; }
-      if (window.ResizeObserver) new ResizeObserver(fit).observe(wrap);
-      window.addEventListener('resize', fit);
-
-      function target(doc) {
-        var found = [];
-        if (typeof g.find === 'string') {
-          found = [].slice.call(doc.querySelectorAll(g.find));
-        } else {
-          [].forEach.call(doc.querySelectorAll('h1,h2,h3,h4,h5,button,a,label,summary,span,p,div'), function (el) {
-            var copy = el.cloneNode(true);
-            [].forEach.call(copy.querySelectorAll('.material-symbols-outlined,.material-symbols-rounded,svg'), function (x) { x.remove(); });
-            var text = (copy.textContent || '').replace(/\s+/g, ' ').trim();
-            if (text.length < 80 && g.find.test(text)) found.push(el);
-          });
-        }
-        found = found.filter(function (el) { var r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1; });
-        var el = found.pop();
-        return el ? (el.closest('button,a,label,summary') || el) : null;
-      }
-
+      fr.setAttribute('aria-hidden', 'true');
+      fr.style.cssText = 'position:fixed;left:-20000px;top:0;width:1280px;height:800px;border:0';
+      var finished = false;
+      function finish(url) { if (finished) return; finished = true; fr.remove(); done(url); }
       fr.addEventListener('load', function () {
-        var tries = 0, box = null, scrolled = 0;
+        var tries = 0;
         var timer = setInterval(function () {
           tries++;
-          try {
-            var win = fr.contentWindow, doc = fr.contentDocument, el = target(doc);
-            if (el) {
-              var r = el.getBoundingClientRect();
-              if (scrolled < 3 && (r.top < 120 || r.bottom > 680)) {
-                scrolled++;
-                win.scrollTo(0, Math.max(0, r.top + win.scrollY - 300));
-                r = el.getBoundingClientRect();
-              }
-              if (!box || !box.isConnected) {
-                box = doc.createElement('div');
-                box.setAttribute('data-fk-mark', '1');
-                box.style.cssText = 'position:fixed;border:5px solid #FF3B3B;border-radius:10px;box-shadow:0 0 0 4000px rgba(0,0,0,.35);z-index:2147483647;pointer-events:none;box-sizing:border-box';
-                doc.body.appendChild(box);
-              }
-              box.style.left = (r.left - 8) + 'px';
-              box.style.top = (r.top - 8) + 'px';
-              box.style.width = (r.width + 16) + 'px';
-              box.style.height = (r.height + 16) + 'px';
-            }
-          } catch (e) {}
-          if (tries >= 24) {
-            clearInterval(timer);
-            if (!box && onMissing) onMissing();
-          }
+          var win = fr.contentWindow, doc = fr.contentDocument, el = null;
+          try { el = findTarget(doc, item.find); } catch (e) {}
+          if (tries < 8 || (!el && tries < 30)) return;
+          clearInterval(timer);
+          if (!el) return finish(null);
+          var r = el.getBoundingClientRect();
+          if (r.top < 120 || r.bottom > 680) win.scrollTo(0, Math.max(0, r.top + win.scrollY - 300));
+          setTimeout(function () {
+            shooter(doc.body, {
+              x: 0, y: win.scrollY, width: 1280, height: 800, windowWidth: 1280, windowHeight: 800,
+              scrollX: 0, scrollY: win.scrollY, scale: 2, useCORS: true, logging: false,
+              backgroundColor: win.getComputedStyle(doc.body).backgroundColor || '#0D1321'
+            }).then(function (canvas) {
+              var b = el.getBoundingClientRect(), c = canvas.getContext('2d');
+              c.setTransform(2, 0, 0, 2, 0, 0);
+              c.strokeStyle = '#FF3B3B';
+              c.lineWidth = 6;
+              c.strokeRect(b.left - 9, b.top - 9, b.width + 18, b.height + 18);
+              finish(canvas.toDataURL('image/png'));
+            }).catch(function () { finish(null); });
+          }, 400);
         }, 300);
       });
-      fr.src = pageUrl(g.page);
-      setTimeout(fit, 0);
-      return wrap;
-    }
+      fr.src = pageUrl(item.page);
+      document.body.appendChild(fr);
+      setTimeout(function () { finish(null); }, 25000);
+    });
+  }
 
+  // FK_GUIDE_IMAGE_LIGHTBOX_V2: scroll = zoom, seret = geser, klik kanan = salin gambar.
+  function zoomImage(url, name) {
+    var overlay = document.createElement('div');
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Perbesar ' + name);
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;overflow:hidden;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.94)';
+    var img = document.createElement('img');
+    img.src = url;
+    img.alt = name;
+    img.draggable = false;
+    img.style.cssText = 'max-width:94vw;max-height:88vh;cursor:grab;transform-origin:center';
+    var z = 1, x = 0, y = 0, drag = null;
+    function paint() { img.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + z + ')'; }
+    overlay.addEventListener('wheel', function (ev) {
+      ev.preventDefault();
+      var next = Math.min(8, Math.max(1, z * (ev.deltaY < 0 ? 1.2 : 1 / 1.2)));
+      var cx = ev.clientX - window.innerWidth / 2, cy = ev.clientY - window.innerHeight / 2;
+      x = cx - (cx - x) * next / z;
+      y = cy - (cy - y) * next / z;
+      z = next;
+      if (z === 1) { x = 0; y = 0; }
+      paint();
+    }, { passive: false });
+    img.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== 0) return;
+      drag = { x: ev.clientX - x, y: ev.clientY - y };
+      img.setPointerCapture(ev.pointerId);
+    });
+    img.addEventListener('pointermove', function (ev) {
+      if (!drag) return;
+      x = ev.clientX - drag.x;
+      y = ev.clientY - drag.y;
+      paint();
+    });
+    img.addEventListener('pointerup', function () { drag = null; });
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = 'X';
+    close.setAttribute('aria-label', 'Tutup gambar');
+    close.style.cssText = 'position:absolute;top:12px;right:18px;width:44px;height:44px;border-radius:9px;border:0;background:#e53935;color:#fff;font-size:18px;cursor:pointer';
+    function done() { document.removeEventListener('keydown', key); overlay.remove(); }
+    function key(ev) { if (ev.key === 'Escape') done(); }
+    close.addEventListener('click', done);
+    overlay.addEventListener('click', function (ev) { if (ev.target === overlay) done(); });
+    document.addEventListener('keydown', key);
+    overlay.appendChild(img);
+    overlay.appendChild(close);
+    document.body.appendChild(overlay);
+    close.focus();
+  }
+
+  function guideCard(bub, item) {
     var card = document.createElement('div');
     card.className = 'gd';
-    var view = frameView(function () {
-      view.textContent = 'Posisi ' + g.name + ' belum dapat ditandai pada tampilan saat ini.';
-      view.style.cssText = 'padding:16px';
-    });
-    view.style.cursor = 'zoom-in';
-    view.setAttribute('role', 'button');
-    view.setAttribute('tabindex', '0');
-    view.setAttribute('aria-label', 'Perbesar panduan ' + g.name);
-
-    // FK_GUIDE_IMAGE_LIGHTBOX_V1
-    function showPreview() {
-      var overlay = document.createElement('div');
-      overlay.setAttribute('role', 'dialog');
-      overlay.setAttribute('aria-modal', 'true');
-      overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.94);cursor:zoom-out';
-      var holder = document.createElement('div');
-      holder.style.cssText = 'width:min(94vw,1280px,134vh)';
-      holder.appendChild(frameView());
-      var close = document.createElement('button');
-      close.type = 'button';
-      close.textContent = 'X';
-      close.setAttribute('aria-label', 'Tutup panduan');
-      close.style.cssText = 'position:absolute;top:12px;right:18px;width:44px;height:44px;border-radius:50%;border:1px solid #888;background:#252525;color:#fff;font-size:18px;cursor:pointer';
-      function done() { document.removeEventListener('keydown', key); overlay.remove(); view.focus(); }
-      function key(ev) { if (ev.key === 'Escape') { ev.preventDefault(); done(); } }
-      overlay.addEventListener('click', done);
-      document.addEventListener('keydown', key);
-      overlay.appendChild(holder);
-      overlay.appendChild(close);
-      document.body.appendChild(overlay);
-      close.focus();
-    }
-    view.addEventListener('click', showPreview);
-    view.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); showPreview(); }
-    });
-
+    var view = document.createElement('div');
+    view.style.cssText = 'padding:8px';
+    view.textContent = 'Menyiapkan gambar panduan...';
     var caption = document.createElement('div');
     caption.className = 'cp';
     var label = document.createElement('span');
-    label.textContent = 'Tanda merah = ' + g.name + ' (klik untuk memperbesar)';
+    label.textContent = item.name + ' (klik gambar untuk memperbesar)';
     var link = document.createElement('button');
     link.type = 'button';
     link.className = 'op';
     link.textContent = 'Buka halamannya';
     link.style.cssText = 'background:none;border:0;cursor:pointer';
-    link.addEventListener('click', openGuide);
+    link.addEventListener('click', function () {
+      if (inShell) location.hash = 'halaman/' + item.page;
+      else location.href = item.page;
+    });
     caption.appendChild(label);
     caption.appendChild(link);
     card.appendChild(view);
     card.appendChild(caption);
     bub.appendChild(card);
+    shootPage(item, function (url) {
+      if (!url) { view.textContent = 'Gambar panduan belum dapat dibuat. Gunakan tombol Buka halamannya.'; return; }
+      var img = document.createElement('img');
+      img.src = url;
+      img.alt = 'Panduan ' + item.name;
+      img.style.cssText = 'display:block;width:100%;height:auto;border-radius:8px;cursor:zoom-in';
+      img.addEventListener('click', function () { zoomImage(url, item.name); });
+      view.textContent = '';
+      view.style.padding = '0';
+      view.appendChild(img);
+    });
   }
 
   // FK_PERMANENT_ATTACHMENT_V1
