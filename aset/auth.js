@@ -182,7 +182,7 @@
     return stateP;
   }  // Setelah klik tautan verifikasi, Firebase menampilkan tombol "Lanjutkan" ke alamat ini (domain sudah diizinkan di Firebase).
   // Selalu alamat publik GitHub Pages, supaya juga benar saat dibuka dari aplikasi Android (yang beralamat localhost).
-  var CONTINUE_URL = "https://nightfriendr3-web.github.io/Fukoria/halaman/" + VERIFY;
+  var CONTINUE_URL = "https://nightfriendr3-web.github.io/Fukoria/halaman/" + HOME;
   function actionSettings() { return { url: CONTINUE_URL }; }
   // Pemulihan onboarding: hanya profil final milik UID aktif yang boleh dipercaya.
   function hasCompletedProfile() {
