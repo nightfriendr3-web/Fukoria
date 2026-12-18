@@ -88,6 +88,51 @@ function fkRememberGuideCompleted(guidePage) {
 }
 
 window.FkMarkGuideCompleted = fkRememberGuideCompleted;
+// FK_FIX_FINAL_GUIDE_TO_WORKSPACE_20261218
+// Panduan terakhir (halaman 27): begitu tahap selesai tampil,
+// langsung paksa kembali ke Workspace tanpa menunggu tombol diklik.
+if (page === 27 && !window.__fkFinalGuideWorkspaceBound) {
+  window.__fkFinalGuideWorkspaceBound = true;
+
+  var fkFinalGuideRedirected = false;
+
+  function fkForceFinalGuideWorkspace() {
+    if (fkFinalGuideRedirected) return;
+
+    var done = document.getElementById("fk-guide-done");
+    if (!done || done.classList.contains("hidden")) return;
+
+    fkFinalGuideRedirected = true;
+
+    try {
+      fkRememberGuideCompleted(27);
+      fkResetGuideCycle();
+    } catch (_) {}
+
+    fkGuideNavBusy = true;
+
+    if (fkFinalGuideObserver) {
+      try { fkFinalGuideObserver.disconnect(); } catch (_) {}
+    }
+
+    go(1);
+  }
+
+  var fkFinalGuideObserver = new MutationObserver(function () {
+    fkForceFinalGuideWorkspace();
+  });
+
+  fkFinalGuideObserver.observe(document.documentElement, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["class"]
+  });
+
+  // Menangani kondisi tahap selesai sudah tampil ketika script dijalankan.
+  fkForceFinalGuideWorkspace();
+}
+// END FK_FIX_FINAL_GUIDE_TO_WORKSPACE_20261218
 
 function fkGetGuideNextState() {
   var completed = fkGetCompletedGuides();
