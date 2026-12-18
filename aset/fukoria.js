@@ -656,7 +656,7 @@ if (!window.__fkGuideFinishListenerBound) {
     [null, /^database\s*data & privasi$/, 17],
     [null, /^help\s*bantuan$/, 18],
     [[1], /mulai sesi fokus/, function () { if (window.FukoriaSettings && window.FukoriaSettings.canStartSession && !window.FukoriaSettings.canStartSession(1)) return; go(2); }],
-    [[2], /mulai sesi fokus/, function () { if (window.FukoriaSettings && window.FukoriaSettings.canStartSession && !window.FukoriaSettings.canStartSession(2)) return; captureCheckin("pre"); var recMin = (window.FukoriaSettings && window.FukoriaSettings.getSessionFocusMinutes) ? window.FukoriaSettings.getSessionFocusMinutes() : dur(); startRun(recMin, getPriorityTasks()); go(3); }],
+    [[2], /mulai sesi fokus/, function () { if (window.FukoriaSettings && window.FukoriaSettings.canStartSession && !window.FukoriaSettings.canStartSession(2)) return; captureCheckin("pre"); startRun(dur(), getPriorityTasks()); go(3); }],
     [[2], /tutup check-in/, 1],
     [[3], /keluar flow/, function () { stopRun(false); go(1); }],
     [[3], /lewati/, function () { enterMicroBreakFromRun(); }],
@@ -1713,3 +1713,31 @@ if (!window.__fkGuideFinishListenerBound) {
 /* FUKORIA-TAMPILAN-LOADER begin */
 (function(){try{var s=document.querySelector('script[src*="fukoria.js"]');var b=s?s.src.replace(/fukoria\.js.*$/,''):'../aset/';var x=document.createElement('script');x.src=b+'tampilan.js?v=1';x.defer=true;document.head.appendChild(x);}catch(e){}})();
 /* FUKORIA-TAMPILAN-LOADER end */
+
+
+/* FUKORIA-GLOBAL-UI-MOTION-V7-LOADER */
+;(function () {
+  "use strict";
+
+  try {
+    if (window.__fkGlobalMotionLoaderV7) return;
+    window.__fkGlobalMotionLoaderV7 = true;
+
+    var current = document.querySelector('script[src*="fukoria.js"]');
+    var base = current
+      ? current.src.replace(/fukoria\.js(?:\?.*)?$/, '')
+      : '../aset/';
+
+    var href = base + 'animasi-global-v7.css?v=1';
+
+    if (!document.querySelector('link[data-fk-motion-v7]')) {
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      link.setAttribute('data-fk-motion-v7', '1');
+      document.head.appendChild(link);
+    }
+  } catch (error) {
+    console.warn('[Fukoria Motion V7] Loader:', error);
+  }
+})();
