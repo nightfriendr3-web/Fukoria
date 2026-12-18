@@ -123,7 +123,12 @@ function fkSyncBreak04NextLabels() {
 function fkShowGuideChoices() {
   var state = fkGetGuideNextState();
   if (state.mode !== "choices") {
-    if (state.mode === "restart23") fkResetGuideCycle();
+    if (state.mode === "restart23") {
+      fkResetGuideCycle();
+      fkGuideNavBusy = true;
+      go(1);
+      return;
+    }
     fkGuideNavBusy = true;
     go(23);
     return;
@@ -275,6 +280,9 @@ function fkContinueNextGuide() {
 
   if (state.mode === "restart23") {
     fkResetGuideCycle();
+    fkGuideNavBusy = true;
+    go(1);
+    return;
   }
   fkGuideNavBusy = true;
   go(23);
